@@ -1407,6 +1407,21 @@ const en: Record<string, string> = {
   'Was ist diese Woche fällig?': 'What’s due this week?',
   'Was steht heute an?': 'What’s on today?',
   'Welche Gewohnheiten sind heute noch offen?': 'Which habits are still open today?',
+  Gespräch: 'Conversation',
+  'Gespräch: Jarvis liest Antworten vor und hört danach wieder zu':
+    'Conversation: Jarvis reads answers aloud and then listens again',
+  Diktieren: 'Dictate',
+  'Aufnahme beenden': 'Stop recording',
+  Vorlesen: 'Read aloud',
+  'Vorlesen stoppen': 'Stop reading',
+  'Ich höre zu …': 'Listening …',
+  'Verstehe …': 'Transcribing …',
+  'Kein Zugriff aufs Mikrofon. Erlaube es in den Browser-Einstellungen.':
+    'No microphone access. Allow it in your browser settings.',
+  'Das Mikrofon braucht HTTPS. Kairo läuft gerade ohne.':
+    'The microphone needs HTTPS. Kairo is currently running without it.',
+  'Abspielen blockiert. Tippe auf den Lautsprecher an der Antwort.':
+    'Playback blocked. Tap the speaker on the answer.',
 }
 
 export default en

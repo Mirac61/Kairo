@@ -114,6 +114,10 @@ ssh -t <benutzer>@<pi-host> sudo systemctl start kairo
 | `KAIRO_ASSISTANT_KEY_FILE` | – | Datei mit dem Anthropic-API-Key für Jarvis, Standard `~/.config/kairo/anthropic_key`. Fehlt sie, ist Jarvis aus |
 | `KAIRO_ASSISTANT_MODEL` | – | Claude-Modell, Standard `claude-opus-5-5` |
 | `KAIRO_ASSISTANT_DAILY_TOKENS` | – | Token-Budget pro Tag, Standard `300000`; `0` schaltet Jarvis ab |
+| `KAIRO_VOICE_KEY_FILE` | – | Datei mit dem ElevenLabs-Key für Sprache in Jarvis, Standard `~/.config/kairo/elevenlabs_key`. Fehlt sie, gibt es keine Sprache |
+| `KAIRO_VOICE_ID` | – | ElevenLabs-Stimme, Standard `JBFqnCBsd6RMkjVDRZzb` (George) |
+| `KAIRO_VOICE_MODEL` | – | Sprachmodell fürs Vorlesen, Standard `eleven_v4_turbo`; günstiger: `eleven_flash_v2_5` |
+| `KAIRO_VOICE_DAILY_CHARS` | – | Vorgelesene Zeichen pro Tag, Standard `30000`; `0` schaltet Sprache ab |
 
 ## Jarvis (Assistent, ⌘J)
 
@@ -135,6 +139,26 @@ Sicherheit:
 - Höchstens 6 Modellanfragen pro Nachricht, 10 pro Minute, Tages-Token-Budget.
 - Jeder Aufruf steht im Audit-Log (`GET /api/assistant/log`, Tabelle `assistant_log`).
 - Das SDK ignoriert `ANTHROPIC_*`-Umgebungsvariablen und `ant`-Profile; der Key geht nur an `api.anthropic.com`.
+
+### Sprache (ElevenLabs)
+
+Mit Sprache kannst du Jarvis diktieren (Mikrofon neben „Senden“), dir Antworten vorlesen lassen (Lautsprecher an der Antwort)
+oder mit „Gespräch“ reden: Jarvis liest die Antwort vor und hört danach wieder zu. Nach rund 1,5 s Pause gilt ein Satz
+als fertig; sagst du 8 s lang nichts, endet das Gespräch. Vorschläge bestätigst du auch im Gespräch per Klick.
+
+```bash
+install -m 600 /dev/null ~/.config/kairo/elevenlabs_key && nano ~/.config/kairo/elevenlabs_key
+```
+
+Danach den Dienst neu starten. Den Key in ElevenLabs nur mit den Rechten für Text to Speech und Speech to Text anlegen.
+
+- Aufnahmen und vorgelesene Antworten gehen an ElevenLabs. Der Key bleibt auf dem Pi; der Browser spricht nur mit Kairo.
+- Erkennung mit `scribe_v3`, Vorlesen höchstens 3000 Zeichen pro Antwort, 20 Sprachanfragen pro Minute und das Tagesbudget
+  `KAIRO_VOICE_DAILY_CHARS`. Der Zähler liegt im Speicher und beginnt nach einem Neustart von vorn.
+- **Das Mikrofon braucht HTTPS.** Browser geben es nur auf `https://` oder `localhost` frei. Über `http://<wg-ip>:8742`
+  ist der Mikrofon-Knopf ausgegraut; Vorlesen geht trotzdem. Dafür muss vor Kairo ein HTTPS-Reverse-Proxy mit einem
+  Zertifikat, dem deine Geräte vertrauen (eigene Domain mit Let's Encrypt per DNS-Prüfung oder eine eigene CA auf allen
+  Geräten), und dann `KAIRO_COOKIE_SECURE=true`.
 
 ## Erinnerungen (ntfy)
 

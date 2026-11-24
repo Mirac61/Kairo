@@ -1009,6 +1009,7 @@ export interface AssistantStatus {
   model: string
   tokens_today: number
   daily_tokens: number
+  voice?: boolean // Sprache über ElevenLabs eingerichtet
 }
 
 export const getAssistantStatus = () => api<AssistantStatus>('/assistant/status')
@@ -1028,3 +1029,30 @@ export const confirmAssistantAction = (id: string) =>
   )
 export const rejectAssistantAction = (id: string) =>
   api<void>(`/assistant/actions/${encodeURIComponent(id)}/reject`, { method: 'POST' })
+
+// Sprache: Aufnahme → Text, Text → MP3. Ohne api(), weil FormData bzw. Audio statt JSON.
+export async function transcribeAudio(audio: Blob, lang: string): Promise<string> {
+  const form = new FormData()
+  form.append('audio', audio)
+  form.append('lang', lang)
+  const res = await fetch('/api/assistant/transcribe', {
+    method: 'POST',
+    body: form,
+    credentials: 'include',
+  })
+  const body = await res.json().catch(() => undefined)
+  if (!res.ok) throw new ApiError(res.status, res.statusText, body)
+  return (body as { text: string }).text
+}
+export async function speakText(text: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch('/api/assistant/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    credentials: 'include',
+    signal,
+  })
+  if (!res.ok)
+    throw new ApiError(res.status, res.statusText, await res.json().catch(() => undefined))
+  return res.blob()
+}

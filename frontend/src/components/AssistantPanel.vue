@@ -53,17 +53,21 @@ export function clearJarvis() {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import {
+  ApiError,
   assistantChat,
   confirmAssistantAction,
   errorMessage,
   getAssistantStatus,
   rejectAssistantAction,
+  speakText,
+  transcribeAudio,
 } from '@/api/client'
 import { ymd } from '@/lib/dates'
 import { vDialog } from '@/lib/dialog'
-import { t } from '@/lib/i18n'
+import { lang, t } from '@/lib/i18n'
+import { canRecord, record, SILENT_WAV, type Recording } from '@/lib/voice'
 
 // ⌘J: Jarvis. Antworten erscheinen als reiner Text (kein HTML, keine Links, keine Bilder),
 // damit eingeschleuste Inhalte nichts nachladen können. Schreibaktionen sind nur Vorschläge,
@@ -88,11 +92,13 @@ const examples = [
 const scrollDown = () => nextTick(() => list.value?.scrollTo({ top: list.value.scrollHeight }))
 function loadBudget() {
   getAssistantStatus().then(
-    (s) =>
+    (s) => (
+      (voice.value = !!s.voice),
       (budget.value =
         s.daily_tokens > 0
           ? Math.min(100, Math.round((s.tokens_today / s.daily_tokens) * 100))
-          : null),
+          : null)
+    ),
     () => (budget.value = null),
   )
 }
@@ -123,8 +129,10 @@ async function send(text = draft.value.trim()) {
       text: r.reply.trim() || '…',
       proposals: r.proposals.map((p) => ({ ...p, state: 'open' as const, at })),
     })
+    if (talk.value) void speak(entries.value.length - 1, true)
   } catch (e) {
     entries.value.pop()
+    if (talk.value) endTalk()
     draft.value = text
     if (!signal.aborted) error.value = errorMessage(e)
   } finally {
@@ -180,6 +188,125 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+// Sprache (ElevenLabs über das Backend): Diktat ins Eingabefeld, Vorlesen einzelner Antworten und
+// das Gespräch, in dem Jarvis antwortet, vorliest und danach wieder zuhört.
+const voice = ref(false)
+const micOk = canRecord()
+const talk = ref(false)
+const listening = ref(false)
+const hearing = ref(false)
+const speaking = ref<number | null>(null)
+let stream: MediaStream | null = null
+let rec: Recording | null = null
+let speakCtl: AbortController | null = null
+let closed = false
+const player = new Audio()
+
+function releaseMic() {
+  stream?.getTracks().forEach((tr) => tr.stop())
+  stream = null
+}
+
+// Gespräch beenden: laufende Aufnahme verwerfen, Vorlesen stoppen, Mikrofon und Pegelmessung freigeben.
+let actx: AudioContext | null = null
+function endTalk() {
+  talk.value = false
+  rec?.cancel()
+  stopSpeaking()
+  releaseMic()
+  void actx?.close()
+  actx = null
+}
+
+async function listen() {
+  if (rec) return rec.stop() // zweiter Tipp beendet die Aufnahme
+  error.value = ''
+  if (speaking.value !== null) stopSpeaking() // das stille Freischalt-Audio nicht abbrechen
+  try {
+    stream ??= await navigator.mediaDevices.getUserMedia({ audio: true })
+  } catch {
+    error.value = t('Kein Zugriff aufs Mikrofon. Erlaube es in den Browser-Einstellungen.')
+    endTalk()
+    return
+  }
+  rec = record(stream, talk.value ? (actx ?? undefined) : undefined)
+  listening.value = true
+  const blob = await rec.done
+  rec = null
+  listening.value = false
+  if (closed || !blob) {
+    if (talk.value) endTalk() // niemand hat gesprochen: Gespräch endet, statt Geld zu kosten
+    return
+  }
+  if (!talk.value) releaseMic()
+  hearing.value = true
+  try {
+    const text = await transcribeAudio(blob, lang.value)
+    if (closed || !text) {
+      if (talk.value) endTalk()
+      return
+    }
+    if (talk.value) void send(text)
+    else {
+      draft.value = draft.value.trim() ? `${draft.value.trimEnd()} ${text}` : text
+      void nextTick(() => input.value?.focus())
+    }
+  } catch (e) {
+    error.value = errorMessage(e)
+    if (talk.value) endTalk()
+  } finally {
+    hearing.value = false
+  }
+}
+
+async function speak(i: number, thenListen = false) {
+  stopSpeaking()
+  const ctl = (speakCtl = new AbortController())
+  speaking.value = i
+  try {
+    const url = URL.createObjectURL(await speakText(entries.value[i]!.text, ctl.signal))
+    player.src = url
+    player.onended = () => {
+      URL.revokeObjectURL(url)
+      speaking.value = null
+      if (thenListen && talk.value && !closed) void listen()
+    }
+    await player.play()
+  } catch (e) {
+    if (ctl.signal.aborted) return
+    speaking.value = null
+    if (talk.value) endTalk()
+    error.value =
+      e instanceof ApiError
+        ? errorMessage(e)
+        : t('Abspielen blockiert. Tippe auf den Lautsprecher an der Antwort.')
+  }
+}
+
+function stopSpeaking() {
+  speakCtl?.abort()
+  player.pause()
+  player.onended = null
+  speaking.value = null
+}
+
+function toggleTalk() {
+  if (talk.value) return endTalk()
+  talk.value = true
+  // Beides im Klick anlegen: iOS spielt sonst die Antworten nicht ohne Klick ab, und ein später
+  // erzeugter AudioContext bliebe stumm.
+  actx = new AudioContext()
+  void actx.resume()
+  player.src = SILENT_WAV
+  void player.play().catch(() => {})
+  void listen()
+}
+
+onBeforeUnmount(() => {
+  closed = true
+  endTalk()
+})
+
 function clear() {
   entries.value = []
   error.value = ''
@@ -200,6 +327,19 @@ function clear() {
           :title="$t('Heute verbrauchter Anteil des Tagesbudgets')"
           >{{ $t('{n} % Budget', { n: budget }) }}</span
         >
+        <button
+          v-if="voice && micOk"
+          type="button"
+          class="btn btn-ghost jv-sm jv-talk"
+          :class="{ on: talk }"
+          :aria-pressed="talk"
+          :aria-label="$t('Gespräch')"
+          :title="$t('Gespräch: Jarvis liest Antworten vor und hört danach wieder zu')"
+          @click="toggleTalk"
+        >
+          <svg class="ic" aria-hidden="true"><use href="#i-mic" /></svg
+          ><span class="jv-talk-l">{{ $t('Gespräch') }}</span>
+        </button>
         <button v-if="entries.length" type="button" class="btn btn-ghost jv-sm" @click="clear">
           {{ $t('Verlauf leeren') }}
         </button>
@@ -226,6 +366,17 @@ function clear() {
         </div>
         <div v-for="(e, i) in entries" :key="i" class="jv-msg" :class="e.role">
           <div class="jv-text">{{ e.text }}</div>
+          <button
+            v-if="voice && e.role === 'assistant'"
+            type="button"
+            class="jv-say"
+            :class="{ on: speaking === i }"
+            :aria-label="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
+            :title="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
+            @click="speaking === i ? stopSpeaking() : speak(i)"
+          >
+            <svg class="ic" aria-hidden="true"><use href="#i-speaker" /></svg>
+          </button>
           <div v-for="p in e.proposals" :key="p.id" class="jv-prop" :class="`is-${p.state}`">
             <span class="jv-sum">{{ p.summary }}</span>
             <template v-if="p.state === 'open' || p.state === 'busy'">
@@ -267,6 +418,8 @@ function clear() {
           </button>
         </div>
         <div v-if="busy" class="jv-msg assistant jv-wait">{{ $t('Jarvis denkt nach …') }}</div>
+        <div v-else-if="listening" class="jv-msg user jv-wait">{{ $t('Ich höre zu …') }}</div>
+        <div v-else-if="hearing" class="jv-msg user jv-wait">{{ $t('Verstehe …') }}</div>
       </div>
       <p v-if="error" class="jv-err" role="alert">{{ error }}</p>
       <div class="jv-foot">
@@ -280,6 +433,24 @@ function clear() {
           :aria-label="$t('Nachricht an Jarvis')"
           @keydown="onKey"
         ></textarea>
+        <button
+          v-if="voice"
+          type="button"
+          class="btn btn-ghost jv-mic"
+          :class="{ on: listening }"
+          :disabled="!micOk || hearing || busy"
+          :aria-label="listening ? $t('Aufnahme beenden') : $t('Diktieren')"
+          :title="
+            !micOk
+              ? $t('Das Mikrofon braucht HTTPS. Kairo läuft gerade ohne.')
+              : listening
+                ? $t('Aufnahme beenden')
+                : $t('Diktieren')
+          "
+          @click="listen()"
+        >
+          <svg class="ic" aria-hidden="true"><use href="#i-mic" /></svg>
+        </button>
         <button v-if="busy" type="button" class="btn btn-ghost" @click="cancel">
           {{ $t('Abbrechen') }}
         </button>
@@ -429,6 +600,47 @@ function clear() {
   height: 28px;
   padding: 0 10px;
 }
+.jv-talk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.jv-talk.on,
+.jv-mic.on,
+.jv-say.on {
+  color: var(--a-red);
+}
+.jv-talk .ic,
+.jv-say .ic {
+  width: 15px;
+  height: 15px;
+}
+.jv-mic {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.jv-mic .ic {
+  width: 18px;
+  height: 18px;
+}
+.jv-say {
+  align-self: flex-start;
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-s, 6px);
+  background: transparent;
+  color: var(--tx-muted);
+  cursor: pointer;
+}
+.jv-say:hover {
+  background: var(--bg-2);
+  color: var(--tx-primary);
+}
 a.jv-sm {
   display: inline-flex;
   align-items: center;
@@ -450,7 +662,9 @@ a.jv-sm {
   font: 400 14px/1.4 var(--font-ui);
 }
 @media (max-width: 640px) {
-  .jv-hint {
+  .jv-hint,
+  .jv-talk-l,
+  .jv-head .key {
     display: none;
   }
 }

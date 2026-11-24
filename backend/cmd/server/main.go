@@ -398,6 +398,15 @@ func run() error {
 			DailyTokens: cfg.AssistantDailyTokens, Tasks: tasks, Calendar: calendar, Habits: habits,
 			Today: services.Today, Location: cfg.Location,
 		}
+		// Sprache nur mit eigener ElevenLabs-Key-Datei (chmod 600) und Budget > 0.
+		if vkey, err := readAssistantKey(cfg.VoiceKeyPath); err != nil {
+			log.Warn("Sprache für Jarvis aus", "err", err)
+		} else if vkey != "" && cfg.VoiceDailyChars > 0 {
+			services.Assistant.Voice = &api.Voice{
+				Key: vkey, VoiceID: cfg.VoiceID, STTModel: "scribe_v3", TTSModel: cfg.VoiceModel,
+				DailyChars: cfg.VoiceDailyChars,
+			}
+		}
 	}
 
 	// Erinnerungen per ntfy: nur wenn URL und Topic gesetzt sind.

@@ -67,6 +67,8 @@ type Assistant struct {
 	Today       TodayService
 	Location    *time.Location
 	Now         func() time.Time
+	// Voice ist Sprache (Diktat und Vorlesen); nil = aus.
+	Voice *Voice
 
 	mu      sync.Mutex
 	pending map[string]*pendingAction
@@ -97,6 +99,9 @@ func (a *Assistant) register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/assistant/actions/{id}/confirm", a.confirm)
 	mux.HandleFunc("POST /api/assistant/actions/{id}/reject", a.reject)
 	mux.HandleFunc("GET /api/assistant/log", a.listLog)
+	if a.Voice != nil {
+		a.Voice.register(mux)
+	}
 }
 
 func (a *Assistant) dayStart() time.Time {
@@ -110,7 +115,7 @@ func (a *Assistant) status(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"model": a.ModelID, "tokens_today": used, "daily_tokens": a.DailyTokens})
+	writeJSON(w, http.StatusOK, map[string]any{"model": a.ModelID, "tokens_today": used, "daily_tokens": a.DailyTokens, "voice": a.Voice != nil})
 }
 
 func (a *Assistant) listLog(w http.ResponseWriter, r *http.Request) {
