@@ -859,6 +859,19 @@ test('Handy: Fälligkeit sichtbar, Aufgabendetails über der Tab-Leiste', async 
     method: 'POST',
     body: JSON.stringify({ title: 'Handy-Aufgabe', due_at: due.toISOString() }),
   })
+  const tomorrow = new Date(Date.now() + 86400e3).toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Handy-Wiederholung',
+      planned_date: tomorrow,
+      recurrence_rule: 'FREQ=WEEKLY;INTERVAL=1',
+    }),
+  })
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Handy-ohne-Datum', estimated_minutes: 20 }),
+  })
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -872,6 +885,17 @@ test('Handy: Fälligkeit sichtbar, Aufgabendetails über der Tab-Leiste', async 
     const row = m.locator('.task-row', { hasText: 'Handy-Aufgabe' })
     await row.waitFor()
     assert.ok(await row.locator('.due').isVisible(), 'Fälligkeit in der Zeile')
+    // Metazeile beginnt bündig unter dem Titel, auch mit ↻ oder ohne Datum.
+    for (const [title, meta] of [
+      ['Handy-Aufgabe', '.due'],
+      ['Handy-Wiederholung', '.due'],
+      ['Handy-ohne-Datum', '.dur'],
+    ]) {
+      const r = m.locator('.task-row', { hasText: title })
+      const tx = (await r.locator('.row-title').boundingBox()).x
+      const mx = (await r.locator(meta).boundingBox()).x
+      assert.ok(Math.abs(tx - mx) < 1, `${title}: Titel bei ${tx}, ${meta} bei ${mx}`)
+    }
     await row.locator('.row-title').click()
     const del = m.locator('.task-aside').getByRole('button', { name: 'Löschen' })
     await del.scrollIntoViewIfNeeded()
