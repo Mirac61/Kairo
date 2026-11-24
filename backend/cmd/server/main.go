@@ -393,8 +393,13 @@ func run() error {
 		// Ohne Umgebungs-Defaults: kein ANTHROPIC_BASE_URL, keine Zusatz-Header, keine ant-Profile;
 		// der Key aus der Datei geht nur an die offizielle API.
 		client := anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(key))
+		jarvisLog := repository.NewAssistantLogRepository(db)
+		// Das Audit-Log wächst sonst unbegrenzt; das Budget braucht nur den heutigen Tag.
+		if err := jarvisLog.Prune(ctx, time.Now().AddDate(0, 0, -90)); err != nil {
+			log.Warn("Jarvis-Log aufräumen", "err", err)
+		}
 		services.Assistant = &api.Assistant{
-			Model: &client.Messages, ModelID: cfg.AssistantModel, Log: repository.NewAssistantLogRepository(db),
+			Model: &client.Messages, ModelID: cfg.AssistantModel, Log: jarvisLog,
 			DailyTokens: cfg.AssistantDailyTokens, Tasks: tasks, Calendar: calendar, Habits: habits,
 			Today: services.Today, Location: cfg.Location,
 		}
@@ -404,7 +409,7 @@ func run() error {
 		} else if vkey != "" && cfg.VoiceDailyChars > 0 {
 			services.Assistant.Voice = &api.Voice{
 				Key: vkey, VoiceID: cfg.VoiceID, STTModel: "scribe_v3", TTSModel: cfg.VoiceModel,
-				DailyChars: cfg.VoiceDailyChars,
+				DailyChars: cfg.VoiceDailyChars, Location: cfg.Location,
 			}
 		}
 	}

@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"net/textproto"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeEleven merkt sich die letzte Anfrage und antwortet wie ElevenLabs (oder mit status).
@@ -141,5 +143,57 @@ func TestSpeakableTruncates(t *testing.T) {
 	s := speakable(strings.Repeat("ä", voiceMaxSpeakRunes+10))
 	if !strings.HasSuffix(s, " …") || len([]rune(s)) != voiceMaxSpeakRunes+2 {
 		t.Fatalf("Länge %d", len([]rune(s)))
+	}
+}
+
+func TestSpeakableKeepsInlineDashes(t *testing.T) {
+	for in, want := range map[string]string{
+		"14:00 - 15:00":        "14:00 - 15:00",
+		"Aufgabe #3":           "Aufgabe #3",
+		"- Punkt\n## Titel":    "Punkt\nTitel",
+		"> Zitat mit **fett**": "Zitat mit fett",
+	} {
+		if got := speakable(in); got != want {
+			t.Errorf("speakable(%q) = %q, erwartet %q", in, got, want)
+		}
+	}
+}
+
+// Ein fehlgeschlagenes Vorlesen kostet kein Budget.
+func TestVoiceSpeakRefundsOnError(t *testing.T) {
+	srv, _, _ := fakeEleven(t, http.StatusBadGateway)
+	v := newVoice(srv.URL)
+	mux := voiceMux(v)
+	for range 3 {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/assistant/speak", strings.NewReader(`{"text":"`+strings.Repeat("a", 90)+`"}`)))
+		if w.Code != http.StatusBadGateway {
+			t.Fatalf("status %d: %s", w.Code, w.Body)
+		}
+	}
+}
+
+// Das Tagesbudget beginnt um Mitternacht in der eingestellten Zeitzone, nicht in der des Prozesses.
+func TestVoiceBudgetDayInLocation(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip(err)
+	}
+	now := time.Date(2026, 11, 24, 22, 30, 0, 0, time.UTC) // 23:30 in Berlin
+	v := &Voice{DailyChars: 100, Location: berlin, Now: func() time.Time { return now }}
+	if err := v.allow(90); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Hour) // 00:30 in Berlin, in UTC noch derselbe Tag
+	if err := v.allow(90); err != nil {
+		t.Fatalf("neuer Tag in Berlin, trotzdem: %v", err)
+	}
+}
+
+func TestVoiceTranscribeDailyCap(t *testing.T) {
+	v := &Voice{DailyChars: 100}
+	v.day, v.heard = v.today(), voiceMaxTranscribesPerDay
+	if err := v.allow(0); !errors.Is(err, errVoiceHeard) {
+		t.Fatalf("err = %v", err)
 	}
 }

@@ -27,10 +27,13 @@ const (
 	voiceMaxSpeakRunes = 3000
 	voicePerMinute     = 20
 	voiceTimeout       = 60 * time.Second
+	// shortcut: fester Deckel für Spracherkennungen pro Tag (Aufnahmen ≤ 2 min, also ≤ 10 h Audio); bei Bedarf konfigurierbar machen
+	voiceMaxTranscribesPerDay = 300
 )
 
 var (
 	errVoiceBudget = errors.New("Die Sprachausgabe hat ihr Tagesbudget aufgebraucht. Ab Mitternacht geht es weiter.")
+	errVoiceHeard  = errors.New("Die Spracherkennung hat ihr Tagesbudget aufgebraucht. Ab Mitternacht geht es weiter.")
 	errVoiceRate   = errors.New("Zu viele Sprachanfragen in kurzer Zeit. Versuch es in einer Minute noch einmal.")
 	langCode       = regexp.MustCompile(`^[a-z]{2}$`)
 )
@@ -43,10 +46,13 @@ type Voice struct {
 	BaseURL    string // leer = https://api.elevenlabs.io (Tests setzen einen Fake)
 	Client     *http.Client
 	Now        func() time.Time
+	// Location bestimmt, wann das Tagesbudget zurückgesetzt wird; nil = Zeitzone des Prozesses.
+	Location *time.Location
 
 	mu    sync.Mutex
 	day   string
 	used  int // shortcut: Zähler nur im Speicher, ein Neustart setzt ihn zurück; bei Bedarf ins Assistant-Log
+	heard int // Spracherkennungen heute, ebenso nur im Speicher
 	calls []time.Time
 }
 
@@ -76,16 +82,27 @@ func (v *Voice) client() *http.Client {
 	return http.DefaultClient
 }
 
-// allow prüft Rate-Limit und, bei chars > 0, das Tagesbudget fürs Vorlesen.
+func (v *Voice) today() string {
+	loc := v.Location
+	if loc == nil {
+		loc = time.Local
+	}
+	return v.now().In(loc).Format(time.DateOnly)
+}
+
+// allow prüft Rate-Limit und Tagesbudget: chars > 0 fürs Vorlesen, chars == 0 für eine Spracherkennung.
 func (v *Voice) allow(chars int) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	n := v.now()
-	if d := n.Format("2006-01-02"); d != v.day {
-		v.day, v.used = d, 0
+	if d := v.today(); d != v.day {
+		v.day, v.used, v.heard = d, 0, 0
 	}
 	if chars > 0 && v.used+chars > v.DailyChars {
 		return errVoiceBudget
+	}
+	if chars == 0 && v.heard >= voiceMaxTranscribesPerDay {
+		return errVoiceHeard
 	}
 	cut := n.Add(-time.Minute)
 	v.calls = slices.DeleteFunc(v.calls, func(t time.Time) bool { return t.Before(cut) })
@@ -94,7 +111,19 @@ func (v *Voice) allow(chars int) error {
 	}
 	v.calls = append(v.calls, n)
 	v.used += chars
+	if chars == 0 {
+		v.heard++
+	}
 	return nil
+}
+
+// refund bucht Zeichen eines fehlgeschlagenen Vorlesens zurück, solange derselbe Tag gilt.
+func (v *Voice) refund(chars int) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.today() == v.day {
+		v.used = max(0, v.used-chars)
+	}
 }
 
 func voiceFail(w http.ResponseWriter, status int, msg string) {
@@ -102,6 +131,7 @@ func voiceFail(w http.ResponseWriter, status int, msg string) {
 }
 
 func (v *Voice) transcribe(w http.ResponseWriter, r *http.Request) {
+	longTransfer(w) // Upload übers Mobilnetz plus bis zu voiceTimeout bei ElevenLabs
 	r.Body = http.MaxBytesReader(w, r.Body, voiceMaxAudioBytes+1<<16)
 	if err := r.ParseMultipartForm(voiceMaxAudioBytes); err != nil {
 		voiceFail(w, http.StatusBadRequest, "Aufnahme fehlt oder ist zu groß.")
@@ -158,6 +188,7 @@ func (v *Voice) transcribe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (v *Voice) speak(w http.ResponseWriter, r *http.Request) {
+	longTransfer(w)
 	var in struct {
 		Text string `json:"text"`
 	}
@@ -169,13 +200,17 @@ func (v *Voice) speak(w http.ResponseWriter, r *http.Request) {
 		voiceFail(w, http.StatusBadRequest, "Kein Text zum Vorlesen.")
 		return
 	}
-	if err := v.allow(utf8.RuneCountInString(text)); err != nil {
+	chars := utf8.RuneCountInString(text)
+	if err := v.allow(chars); err != nil {
 		voiceFail(w, http.StatusTooManyRequests, err.Error())
 		return
 	}
 	payload, _ := json.Marshal(map[string]string{"text": text, "model_id": v.TTSModel})
 	res, err := v.call(r.Context(), "/v1/text-to-speech/"+v.VoiceID+"?output_format=mp3_44100_64", "application/json", bytes.NewReader(payload))
 	if err != nil {
+		if r.Context().Err() == nil { // abgebrochen: ElevenLabs hat womöglich schon erzeugt und berechnet
+			v.refund(chars)
+		}
 		voiceFail(w, http.StatusBadGateway, err.Error())
 		return
 	}
@@ -246,11 +281,15 @@ func audioExt(contentType string) string {
 	return ""
 }
 
-var mdNoise = strings.NewReplacer("**", "", "__", "", "`", "", "# ", "", "#", "", "* ", "", "- ", "", "> ", "")
+var (
+	mdNoise = strings.NewReplacer("**", "", "__", "", "`", "")
+	// Aufzählungs-, Zitat- und Überschriftszeichen nur am Zeilenanfang: „14:00 - 15:00“ und „#3“ bleiben.
+	mdLineStart = regexp.MustCompile(`(?m)^[ \t]*(?:[-*>]|#+)[ \t]+`)
+)
 
 // speakable entfernt Markdown-Zeichen, die sonst mitgesprochen würden, und kürzt auf voiceMaxSpeakRunes.
 func speakable(s string) string {
-	s = strings.TrimSpace(mdNoise.Replace(s))
+	s = strings.TrimSpace(mdNoise.Replace(mdLineStart.ReplaceAllString(s, "")))
 	if utf8.RuneCountInString(s) > voiceMaxSpeakRunes {
 		s = string([]rune(s)[:voiceMaxSpeakRunes]) + " …"
 	}

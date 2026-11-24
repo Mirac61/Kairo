@@ -301,7 +301,7 @@ func resolve(getenv func(string) string) (Config, error) {
 	}
 	cfg.AssistantModel = getenv("KAIRO_ASSISTANT_MODEL")
 	if cfg.AssistantModel == "" {
-		cfg.AssistantModel = "claude-opus-5-5"
+		cfg.AssistantModel = "claude-haiku-5-5" // günstigstes Modell; Sonnet per KAIRO_ASSISTANT_MODEL=claude-sonnet-5-5
 	}
 	cfg.AssistantDailyTokens = 300_000
 	if v := getenv("KAIRO_ASSISTANT_DAILY_TOKENS"); v != "" {

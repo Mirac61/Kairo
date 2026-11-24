@@ -38,6 +38,15 @@ func (r *AssistantLogRepository) TokensSince(ctx context.Context, since time.Tim
 	return n, nil
 }
 
+// Prune löscht Einträge vor before.
+func (r *AssistantLogRepository) Prune(ctx context.Context, before time.Time) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM assistant_log WHERE created_at < ?`, before.UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return fmt.Errorf("repository: Jarvis-Log aufräumen: %w", err)
+	}
+	return nil
+}
+
 // List liefert die neuesten Einträge zuerst.
 func (r *AssistantLogRepository) List(ctx context.Context, limit int) ([]domain.AssistantLogEntry, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT id, created_at, kind, tool, args, detail, tokens

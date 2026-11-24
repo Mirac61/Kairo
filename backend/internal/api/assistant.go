@@ -142,6 +142,7 @@ type proposalDTO struct {
 }
 
 func (a *Assistant) handleChat(w http.ResponseWriter, r *http.Request) {
+	longTransfer(w) // bis zu assistantMaxRounds Claude-Anfragen passen nicht in die 30-s-Frist
 	var in struct {
 		Messages []assistantMessage `json:"messages"`
 	}
@@ -183,8 +184,15 @@ func toModelMessages(in []assistantMessage) ([]anthropic.MessageParam, error) {
 	out := make([]anthropic.MessageParam, len(in))
 	for i, m := range in {
 		text := strings.TrimSpace(m.Text)
-		if text == "" || utf8.RuneCountInString(text) > assistantMaxMessageLen {
-			return nil, fmt.Errorf("%w: Nachricht leer oder länger als %d Zeichen", domain.ErrInvalid, assistantMaxMessageLen)
+		if text == "" {
+			return nil, fmt.Errorf("%w: leere Nachricht im Verlauf", domain.ErrInvalid)
+		}
+		if utf8.RuneCountInString(text) > assistantMaxMessageLen {
+			// Lange Antworten von Jarvis selbst dürfen den Chat nicht blockieren: nur kürzen.
+			if m.Role != "assistant" {
+				return nil, fmt.Errorf("%w: deine Nachricht ist länger als %d Zeichen", domain.ErrInvalid, assistantMaxMessageLen)
+			}
+			text = string([]rune(text)[:assistantMaxMessageLen])
 		}
 		switch m.Role {
 		case "user":
@@ -212,8 +220,8 @@ Formate für Tools: Datum YYYY-MM-DD, Zeitpunkte RFC 3339 mit Offset (z. B. %s).
 
 var weekdayDE = [...]string{"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"}
 
-// allow prüft Rate-Limit und Tagesbudget vor jeder Modellanfrage.
-func (a *Assistant) allow(ctx context.Context) error {
+// allowBudget prüft das Tagesbudget vor jeder Modellanfrage.
+func (a *Assistant) allowBudget(ctx context.Context) error {
 	if a.DailyTokens <= 0 {
 		return errAssistantBudget
 	}
@@ -224,6 +232,11 @@ func (a *Assistant) allow(ctx context.Context) error {
 	if used >= a.DailyTokens {
 		return errAssistantBudget
 	}
+	return nil
+}
+
+// allowRate zählt Chat-Nachrichten, nicht Modellrunden: Eine Frage mit Tool-Runden bricht so nie mittendrin ab.
+func (a *Assistant) allowRate() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	cut := a.now().Add(-time.Minute)
@@ -237,9 +250,10 @@ func (a *Assistant) allow(ctx context.Context) error {
 
 func (a *Assistant) log(ctx context.Context, kind, tool, args, detail string, tokens int) {
 	if len(args) > assistantMaxLogArgs {
-		args = args[:assistantMaxLogArgs]
+		args = strings.ToValidUTF8(args[:assistantMaxLogArgs], "") // keine halbe Rune am Ende
 	}
-	err := a.Log.Add(ctx, domain.AssistantLogEntry{CreatedAt: a.now(), Kind: kind, Tool: tool, Args: args, Detail: detail, Tokens: tokens})
+	// Auch nach Abbruch durch den Client schreiben: die Tokens sind bezahlt und zählen fürs Budget.
+	err := a.Log.Add(context.WithoutCancel(ctx), domain.AssistantLogEntry{CreatedAt: a.now(), Kind: kind, Tool: tool, Args: args, Detail: detail, Tokens: tokens})
 	if err != nil {
 		slog.Error("Jarvis-Log", "err", err)
 	}
@@ -278,8 +292,15 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 	tools := toolParams()
 	// Einmal pro Chat: die Uhrzeit darin darf sich zwischen den Tool-Runden nicht ändern, sonst verfällt der Cache.
 	system := []anthropic.TextBlockParam{{Text: a.systemPrompt()}}
+	if err := a.allowRate(); err != nil {
+		return "", proposals, err
+	}
 	for range assistantMaxRounds {
-		if err := a.allow(ctx); err != nil {
+		if err := a.allowBudget(ctx); err != nil {
+			if errors.Is(err, errAssistantBudget) && len(proposals) > 0 {
+				// Angelegte Vorschläge nicht wegwerfen, sonst belegen sie verwaist Plätze.
+				return "Mein Tagesbudget ist aufgebraucht. Diese Vorschläge habe ich noch angelegt.", proposals, nil
+			}
 			return "", proposals, err
 		}
 		resp, err := a.Model.New(ctx, anthropic.MessageNewParams{
@@ -300,8 +321,9 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 			return "", proposals, jarvisDown(claudeError(err))
 		}
 		u := resp.Usage
-		a.log(ctx, "chat", "", "", string(resp.StopReason),
-			int(u.InputTokens+u.OutputTokens+u.CacheCreationInputTokens+u.CacheReadInputTokens))
+		// Cache-Lesen kostet ein Zehntel und zählt so auch fürs Budget; die Werte im Detail zeigen, ob der Cache greift.
+		a.log(ctx, "chat", "", "", fmt.Sprintf("%s cache_read=%d cache_write=%d", resp.StopReason, u.CacheReadInputTokens, u.CacheCreationInputTokens),
+			int(u.InputTokens+u.OutputTokens+u.CacheCreationInputTokens+u.CacheReadInputTokens/10))
 
 		var text strings.Builder
 		var results []anthropic.ContentBlockParamUnion
@@ -384,6 +406,8 @@ func claudeError(err error) string {
 		return "Der API-Key für Jarvis gilt nicht (mehr). Leg in der Anthropic-Konsole einen neuen an."
 	case e.StatusCode == http.StatusTooManyRequests:
 		return "Das Limit bei Anthropic ist erreicht (Anfragen oder Ausgaben). Versuch es später oder prüf die Konsole."
+	case e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusNotFound:
+		return "Anthropic hat die Anfrage abgelehnt. Prüf die Modell-ID (KAIRO_ASSISTANT_MODEL) und die Server-Logs."
 	case e.StatusCode == 529 || e.StatusCode >= 500:
 		return "Claude ist gerade überlastet. Versuch es in ein paar Minuten noch einmal."
 	default:
@@ -445,7 +469,13 @@ func (a *Assistant) confirm(w http.ResponseWriter, r *http.Request) {
 	res, err := p.run(r.Context())
 	if err != nil {
 		a.log(r.Context(), "fail", p.tool, p.args, err.Error(), 0)
-		writeError(w, err)
+		if errors.Is(err, domain.ErrInvalid) || errors.Is(err, domain.ErrNotFound) || errors.Is(err, domain.ErrConflict) {
+			writeError(w, err)
+			return
+		}
+		// Der Vorschlag ist schon verbraucht (Einmal-ID); ein zweites Ausführen wäre nicht sicher.
+		slog.Error("Jarvis: Ausführen", "tool", p.tool, "err", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Ausführen fehlgeschlagen. Der Vorschlag ist damit verbraucht, frag Jarvis noch einmal."})
 		return
 	}
 	a.log(r.Context(), "confirm", p.tool, p.args, p.summary, 0)
@@ -554,7 +584,7 @@ var assistantTools = map[string]assistantTool{
 			}
 			from, err1 := time.ParseInLocation(time.DateOnly, in.From, a.Location)
 			to, err2 := time.ParseInLocation(time.DateOnly, in.To, a.Location)
-			if err1 != nil || err2 != nil || to.Before(from) || to.Sub(from) > 31*24*time.Hour {
+			if err1 != nil || err2 != nil || to.Before(from) || to.After(from.AddDate(0, 0, 30)) {
 				return nil, "", fmt.Errorf("%w: from/to als YYYY-MM-DD, to ≥ from, höchstens 31 Tage", domain.ErrInvalid)
 			}
 			return func(ctx context.Context) (any, error) {
@@ -628,12 +658,22 @@ var assistantTools = map[string]assistantTool{
 			if in.PlannedDate != "" {
 				ci.Status = domain.TaskPlanned
 			}
+			// Jedes Feld, das geschrieben wird, steht in der Bestätigung: nichts landet ungesehen in den Daten.
 			summary := fmt.Sprintf("Aufgabe „%s“ anlegen", in.Title)
 			if in.PlannedDate != "" {
 				summary += ", geplant am " + in.PlannedDate
 			}
 			if in.DueAt != "" {
 				summary += ", fällig " + a.fmtTime(in.DueAt)
+			}
+			if in.Priority != "" {
+				summary += ", Priorität " + in.Priority
+			}
+			if in.EstimatedMinutes > 0 {
+				summary += fmt.Sprintf(", %d min geschätzt", in.EstimatedMinutes)
+			}
+			if in.Description != "" {
+				summary += ", Beschreibung: „" + clip(in.Description) + "“"
 			}
 			return func(ctx context.Context) (any, error) {
 				t, err := a.Tasks.Create(ctx, ci)
@@ -746,6 +786,12 @@ var assistantTools = map[string]assistantTool{
 			}
 			summary := fmt.Sprintf("Termin „%s“ anlegen: %s – %s", in.Title,
 				start.In(a.Location).Format("02.01.2006 15:04"), end.In(a.Location).Format("15:04"))
+			if in.Location != "" {
+				summary += ", Ort: „" + clip(in.Location) + "“"
+			}
+			if in.Description != "" {
+				summary += ", Beschreibung: „" + clip(in.Description) + "“"
+			}
 			ci := service.CreateEventInput{Title: in.Title, StartAt: in.StartAt, EndAt: in.EndAt, Location: in.Location, Description: in.Description}
 			return func(ctx context.Context) (any, error) {
 				e, err := a.Calendar.Create(ctx, ci)
@@ -848,6 +894,15 @@ func checkRange(field string, v, lo, hi int) error {
 		return fmt.Errorf("%w: %s muss zwischen %d und %d liegen", domain.ErrInvalid, field, lo, hi)
 	}
 	return nil
+}
+
+// clip kürzt Freitext für die Bestätigung auf 120 Zeichen.
+func clip(v string) string {
+	v = strings.Join(strings.Fields(v), " ")
+	if utf8.RuneCountInString(v) > 120 {
+		return string([]rune(v)[:120]) + " …"
+	}
+	return v
 }
 
 func optStr(v string) *string {

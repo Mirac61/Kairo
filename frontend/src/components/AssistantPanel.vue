@@ -18,6 +18,8 @@ const KEY = 'kairo.jarvis'
 const KEEP = 60
 // Backend vergisst Vorschläge nach 15 min (und beim Neustart); etwas früher als abgelaufen zeigen.
 const TTL = 14 * 60_000
+// Backend-Limit pro Nachricht; längere Antworten von Jarvis gehen gekürzt zurück.
+const MAX_LEN = 8000
 
 function load(): Entry[] {
   try {
@@ -121,7 +123,9 @@ async function send(text = draft.value.trim()) {
   try {
     // Nur Text geht zurück ans Backend; Verlauf auf die letzten 40 Nachrichten begrenzt (Backend-Limit),
     // beginnend mit einer Nutzernachricht.
-    let history = entries.value.slice(-40).map(({ role, text }) => ({ role, text }))
+    let history = entries.value
+      .slice(-40)
+      .map(({ role, text }) => ({ role, text: text.slice(0, MAX_LEN) }))
     while (history[0]?.role === 'assistant') history = history.slice(1)
     const r = await assistantChat(history, signal)
     const at = Date.now()
@@ -159,6 +163,11 @@ function linkFor(tool: string, res: unknown): Proposal['link'] {
 }
 
 async function decide(p: Proposal, ok: boolean) {
+  // Panel lange offen: das Backend hat den Vorschlag schon vergessen.
+  if (Date.now() - (p.at ?? 0) > TTL) {
+    p.state = 'expired'
+    return
+  }
   p.state = 'busy'
   try {
     if (ok) p.link = linkFor(p.tool, (await confirmAssistantAction(p.id)).result)
@@ -267,9 +276,14 @@ async function listen() {
       if (talk.value) endTalk()
       return
     }
-    if (talk.value) void send(text)
+    if (talk.value && !busy.value) void send(text)
     else {
-      draft.value = draft.value.trim() ? `${draft.value.trimEnd()} ${text}` : text
+      // Läuft schon eine Anfrage (z. B. getippt), landet das Gesagte im Entwurf statt verloren zu gehen.
+      if (talk.value) endTalk()
+      draft.value = (draft.value.trim() ? `${draft.value.trimEnd()} ${text}` : text).slice(
+        0,
+        MAX_LEN,
+      )
       void nextTick(() => input.value?.focus())
     }
   } catch (e) {
@@ -285,10 +299,10 @@ async function speak(i: number, thenListen = false) {
   const ctl = (speakCtl = new AbortController())
   speaking.value = i
   try {
-    const url = URL.createObjectURL(await speakText(entries.value[i]!.text, ctl.signal))
-    player.src = url
+    audioUrl = URL.createObjectURL(await speakText(entries.value[i]!.text, ctl.signal))
+    player.src = audioUrl
     player.onended = () => {
-      URL.revokeObjectURL(url)
+      freeAudio()
       speaking.value = null
       if (thenListen && talk.value && !closed) void listen()
     }
@@ -304,10 +318,18 @@ async function speak(i: number, thenListen = false) {
   }
 }
 
+// Blob-URL der letzten Antwort; wird auch beim Abbrechen freigegeben, sonst bleibt das Audio im Speicher.
+let audioUrl = ''
+function freeAudio() {
+  if (audioUrl) URL.revokeObjectURL(audioUrl)
+  audioUrl = ''
+}
+
 function stopSpeaking() {
   speakCtl?.abort()
   player.pause()
   player.onended = null
+  freeAudio()
   speaking.value = null
 }
 
@@ -369,7 +391,13 @@ function clear() {
           <svg class="ic" aria-hidden="true"><use href="#i-mic" /></svg
           ><span class="jv-talk-l">{{ $t('Gespräch') }}</span>
         </button>
-        <button v-if="entries.length" type="button" class="btn btn-ghost jv-sm" @click="clear">
+        <button
+          v-if="entries.length"
+          type="button"
+          class="btn btn-ghost jv-sm"
+          :disabled="busy"
+          @click="clear"
+        >
           {{ $t('Verlauf leeren') }}
         </button>
         <kbd class="key" aria-hidden="true">esc</kbd>
