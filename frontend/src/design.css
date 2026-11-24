@@ -2370,6 +2370,9 @@ select.input {
   .tab.on .ic {
     color: var(--a-blue-hi);
   }
+  :root .tk-comp.qa-shut {
+    display: none;
+  }
   .fab {
     display: flex;
     align-items: center;

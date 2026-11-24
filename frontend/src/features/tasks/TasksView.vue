@@ -43,6 +43,19 @@ const openId = ref<string | null>(null)
 const sel = ref<string | null>(null) // Fokus/Auswahl für Tastenkürzel
 
 const quickAddEl = ref<InstanceType<typeof TaskQuickAdd>>()
+// Handy: Feld bleibt eingeklappt, bis „Neu“ es öffnet; leer verlassen klappt es wieder ein.
+const quickOpen = ref(false)
+function openQuick(text?: string) {
+  quickOpen.value = true
+  void nextTick(() =>
+    text === undefined ? quickAddEl.value?.focus() : quickAddEl.value?.setQuick(text),
+  )
+}
+function maybeCloseQuick(e: FocusEvent) {
+  const form = e.currentTarget as HTMLElement
+  if (form.contains(e.relatedTarget as Node) || quickAddEl.value?.quickEl?.value) return
+  quickOpen.value = false
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -225,7 +238,7 @@ useShortcuts((event) => {
 
   if (event.key === 'n') {
     event.preventDefault()
-    quickAddEl.value?.focus()
+    openQuick()
   } else if (event.key === 'j') {
     moveSelection(1)
   } else if (event.key === 'k') {
@@ -274,10 +287,7 @@ function toggleOpenDetail(id: string) {
 
 function focusNewFromRoute() {
   if (!route.query.new) return
-  if (typeof route.query.text === 'string') {
-    quickAddEl.value?.setQuick(route.query.text)
-  }
-  void nextTick(() => quickAddEl.value?.focus())
+  openQuick(typeof route.query.text === 'string' ? route.query.text : undefined)
   void router.replace({ query: {} })
 }
 watch(() => route.query.new, focusNewFromRoute)
@@ -337,12 +347,14 @@ useLiveEvents(load)
         <!-- Quick Add Formular -->
         <TaskQuickAdd
           ref="quickAddEl"
+          :class="{ 'qa-shut': !quickOpen }"
           :projects="projects"
           :tasks="tasks"
           :default-project-id="defaultProject()"
           :today-string="todayString()"
           @created="handleTasksCreated"
           @error="error = $event"
+          @focusout="maybeCloseQuick"
         />
 
         <!-- Aufgabenliste -->
@@ -353,7 +365,7 @@ useLiveEvents(load)
               :filter="filter"
               :search="search"
               :project-id="projectId"
-              @select-example="quickAddEl?.setQuick($event)"
+              @select-example="openQuick($event)"
             />
 
             <div v-if="rows.length" class="tasks-table">

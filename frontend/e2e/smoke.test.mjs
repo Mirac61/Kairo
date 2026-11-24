@@ -884,6 +884,14 @@ test('Handy: Fälligkeit sichtbar, Aufgabendetails über der Tab-Leiste', async 
     await m.goto(`${base}/tasks`)
     const row = m.locator('.task-row', { hasText: 'Handy-Aufgabe' })
     await row.waitFor()
+    // Eingabefeld ist eingeklappt, bis „Neu“ es öffnet; leer verlassen klappt es wieder ein.
+    const quick = m.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+    assert.ok(!(await quick.isVisible()), 'Eingabefeld eingeklappt')
+    await m.locator('.fab').click()
+    await quick.waitFor()
+    assert.ok(await quick.evaluate((el) => el === document.activeElement), 'Eingabefeld hat Fokus')
+    await quick.blur()
+    await quick.waitFor({ state: 'hidden' })
     assert.ok(await row.locator('.due').isVisible(), 'Fälligkeit in der Zeile')
     // Metazeile beginnt bündig unter dem Titel, auch mit ↻ oder ohne Datum.
     for (const [title, meta] of [
