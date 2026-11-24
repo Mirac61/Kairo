@@ -68,6 +68,7 @@ import { ymd } from '@/lib/dates'
 import { vDialog } from '@/lib/dialog'
 import { lang, t } from '@/lib/i18n'
 import { canRecord, record, SILENT_WAV, type Recording } from '@/lib/voice'
+import JarvisOrb from './JarvisOrb.vue'
 
 // ⌘J: Jarvis. Antworten erscheinen als reiner Text (kein HTML, keine Links, keine Bilder),
 // damit eingeschleuste Inhalte nichts nachladen können. Schreibaktionen sind nur Vorschläge,
@@ -200,7 +201,7 @@ let stream: MediaStream | null = null
 let rec: Recording | null = null
 let speakCtl: AbortController | null = null
 let closed = false
-const player = new Audio()
+let player = new Audio()
 
 function releaseMic() {
   stream?.getTracks().forEach((tr) => tr.stop())
@@ -209,13 +210,29 @@ function releaseMic() {
 
 // Gespräch beenden: laufende Aufnahme verwerfen, Vorlesen stoppen, Mikrofon und Pegelmessung freigeben.
 let actx: AudioContext | null = null
+// Pegel für die Kugel: Mikrofon und Wiedergabe laufen im Gespräch beide in diesen Analyser.
+let an: AnalyserNode | null = null
+let micSrc: MediaStreamAudioSourceNode | null = null
+const buf = new Float32Array(1024)
+function level() {
+  if (!an) return 0
+  an.getFloatTimeDomainData(buf)
+  let sum = 0
+  for (const x of buf) sum += x * x
+  return Math.min(1, Math.sqrt(sum / buf.length) * 5)
+}
+const orbState = computed(() =>
+  speaking.value !== null ? 'speak' : listening.value ? 'listen' : 'think',
+)
+
 function endTalk() {
   talk.value = false
   rec?.cancel()
   stopSpeaking()
   releaseMic()
   void actx?.close()
-  actx = null
+  if (actx) player = new Audio() // das alte hängt am geschlossenen AudioContext und bliebe stumm
+  actx = an = micSrc = null
 }
 
 async function listen() {
@@ -228,6 +245,10 @@ async function listen() {
     error.value = t('Kein Zugriff aufs Mikrofon. Erlaube es in den Browser-Einstellungen.')
     endTalk()
     return
+  }
+  if (talk.value && actx && an && !micSrc) {
+    micSrc = actx.createMediaStreamSource(stream)
+    micSrc.connect(an) // nicht an die Lautsprecher, sonst Rückkopplung
   }
   rec = record(stream, talk.value ? (actx ?? undefined) : undefined)
   listening.value = true
@@ -292,11 +313,19 @@ function stopSpeaking() {
 
 function toggleTalk() {
   if (talk.value) return endTalk()
+  stopSpeaking()
   talk.value = true
   // Beides im Klick anlegen: iOS spielt sonst die Antworten nicht ohne Klick ab, und ein später
   // erzeugter AudioContext bliebe stumm.
   actx = new AudioContext()
   void actx.resume()
+  an = actx.createAnalyser()
+  an.fftSize = buf.length
+  // Eigenes Audio-Element fürs Gespräch: einmal an den AudioContext gehängt, lässt es sich nicht mehr lösen.
+  player = new Audio()
+  const out = actx.createMediaElementSource(player)
+  out.connect(an)
+  out.connect(actx.destination)
   player.src = SILENT_WAV
   void player.play().catch(() => {})
   void listen()
@@ -345,8 +374,9 @@ function clear() {
         </button>
         <kbd class="key" aria-hidden="true">esc</kbd>
       </div>
+      <JarvisOrb v-if="talk" :state="orbState" :level="level" />
       <div ref="list" class="jv-list" aria-live="polite">
-        <div v-if="!entries.length" class="jv-empty">
+        <div v-if="!entries.length && !talk" class="jv-empty">
           <p>{{ $t('Jarvis kennt deine Aufgaben, Termine und Gewohnheiten.') }}</p>
           <div class="jv-chips">
             <button
@@ -364,59 +394,62 @@ function clear() {
             {{ $t('Jarvis kann auch planen, z. B. „Plane morgen 2 Stunden Statistik ein“.') }}
           </p>
         </div>
-        <div v-for="(e, i) in entries" :key="i" class="jv-msg" :class="e.role">
-          <div class="jv-text">{{ e.text }}</div>
-          <button
-            v-if="voice && e.role === 'assistant'"
-            type="button"
-            class="jv-say"
-            :class="{ on: speaking === i }"
-            :aria-label="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
-            :title="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
-            @click="speaking === i ? stopSpeaking() : speak(i)"
-          >
-            <svg class="ic" aria-hidden="true"><use href="#i-speaker" /></svg>
-          </button>
-          <div v-for="p in e.proposals" :key="p.id" class="jv-prop" :class="`is-${p.state}`">
-            <span class="jv-sum">{{ p.summary }}</span>
-            <template v-if="p.state === 'open' || p.state === 'busy'">
-              <button
-                type="button"
-                class="btn btn-primary jv-sm"
-                :disabled="p.state === 'busy'"
-                @click="decide(p, true)"
-              >
-                {{ $t('Ausführen') }}
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost jv-sm"
-                :disabled="p.state === 'busy'"
-                @click="decide(p, false)"
-              >
-                {{ $t('Verwerfen') }}
-              </button>
-            </template>
-            <span v-else class="jv-state">{{
-              p.state === 'error' ? p.note : stateText[p.state]
-            }}</span>
-            <RouterLink
-              v-if="p.state === 'done' && p.link"
-              :to="p.link"
-              class="btn btn-ghost jv-sm"
-              @click="emit('close')"
-              >{{ $t('Öffnen') }}</RouterLink
+        <!-- Im Gespräch nur die letzte Nachricht unter der Kugel, der Verlauf kommt nach dem Gespräch zurück. -->
+        <template v-for="(e, i) in entries" :key="i">
+          <div v-if="!talk || i === entries.length - 1" class="jv-msg" :class="e.role">
+            <div class="jv-text">{{ e.text }}</div>
+            <button
+              v-if="voice && e.role === 'assistant'"
+              type="button"
+              class="jv-say"
+              :class="{ on: speaking === i }"
+              :aria-label="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
+              :title="speaking === i ? $t('Vorlesen stoppen') : $t('Vorlesen')"
+              @click="speaking === i ? stopSpeaking() : speak(i)"
             >
+              <svg class="ic" aria-hidden="true"><use href="#i-speaker" /></svg>
+            </button>
+            <div v-for="p in e.proposals" :key="p.id" class="jv-prop" :class="`is-${p.state}`">
+              <span class="jv-sum">{{ p.summary }}</span>
+              <template v-if="p.state === 'open' || p.state === 'busy'">
+                <button
+                  type="button"
+                  class="btn btn-primary jv-sm"
+                  :disabled="p.state === 'busy'"
+                  @click="decide(p, true)"
+                >
+                  {{ $t('Ausführen') }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost jv-sm"
+                  :disabled="p.state === 'busy'"
+                  @click="decide(p, false)"
+                >
+                  {{ $t('Verwerfen') }}
+                </button>
+              </template>
+              <span v-else class="jv-state">{{
+                p.state === 'error' ? p.note : stateText[p.state]
+              }}</span>
+              <RouterLink
+                v-if="p.state === 'done' && p.link"
+                :to="p.link"
+                class="btn btn-ghost jv-sm"
+                @click="emit('close')"
+                >{{ $t('Öffnen') }}</RouterLink
+              >
+            </div>
+            <button
+              v-if="open(e).length > 1"
+              type="button"
+              class="btn btn-ghost jv-sm jv-all"
+              @click="decideAll(e)"
+            >
+              {{ $t('Alle {n} ausführen', { n: open(e).length }) }}
+            </button>
           </div>
-          <button
-            v-if="open(e).length > 1"
-            type="button"
-            class="btn btn-ghost jv-sm jv-all"
-            @click="decideAll(e)"
-          >
-            {{ $t('Alle {n} ausführen', { n: open(e).length }) }}
-          </button>
-        </div>
+        </template>
         <div v-if="busy" class="jv-msg assistant jv-wait">{{ $t('Jarvis denkt nach …') }}</div>
         <div v-else-if="listening" class="jv-msg user jv-wait">{{ $t('Ich höre zu …') }}</div>
         <div v-else-if="hearing" class="jv-msg user jv-wait">{{ $t('Verstehe …') }}</div>

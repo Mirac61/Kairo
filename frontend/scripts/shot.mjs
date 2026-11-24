@@ -711,7 +711,10 @@ const projectIssuesOf = /^\/api\/projects\/(p\d)\/github\/issues$/
 // --- Browser
 let browser
 try {
-  browser = await chromium.launch({ args: ['--lang=de-DE'] })
+  // Falsches Mikrofon (Piepton) ohne Rückfrage, damit Jarvis' Gespräch sich aufnehmen lässt.
+  browser = await chromium.launch({
+    args: ['--lang=de-DE', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+  })
 } catch (e) {
   throw new Error(
     `Chromium fehlt: pnpm exec playwright install chromium (${e.message.split('\n')[0]})`,
