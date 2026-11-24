@@ -344,10 +344,4 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
   font-weight: 500;
   color: var(--tx-secondary);
 }
-/* Am Handy liegt der runde +-Knopf (48 px, 16 px vom Rand) unten rechts über dem Dock */
-@media (max-width: 640px) {
-  .rr-dock {
-    padding-right: 64px;
-  }
-}
 </style>
