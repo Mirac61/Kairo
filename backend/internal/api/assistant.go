@@ -263,12 +263,16 @@ func toolParams() []anthropic.ToolUnionParam {
 			},
 		}}
 	}
+	// Tools stehen vor dem System-Prompt mit Uhrzeit: so bleiben sie über Nachrichten hinweg im Cache.
+	out[len(out)-1].OfTool.CacheControl = anthropic.NewCacheControlEphemeralParam()
 	return out
 }
 
 func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (string, []proposalDTO, error) {
 	proposals := []proposalDTO{}
 	tools := toolParams()
+	// Einmal pro Chat: die Uhrzeit darin darf sich zwischen den Tool-Runden nicht ändern, sonst verfällt der Cache.
+	system := []anthropic.TextBlockParam{{Text: a.systemPrompt()}}
 	for range assistantMaxRounds {
 		if err := a.allow(ctx); err != nil {
 			return "", proposals, err
@@ -276,7 +280,7 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 		resp, err := a.Model.New(ctx, anthropic.MessageNewParams{
 			Model:        anthropic.Model(a.ModelID),
 			MaxTokens:    16000,
-			System:       []anthropic.TextBlockParam{{Text: a.systemPrompt()}},
+			System:       system,
 			Messages:     msgs,
 			Tools:        tools,
 			OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortMedium},
