@@ -53,6 +53,12 @@ type Config struct {
 	// NtfyWeekly ist die Uhrzeit der Wochenbilanz am Sonntag, NtfyJournal die der abendlichen Journal-Frage; < 0 = aus.
 	NtfyWeekly  time.Duration
 	NtfyJournal time.Duration
+	// AssistantKeyPath ist die Datei mit dem Anthropic-API-Key für Jarvis. Fehlt sie, ist Jarvis aus.
+	// Die Datei darf nur für den Besitzer lesbar sein (chmod 600).
+	AssistantKeyPath string
+	// AssistantModel ist die Claude-Modell-ID, AssistantDailyTokens das Token-Budget pro Tag.
+	AssistantModel       string
+	AssistantDailyTokens int
 }
 
 // Addr liefert die Listen-Adresse.
@@ -281,6 +287,22 @@ func resolve(getenv func(string) string) (Config, error) {
 	cfg.TokenPath = getenv("KAIRO_TOKEN_PATH")
 	if cfg.TokenPath == "" {
 		cfg.TokenPath = filepath.Join(home, ".config", "kairo", "token")
+	}
+	cfg.AssistantKeyPath = getenv("KAIRO_ASSISTANT_KEY_FILE")
+	if cfg.AssistantKeyPath == "" {
+		cfg.AssistantKeyPath = filepath.Join(home, ".config", "kairo", "anthropic_key")
+	}
+	cfg.AssistantModel = getenv("KAIRO_ASSISTANT_MODEL")
+	if cfg.AssistantModel == "" {
+		cfg.AssistantModel = "claude-opus-5-5"
+	}
+	cfg.AssistantDailyTokens = 300_000
+	if v := getenv("KAIRO_ASSISTANT_DAILY_TOKENS"); v != "" {
+		if n, err := strconv.Atoi(v); err != nil || n < 0 {
+			errs = append(errs, &Error{"KAIRO_ASSISTANT_DAILY_TOKENS", v, "erwartet Zahl ≥ 0 (0 = Jarvis aus)"})
+		} else {
+			cfg.AssistantDailyTokens = n
+		}
 	}
 	cfg.NotesDir = getenv("KAIRO_NOTES_DIR")
 	if cfg.NotesDir == "" {

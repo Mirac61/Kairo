@@ -111,6 +111,30 @@ ssh -t <benutzer>@<pi-host> sudo systemctl start kairo
 | `KAIRO_NTFY_DIGEST` | `08:00` | Uhrzeit der täglichen Meldung „Heute fällig“ mit dem Überfälligen und dem Ziel des Tages; `off` schaltet sie ab |
 | `KAIRO_NTFY_WEEKLY` | `19:00` | Sonntags: Wochenbilanz (Stunden, Erledigtes, Gewohnheiten, Projekte) im Vergleich zur Vorwoche; `off` schaltet sie ab |
 | `KAIRO_NTFY_JOURNAL` | `21:00` | Abends: Frage nach „3 Dinge heute“, nur wenn es für heute noch keinen Journal-Eintrag gibt; `off` schaltet sie ab |
+| `KAIRO_ASSISTANT_KEY_FILE` | – | Datei mit dem Anthropic-API-Key für Jarvis, Standard `~/.config/kairo/anthropic_key`. Fehlt sie, ist Jarvis aus |
+| `KAIRO_ASSISTANT_MODEL` | – | Claude-Modell, Standard `claude-opus-5-5` |
+| `KAIRO_ASSISTANT_DAILY_TOKENS` | – | Token-Budget pro Tag, Standard `300000`; `0` schaltet Jarvis ab |
+
+## Jarvis (Assistent, ⌘J)
+
+Jarvis beantwortet Fragen zu Aufgaben, Kalender und Gewohnheiten über die Claude API und schlägt Änderungen vor.
+Was er für eine Frage liest, geht an Anthropic; Notizen liest er nicht.
+
+Einrichten auf dem Pi (als Benutzer des Dienstes):
+
+```bash
+install -m 600 /dev/null ~/.config/kairo/anthropic_key && nano ~/.config/kairo/anthropic_key
+```
+
+Danach den Dienst neu starten. Ist die Datei für Gruppe oder andere lesbar, bleibt Jarvis aus (Warnung im Log).
+Den Key in der Anthropic-Konsole in einem eigenen Workspace mit Ausgabenlimit anlegen.
+
+Sicherheit:
+- Nur feste Tools: lesen (Tag, Aufgaben, Termine, Gewohnheiten) und vorschlagen (Aufgabe anlegen/ändern, Termin anlegen, Gewohnheit abhaken). Kein Löschen, keine Dateien, kein Netz.
+- Schreibende Tools führt der Server nie im Chat aus. Sie werden als Vorschlag gemerkt (15 Minuten, Einmal-ID) und laufen erst, wenn du im Panel auf „Ausführen“ klickst.
+- Höchstens 6 Modellanfragen pro Nachricht, 10 pro Minute, Tages-Token-Budget.
+- Jeder Aufruf steht im Audit-Log (`GET /api/assistant/log`, Tabelle `assistant_log`).
+- Das SDK ignoriert `ANTHROPIC_*`-Umgebungsvariablen und `ant`-Profile; der Key geht nur an `api.anthropic.com`.
 
 ## Erinnerungen (ntfy)
 

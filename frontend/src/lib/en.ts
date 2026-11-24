@@ -1383,6 +1383,18 @@ const en: Record<string, string> = {
   'Linksklick +1 · Rechtsklick / Shift −1': 'Left-click +1 · Right-click / Shift −1',
   'Ritual-Ringe unter Aufgaben': 'Ritual rings below tasks',
   '„{name}“ bearbeiten': 'Edit “{name}”',
+  Ausführen: 'Run',
+  Ausgeführt: 'Done',
+  'Frag z. B. „Was steht heute an?“ oder „Plane morgen 2 Stunden Statistik ein“.':
+    'Ask e.g. “What’s on today?” or “Plan 2 hours of statistics tomorrow”.',
+  Jarvis: 'Jarvis',
+  'Jarvis denkt nach …': 'Jarvis is thinking …',
+  'Nachricht an Jarvis': 'Message to Jarvis',
+  'Nachricht an Jarvis …': 'Message Jarvis …',
+  Senden: 'Send',
+  'Verlauf leeren': 'Clear history',
+  Verworfen: 'Discarded',
+  'Änderungen erst nach deiner Bestätigung': 'Changes only after you confirm',
 }
 
 export default en

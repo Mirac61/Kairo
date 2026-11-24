@@ -34,6 +34,8 @@ type Services struct {
 	Location *time.Location
 	// GitHub liefert Issues; zusammen mit Projects, Tasks und Resources gibt es /api/github.
 	GitHub IssueSource
+	// Assistant ist Jarvis (Chat mit Claude); nil = aus.
+	Assistant *Assistant
 	// Hub speist /ws mit Ereignissen. Ohne Hub gibt es keinen WebSocket.
 	Hub *realtime.Hub
 }
@@ -105,6 +107,9 @@ func NewRouter(port int, token, version string, webUI http.Handler, svc Services
 	}
 	if svc.Prefs != nil {
 		prefsHandlers{svc.Prefs}.register(mux)
+	}
+	if svc.Assistant != nil {
+		svc.Assistant.register(mux)
 	}
 	if svc.Hub != nil {
 		mux.HandleFunc("GET /ws", handleWebSocket(svc.Hub))

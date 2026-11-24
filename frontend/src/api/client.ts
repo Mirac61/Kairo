@@ -991,3 +991,35 @@ export function checkUpdate(): Promise<UpdateStatus> {
 export function applyUpdate(): Promise<void> {
   return api<void>('/update', { method: 'POST' })
 }
+
+// ============================================================================
+// Jarvis (Assistent)
+// ============================================================================
+
+export interface AssistantMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+export interface AssistantProposal {
+  id: string
+  tool: string
+  summary: string
+}
+export interface AssistantStatus {
+  model: string
+  tokens_today: number
+  daily_tokens: number
+}
+
+export const getAssistantStatus = () => api<AssistantStatus>('/assistant/status')
+export const assistantChat = (messages: AssistantMessage[]) =>
+  api<{ reply: string; proposals: AssistantProposal[] }>('/assistant/chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages }),
+  })
+export const confirmAssistantAction = (id: string) =>
+  api<{ summary: string }>(`/assistant/actions/${encodeURIComponent(id)}/confirm`, {
+    method: 'POST',
+  })
+export const rejectAssistantAction = (id: string) =>
+  api<void>(`/assistant/actions/${encodeURIComponent(id)}/reject`, { method: 'POST' })

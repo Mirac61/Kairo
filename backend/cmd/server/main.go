@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -13,9 +14,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
 	"kairo/internal/api"
 	"kairo/internal/auth"
@@ -381,6 +386,20 @@ func run() error {
 		GitHub:    github.New(),
 	}
 
+	// Jarvis: nur mit API-Key-Datei (chmod 600) und Budget > 0.
+	if key, err := readAssistantKey(cfg.AssistantKeyPath); err != nil {
+		log.Warn("Jarvis aus", "err", err)
+	} else if key != "" && cfg.AssistantDailyTokens > 0 {
+		// Ohne Umgebungs-Defaults: kein ANTHROPIC_BASE_URL, keine Zusatz-Header, keine ant-Profile;
+		// der Key aus der Datei geht nur an die offizielle API.
+		client := anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(key))
+		services.Assistant = &api.Assistant{
+			Model: &client.Messages, ModelID: cfg.AssistantModel, Log: repository.NewAssistantLogRepository(db),
+			DailyTokens: cfg.AssistantDailyTokens, Tasks: tasks, Calendar: calendar, Habits: habits,
+			Today: services.Today, Location: cfg.Location,
+		}
+	}
+
 	// Erinnerungen per ntfy: nur wenn URL und Topic gesetzt sind.
 	if cfg.NtfyURL != "" && cfg.NtfyTopic != "" {
 		rem := reminder.New(reminderStore{taskRepo, calendar}, cfg.NtfyURL, cfg.NtfyTopic, cfg.NtfyLead, 0, cfg.Location, log).
@@ -452,4 +471,24 @@ func run() error {
 		return errRestart
 	}
 	return nil
+}
+
+// readAssistantKey liest den Anthropic-API-Key. Fehlt die Datei, ist Jarvis aus ("" ohne Fehler).
+// Eine Datei, die Gruppe oder andere lesen dürfen, wird abgelehnt.
+func readAssistantKey(path string) (string, error) {
+	st, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if st.Mode().Perm()&0o077 != 0 {
+		return "", fmt.Errorf("%s ist für andere lesbar; bitte chmod 600", path)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
 }
