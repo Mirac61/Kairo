@@ -292,12 +292,15 @@ watch(() => route.query.filter, filterFromRoute, { immediate: true })
 
 onMounted(() => {
   focusNewFromRoute()
-  void load().then(() => {
-    if (route.query.task) {
-      focusTask(route.query.task)
-    }
-  })
+  void load().then(() => focusTask(route.query.task))
 })
+// Auch wenn die Seite schon offen ist (Jarvis „Öffnen“, Link „Ursprungsaufgabe“): neu laden, dann zeigen.
+watch(
+  () => route.query.task,
+  (id) => {
+    if (id) void load().then(() => focusTask(id))
+  },
+)
 
 useLiveEvents(load)
 </script>

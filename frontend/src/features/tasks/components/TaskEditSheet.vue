@@ -104,6 +104,15 @@ function handleAddSubtask() {
   subTitleInput.value = ''
 }
 
+// Woher eine erzeugte Aufgabe stammt: Wiederholung (repeat:<task>@…) oder Erklär-Check (explain:<termin>@<tag>).
+const origin = computed(() => {
+  const m = /^(repeat|explain):([^@]+)@(\d{4}-\d{2}-\d{2})/.exec(props.task.source_key ?? '')
+  if (!m) return null
+  return m[1] === 'repeat'
+    ? { to: { path: '/tasks', query: { task: m[2] } }, text: t('Ursprungsaufgabe öffnen') }
+    : { to: { path: '/calendar', query: { date: m[3] } }, text: t('Termin im Kalender zeigen') }
+})
+
 function noteTarget(): string | undefined {
   return props.resources.find((r) => r.type === 'NOTE')?.target
 }
@@ -138,6 +147,8 @@ function noteTarget(): string | undefined {
         :note="noteTarget()"
         @run="(fn) => emit('run', fn)"
       />
+
+      <RouterLink v-if="origin" class="td-origin" :to="origin.to">↳ {{ origin.text }}</RouterLink>
 
       <div class="td-props">
         <label class="td-row">
@@ -327,6 +338,17 @@ function noteTarget(): string | undefined {
 </template>
 
 <style scoped>
+.td-origin {
+  align-self: flex-start;
+  margin-top: 10px;
+  font: 400 12px/1.4 var(--font-ui);
+  color: var(--tx-secondary);
+  text-decoration: none;
+}
+.td-origin:hover {
+  color: var(--tx-primary);
+  text-decoration: underline;
+}
 .task-aside {
   display: flex;
   flex-direction: column;

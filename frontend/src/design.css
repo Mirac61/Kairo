@@ -2567,10 +2567,22 @@ select.input {
   .task-row .status-l {
     order: 6;
   }
+  /* Zeilenumbruch vor der Metazeile; die Metazeile beginnt bündig unter dem Titel (Checkbox 16 px + Lücke 12 px) */
   .task-row::before {
     content: '';
     order: 9;
-    flex: 0 0 24px;
+    flex-basis: 100%;
+    height: 0;
+    margin-top: -3px;
+  }
+  .task-row .due:empty,
+  .task-row .dur:empty {
+    display: none;
+  }
+  .task-row .due,
+  .task-row:has(.due:empty) .dur,
+  .task-row:has(.due:empty):has(.dur:empty) .prio-i {
+    margin-left: 28px;
   }
   .task-row .due {
     order: 10;

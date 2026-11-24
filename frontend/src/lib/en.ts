@@ -382,6 +382,8 @@ const en: Record<string, string> = {
   'Kein Projekt': 'No project',
   'Erklär-Check': 'Explain check',
   'Wiederholen planen': 'Plan reviews',
+  'Ursprungsaufgabe öffnen': 'Open original task',
+  'Termin im Kalender zeigen': 'Show event in calendar',
   'Legt Wiederholungen nach 1, 3, 7 und 14 Tagen an': 'Adds reviews 1, 3, 7 and 14 days later',
   'Wiederholungen nach 1, 3, 7 und 14 Tagen geplant': 'Reviews planned 1, 3, 7 and 14 days later',
   'Schon geplant (auch im Papierkorb).': 'Already planned (including the trash).',
