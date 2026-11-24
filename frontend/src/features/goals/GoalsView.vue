@@ -153,13 +153,16 @@ function handleToggleArchiveGoal(g: Goal, value: boolean) {
     </PageHeader>
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
 
-    <p v-if="!goals.length" class="v-sub gl-empty">
-      {{
-        $t(
-          'Noch keine Ziele. Leg ein großes an, gib ihm eine Frist und verknüpfe Schritte, ein Projekt oder eine Gewohnheit. Dann zeigt Kairo, ob du im Plan bist.',
-        )
-      }}
-    </p>
+    <div v-if="!goals.length" class="empty-cta gl-empty">
+      <p class="v-sub">
+        {{
+          $t(
+            'Noch keine Ziele. Leg ein großes an, gib ihm eine Frist und verknüpfe Schritte, ein Projekt oder eine Gewohnheit. Dann zeigt Kairo, ob du im Plan bist.',
+          )
+        }}
+      </p>
+      <button class="btn" type="button" @click="openNew()">{{ $t('Erstes Ziel anlegen') }}</button>
+    </div>
 
     <div class="gl-grid">
       <GoalCard

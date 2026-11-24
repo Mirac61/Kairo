@@ -666,6 +666,7 @@ const en: Record<string, string> = {
   'Noch keine Projekte. Ein Projekt bündelt Aufgaben, Notizen und die Zeit dafür.':
     'No projects yet. A project groups tasks, notes and the time you spend on them.',
   'Erstes Projekt anlegen': 'Create first project',
+  'Erstes Ziel anlegen': 'Create first goal',
   Stift: 'Pen',
   Textmarker: 'Highlighter',
   Linie: 'Line',

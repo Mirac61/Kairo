@@ -255,6 +255,7 @@ defineExpose({
         >
           <span class="cb" :aria-checked="picks.has(x.id)"></span>
           <span class="st-pick-t">{{ x.title }}</span>
+          <span v-if="overdue.includes(x)" class="st-pick-proj st-od">{{ overdueLabel(x) }}</span>
           <span v-if="x.project_id" class="st-pick-proj">
             {{ projectNames.get(x.project_id) }}
           </span>
@@ -506,6 +507,9 @@ kbd {
 .st-pick-proj {
   font-size: 12px;
   color: var(--tx-muted);
+}
+.st-pick-proj.st-od {
+  color: var(--a-red);
 }
 .st-est {
   color: var(--tx-muted);
