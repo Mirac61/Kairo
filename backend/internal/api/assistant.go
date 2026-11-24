@@ -80,8 +80,8 @@ type pendingAction struct {
 }
 
 var (
-	errAssistantBudget = errors.New("Tagesbudget von Jarvis ist aufgebraucht")
-	errAssistantRate   = errors.New("zu viele Anfragen an Jarvis, bitte kurz warten")
+	errAssistantBudget = errors.New("Jarvis hat sein Tagesbudget aufgebraucht. Ab Mitternacht geht es weiter.")
+	errAssistantRate   = errors.New("Zu viele Nachrichten in kurzer Zeit. Versuch es in einer Minute noch einmal.")
 )
 
 func (a *Assistant) now() time.Time {
@@ -149,9 +149,15 @@ func (a *Assistant) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply, proposals, err := a.chat(r.Context(), msgs)
+	var down jarvisDown
 	switch {
+	case r.Context().Err() != nil: // Client hat abgebrochen, niemand liest die Antwort
+		return
 	case errors.Is(err, errAssistantBudget), errors.Is(err, errAssistantRate):
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": err.Error()})
+		return
+	case errors.As(err, &down):
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": string(down)})
 		return
 	case err != nil:
 		writeError(w, err)
@@ -276,8 +282,11 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 			OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortMedium},
 		})
 		if err != nil {
+			if ctx.Err() != nil { // Nutzer hat abgebrochen
+				return "", proposals, ctx.Err()
+			}
 			slog.Error("Jarvis: Claude-API", "err", err)
-			return "", proposals, fmt.Errorf("%w: Jarvis ist gerade nicht erreichbar", domain.ErrUnavailable)
+			return "", proposals, jarvisDown(claudeError(err))
 		}
 		u := resp.Usage
 		a.log(ctx, "chat", "", "", string(resp.StopReason),
@@ -346,6 +355,29 @@ func (a *Assistant) runTool(ctx context.Context, name string, raw json.RawMessag
 	a.log(ctx, "propose", name, string(raw), summary, 0)
 	*proposals = append(*proposals, proposalDTO{ID: id, Tool: name, Summary: summary})
 	return "Vorschlag angelegt und dem Nutzer angezeigt: " + summary + ". NICHT ausgeführt; der Nutzer muss ihn selbst bestätigen.", false
+}
+
+// jarvisDown ist ein Fehler der Claude-API mit einem Text, der direkt beim Nutzer landet.
+type jarvisDown string
+
+func (e jarvisDown) Error() string { return string(e) }
+
+// claudeError sagt, was der Nutzer bei einem Fehler der Claude-API tun kann.
+func claudeError(err error) string {
+	var e *anthropic.Error
+	if !errors.As(err, &e) {
+		return "Jarvis ist gerade nicht erreichbar. Prüf die Internetverbindung des Servers."
+	}
+	switch {
+	case e.StatusCode == http.StatusUnauthorized || e.StatusCode == http.StatusForbidden:
+		return "Der API-Key für Jarvis gilt nicht (mehr). Leg in der Anthropic-Konsole einen neuen an."
+	case e.StatusCode == http.StatusTooManyRequests:
+		return "Das Limit bei Anthropic ist erreicht (Anfragen oder Ausgaben). Versuch es später oder prüf die Konsole."
+	case e.StatusCode == 529 || e.StatusCode >= 500:
+		return "Claude ist gerade überlastet. Versuch es in ein paar Minuten noch einmal."
+	default:
+		return "Jarvis ist gerade nicht erreichbar."
+	}
 }
 
 // publicError gibt Validierungs- und Nicht-gefunden-Fehler weiter, verschluckt aber interne Details.

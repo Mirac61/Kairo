@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"path/filepath"
@@ -227,5 +228,16 @@ func TestAssistantChatValidation(t *testing.T) {
 	}
 	if rec := call(f.h, "POST", "/api/assistant/actions/unbekannt/confirm", ""); rec.Code != 404 {
 		t.Fatalf("confirm unbekannt = %d", rec.Code)
+	}
+}
+
+func TestClaudeError(t *testing.T) {
+	for code, want := range map[int]string{401: "API-Key", 403: "API-Key", 429: "Limit", 529: "überlastet", 500: "überlastet", 400: "nicht erreichbar"} {
+		if got := claudeError(&anthropic.Error{StatusCode: code}); !strings.Contains(got, want) {
+			t.Errorf("%d: %q enthält nicht %q", code, got, want)
+		}
+	}
+	if got := claudeError(errors.New("dial tcp")); !strings.Contains(got, "Internetverbindung") {
+		t.Errorf("Netzfehler: %q", got)
 	}
 }

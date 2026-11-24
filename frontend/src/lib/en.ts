@@ -1385,8 +1385,6 @@ const en: Record<string, string> = {
   '„{name}“ bearbeiten': 'Edit “{name}”',
   Ausführen: 'Run',
   Ausgeführt: 'Done',
-  'Frag z. B. „Was steht heute an?“ oder „Plane morgen 2 Stunden Statistik ein“.':
-    'Ask e.g. “What’s on today?” or “Plan 2 hours of statistics tomorrow”.',
   Jarvis: 'Jarvis',
   'Jarvis denkt nach …': 'Jarvis is thinking …',
   'Nachricht an Jarvis': 'Message to Jarvis',
@@ -1395,6 +1393,17 @@ const en: Record<string, string> = {
   'Verlauf leeren': 'Clear history',
   Verworfen: 'Discarded',
   'Änderungen erst nach deiner Bestätigung': 'Changes only after you confirm',
+  '{n} % Budget': '{n} % budget',
+  'Abgelaufen, frag Jarvis noch einmal': 'Expired, ask Jarvis again',
+  'Alle {n} ausführen': 'Run all {n}',
+  'Jarvis kann auch planen, z. B. „Plane morgen 2 Stunden Statistik ein“.':
+    'Jarvis can also plan, e.g. “Plan 2 hours of statistics tomorrow”.',
+  'Heute verbrauchter Anteil des Tagesbudgets': 'Share of today’s budget used',
+  'Jarvis kennt deine Aufgaben, Termine und Gewohnheiten.':
+    'Jarvis knows your tasks, events and habits.',
+  'Was ist diese Woche fällig?': 'What’s due this week?',
+  'Was steht heute an?': 'What’s on today?',
+  'Welche Gewohnheiten sind heute noch offen?': 'Which habits are still open today?',
 }
 
 export default en

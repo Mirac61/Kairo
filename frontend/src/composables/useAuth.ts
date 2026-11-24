@@ -1,5 +1,6 @@
 import { api, ApiError } from '@/api/client'
 import { computed, ref } from 'vue'
+import { clearJarvis } from '@/components/AssistantPanel.vue'
 
 export interface User {
   id: string
@@ -66,6 +67,7 @@ export async function register(email: string, password: string) {
 export async function logout() {
   await api<void>('/auth/logout', { method: 'POST' })
   user.value = null
+  clearJarvis()
 }
 
 export async function setupRequired() {

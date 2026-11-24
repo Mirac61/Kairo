@@ -1012,14 +1012,19 @@ export interface AssistantStatus {
 }
 
 export const getAssistantStatus = () => api<AssistantStatus>('/assistant/status')
-export const assistantChat = (messages: AssistantMessage[]) =>
+export const assistantChat = (messages: AssistantMessage[], signal?: AbortSignal) =>
   api<{ reply: string; proposals: AssistantProposal[] }>('/assistant/chat', {
     method: 'POST',
     body: JSON.stringify({ messages }),
+    signal,
   })
+// result: das angelegte oder geänderte Objekt (Aufgabe, Termin, Gewohnheitseintrag).
 export const confirmAssistantAction = (id: string) =>
-  api<{ summary: string }>(`/assistant/actions/${encodeURIComponent(id)}/confirm`, {
-    method: 'POST',
-  })
+  api<{ summary: string; result: unknown }>(
+    `/assistant/actions/${encodeURIComponent(id)}/confirm`,
+    {
+      method: 'POST',
+    },
+  )
 export const rejectAssistantAction = (id: string) =>
   api<void>(`/assistant/actions/${encodeURIComponent(id)}/reject`, { method: 'POST' })
