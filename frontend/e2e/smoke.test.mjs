@@ -295,7 +295,7 @@ test('Ziel mit Bild anlegen', async () => {
   await page
     .getByLabel('Bild')
     .setInputFiles({ name: 'bild.png', mimeType: 'image/png', buffer: png })
-  await page.getByRole('button', { name: 'Anlegen' }).click()
+  await page.getByRole('button', { name: 'Anlegen', exact: true }).click()
   await page.locator('.gl-card', { hasText: 'Smoke-Ziel' }).locator('img').waitFor()
   const [g] = (await api('/goals')).filter((x) => x.title === 'Smoke-Ziel')
   assert.equal(g.why, 'Weil es geht')
