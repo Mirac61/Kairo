@@ -280,6 +280,8 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 			Messages:     msgs,
 			Tools:        tools,
 			OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortMedium},
+			// Automatischer Cache bis zum letzten Block: jede weitere Tool-Runde liest Tools, System und Verlauf daraus.
+			CacheControl: anthropic.NewCacheControlEphemeralParam(),
 		})
 		if err != nil {
 			if ctx.Err() != nil { // Nutzer hat abgebrochen
