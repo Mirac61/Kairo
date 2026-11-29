@@ -67,7 +67,6 @@ const PENDING: Record<string, Rule[]> = {
   'features/review/components/ReviewTasksList.vue': ['font-size'],
   'features/review/components/ReviewWeekMetrics.vue': ['duration', 'font-size', 'radius'],
   'features/review/components/ReviewWeeklyRhythm.vue': ['font-size'],
-  'features/settings/settings.css': ['font-size', 'hex', 'radius'],
   'features/tasks/TasksView.vue': ['font-size'],
   'features/tasks/components/RitualRingItem.vue': ['duration', 'font-size', 'radius'],
   'features/tasks/components/RitualRingsDock.vue': ['duration', 'font-size', 'radius'],
@@ -86,7 +85,12 @@ const PENDING: Record<string, Rule[]> = {
 }
 
 // Bewusste Ausnahmen, je mit Grund.
-const EXCEPTIONS: Record<string, { rules: Rule[]; reason: string }> = {}
+const EXCEPTIONS: Record<string, { rules: Rule[]; reason: string }> = {
+  'features/settings/settings.css': {
+    rules: ['hex'],
+    reason: 'Vorschau-Felder für Theme und Paletten zeigen deren feste Farben',
+  },
+}
 
 const SRC = join(import.meta.dirname, '..', 'src')
 
