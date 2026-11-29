@@ -1065,3 +1065,61 @@ test('Reduzierte Bewegung: Abhaken ohne Übergänge', async () => {
     await page.emulateMedia({ reducedMotion: null })
   }
 })
+
+test('Heute: das Kästchen füllt sich beim Abhaken sichtbar', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Füll-Probe', planned_date: today }),
+  })
+  await page.goto(`${base}/today`)
+  const cb = page.locator('.st-row', { hasText: 'Füll-Probe' }).getByRole('checkbox')
+  await cb.waitFor()
+  await slowComplete(900)
+  await cb.click()
+  await page.waitForTimeout(400)
+  const bg = await cb.evaluate((e) => getComputedStyle(e).backgroundColor)
+  await cb.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  assert.notEqual(bg, 'rgba(0, 0, 0, 0)')
+})
+
+test('Journal: nach einem Server-Fehler lässt sich sofort erneut abhaken', async () => {
+  await page.goto(`${base}/journal`)
+  const item = page.locator('.jr-open-item', { hasText: 'Abgabe einreichen' })
+  await item.waitFor()
+  await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500, body: '{}' }))
+  await item.getByRole('checkbox').click()
+  await page.waitForTimeout(200)
+  await page.unroute('**/api/tasks/*/complete')
+  await item.getByRole('checkbox').click()
+  await item.waitFor({ state: 'detached', timeout: 4000 })
+})
+
+test('Handy: eine lange Zeile bleibt beim Abhaken ganz, bis sie wegklappt', async () => {
+  const title = 'Eine ziemlich lange Aufgabe mit vielen Wörtern '.repeat(3).trim()
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title }) })
+  await page.setViewportSize({ width: 375, height: 812 })
+  try {
+    await page.goto(`${base}/tasks`)
+    const row = page.locator('.task-row', { hasText: title })
+    await row.waitFor()
+    const before = (await row.boundingBox()).height
+    await row.getByRole('checkbox').click()
+    await page.waitForFunction(() => document.querySelector('.task-row.row-leave-active'))
+    await page.waitForTimeout(120)
+    const held = (await row.boundingBox()).height
+    await row.waitFor({ state: 'detached' })
+    assert.ok(held >= before - 2, `Zeile springt von ${before} auf ${held}px`)
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})
+
+test('Kalender: die Tageszahl-Markierung ist rund', async () => {
+  await page.goto(`${base}/calendar`)
+  await page.getByText('5 Tage', { exact: true }).click()
+  const day = page.locator('.fc .kt-dh b').first()
+  await day.waitFor({ timeout: 4000 })
+  assert.equal(await day.evaluate((e) => getComputedStyle(e).borderRadius), '50%')
+})

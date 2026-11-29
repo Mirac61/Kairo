@@ -266,7 +266,7 @@ function projectColorName(projectId: string | null | undefined): string {
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
-  border-radius: var(--r-s);
+  border-radius: var(--r-pill);
   background: var(--a-blue);
   color: var(--tx-on-accent);
   font: 600 var(--fs-xs)/1.25 var(--font-ui);

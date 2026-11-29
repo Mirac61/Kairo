@@ -50,9 +50,9 @@ test('Kontrastformel stimmt', () => {
 
 for (const palette of PALETTES) {
   for (const theme of ['dark', 'light'] as const) {
-    test(`${palette}/${theme}: --tx-muted auf --bg-0 und --bg-1 ≥ 4.5`, () => {
+    test(`${palette}/${theme}: --tx-muted auf --bg-0 bis --bg-2 ≥ 4.5`, () => {
       const v = vars(palette, theme)
-      for (const bg of ['--bg-0', '--bg-1']) {
+      for (const bg of ['--bg-0', '--bg-1', '--bg-2']) {
         const r = ratio(v['--tx-muted'], v[bg])
         assert.ok(r >= 4.5, `${v['--tx-muted']} auf ${bg} ${v[bg]}: ${r.toFixed(2)}`)
       }

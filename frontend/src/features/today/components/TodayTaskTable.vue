@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { Project, Task } from '@/api/client'
 import type { Block } from '@/composables/useHome'
 import { locale, t } from '@/lib/i18n'
-import { isChecking } from '@/composables/useUndo'
+import { isChecking, keepRowHeight } from '@/composables/useUndo'
 import { projectIconOf } from '@/lib/projectIcons'
 import FoldTransition from '@/components/FoldTransition.vue'
 
@@ -117,7 +117,7 @@ const projectIcon = (id: string | null) => {
 <template>
   <div class="st-table-wrap">
     <div v-if="tasks.length || doneToday.length" class="st-table-card">
-      <TransitionGroup tag="div" name="row" class="st-tbody">
+      <TransitionGroup tag="div" name="row" class="st-tbody" @before-leave="keepRowHeight">
         <div
           v-for="x in tasks"
           :key="x.id"
@@ -276,16 +276,11 @@ const projectIcon = (id: string | null) => {
   height: 18px;
   margin: 0;
   justify-self: center;
-  border: 1.5px solid var(--br-strong);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
   cursor: pointer;
-  transition:
-    border-color var(--dur) var(--ease),
-    background var(--dur) var(--ease);
 }
 .st-row:hover .cb.ring {
   border-color: var(--tx-muted);

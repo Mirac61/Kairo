@@ -19,7 +19,7 @@ import { useLoader } from '@/composables/useLoader'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useTaskFilter } from '@/composables/useTaskFilter'
 import { useTaskSelection } from '@/composables/useTaskSelection'
-import { useUndo } from '@/composables/useUndo'
+import { keepRowHeight, useUndo } from '@/composables/useUndo'
 import { t } from '@/lib/i18n'
 import { useFreeSlot } from '@/composables/useFreeSlot'
 import { addDays, shiftDate, ymd } from '@/lib/dates'
@@ -379,7 +379,12 @@ useLiveEvents(load)
                   <span class="count">{{ group.rows.length }}</span>
                 </div>
 
-                <TransitionGroup tag="div" name="row" class="tasklist">
+                <TransitionGroup
+                  tag="div"
+                  name="row"
+                  class="tasklist"
+                  @before-leave="keepRowHeight"
+                >
                   <TaskRow
                     v-for="task in group.rows"
                     :key="task.id"

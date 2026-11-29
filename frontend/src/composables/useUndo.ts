@@ -7,9 +7,22 @@ const TTL_MS = 8_000
 // Ein Toast zugleich: ein neues Angebot ersetzt das alte. Der Zustand ist modulweit, App.vue zeigt ihn.
 const pending = ref<{ text: string; revert: () => unknown; show?: () => unknown } | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined
-// Aufgaben, deren Abhaken gerade läuft: der Haken sitzt sofort, ein zweiter Klick schickt nichts mehr.
-const checking = reactive(new Set<string>())
-export const isChecking = (id: string) => checking.has(id)
+// Aufgaben, deren Erledigen/Abbrechen gerade läuft: ein zweiter Klick schickt nichts, und beim Erledigen
+// sitzt der Haken sofort.
+const checking = reactive(new Map<string, 'COMPLETED' | 'CANCELLED'>())
+const unlockTimers = new Map<string, ReturnType<typeof setTimeout>>()
+export const isChecking = (id: string) => checking.get(id) === 'COMPLETED'
+// So lange bleibt die Sperre nach Erfolg: deckt langsames Neuladen (VPN) und das Wegklappen ab.
+const HOLD_MS = 5_000
+function unlock(id: string) {
+  clearTimeout(unlockTimers.get(id))
+  checking.delete(id)
+}
+// Für @before-leave: das Wegklappen beginnt bei der echten Höhe der Zeile, auch wenn sie mehrzeilig ist.
+export function keepRowHeight(el: Element) {
+  const row = el as HTMLElement
+  row.style.setProperty('--row-h', `${row.offsetHeight}px`)
+}
 
 export function useUndo() {
   const dismiss = () => {
@@ -43,30 +56,37 @@ export function useUndo() {
     const { id, title, recurrence_rule } = task
     if (checking.has(id)) return
     const prev = task.status === 'IN_PROGRESS' ? 'PAUSED' : task.status
-    checking.add(id)
-    // Nach Erfolg noch kurz halten: die wegklappende Zeile behält so ihren Akzent bis zum Ende.
-    const release = (ok: unknown) => setTimeout(() => checking.delete(id), ok === false ? 0 : 1000)
-    void Promise.resolve(
-      run(async () => {
-        const res = await (status === 'COMPLETED'
+    clearTimeout(unlockTimers.get(id))
+    checking.set(id, status)
+    void run(async () => {
+      let res: unknown
+      try {
+        res = await (status === 'COMPLETED'
           ? taskAction(id, 'complete')
           : updateTask(id, { status }))
-        // Wiederkehrend: Rückgängig entfernt die neu angelegte Wiederholung und gibt der Task ihre Regel zurück.
-        const next = (res as { next?: Task } | undefined)?.next
-        offer(
-          t(status === 'COMPLETED' ? '„{title}“ erledigt' : '„{title}“ abgebrochen', { title }),
-          () =>
-            run(async () => {
-              checking.delete(id)
-              if (next) await deleteTask(next.id, true)
-              await updateTask(id, {
-                status: prev,
-                ...(next ? { recurrence_rule: recurrence_rule ?? '' } : {}),
-              })
-            }),
-        )
-      }),
-    ).then(release, release)
+      } catch (e) {
+        unlock(id)
+        throw e
+      }
+      unlockTimers.set(
+        id,
+        setTimeout(() => unlock(id), HOLD_MS),
+      )
+      // Wiederkehrend: Rückgängig entfernt die neu angelegte Wiederholung und gibt der Task ihre Regel zurück.
+      const next = (res as { next?: Task } | undefined)?.next
+      offer(
+        t(status === 'COMPLETED' ? '„{title}“ erledigt' : '„{title}“ abgebrochen', { title }),
+        () =>
+          run(async () => {
+            unlock(id)
+            if (next) await deleteTask(next.id, true)
+            await updateTask(id, {
+              status: prev,
+              ...(next ? { recurrence_rule: recurrence_rule ?? '' } : {}),
+            })
+          }),
+      )
+    })
   }
   return { pending, offer, undo, show, dismiss, setDone }
 }

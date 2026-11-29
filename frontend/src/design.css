@@ -18,7 +18,7 @@
   --br-strong: #373740;
   --tx-primary: #f0eeeb;
   --tx-secondary: #9898a0;
-  --tx-muted: #7b7b84;
+  --tx-muted: #7f7f88;
   --tx-disabled: #46464d;
   --a-hue: 38;
   --a-blue: #eceae6;
@@ -85,7 +85,7 @@
   --br-strong: #a7a39b;
   --tx-primary: #141416;
   --tx-secondary: #4e4e54;
-  --tx-muted: #6b6b73;
+  --tx-muted: #696971;
   --tx-disabled: #9b9ba3;
   --tx-on-accent: #ffffff;
   --a-blue: #141416;
@@ -127,7 +127,7 @@
   --br-strong: #373740;
   --tx-primary: #f0eeeb;
   --tx-secondary: #9898a0;
-  --tx-muted: #7b7b84;
+  --tx-muted: #7f7f88;
   --tx-disabled: #46464d;
   --a-blue: #eceae6;
   --a-blue-hi: oklch(0.68 0.16 var(--a-hue));
@@ -168,7 +168,7 @@
   --br-strong: #a7a39b;
   --tx-primary: #141416;
   --tx-secondary: #4e4e54;
-  --tx-muted: #6b6b73;
+  --tx-muted: #696971;
   --tx-disabled: #9b9ba3;
   --a-blue: #141416;
   --a-blue-hi: oklch(0.56 0.16 var(--a-hue));
@@ -259,7 +259,7 @@
   --br-strong: #404040;
   --tx-primary: #f2f2f2;
   --tx-secondary: #a3a3a3;
-  --tx-muted: #7d7d7d;
+  --tx-muted: #808080;
   --tx-disabled: #525252;
   --scrim: rgba(0, 0, 0, 0.7);
   --toast-bg: #171717;
@@ -277,7 +277,7 @@
   --br-strong: #a3a3a3;
   --tx-primary: #171717;
   --tx-secondary: #525252;
-  --tx-muted: #737373;
+  --tx-muted: #6d6d6d;
   --tx-disabled: #a3a3a3;
   --scrim: rgba(0, 0, 0, 0.22);
   --toast-bg: #ffffff;
@@ -1214,7 +1214,7 @@ select.input {
 }
 
 /* Gerade abgehakt: kurz im Akzent und leicht größer, danach ruhiges Grau (steht nach .ring/.sq, damit es gewinnt) */
-.cb.is-checking[aria-checked='true'] {
+:root .cb.cb.is-checking[aria-checked='true'] {
   background: var(--a-blue-hi);
   border-color: var(--a-blue-hi);
   transform: scale(1.1);
@@ -1235,7 +1235,7 @@ select.input {
 }
 .row-leave-active:has(.cb.is-checking) {
   overflow: hidden;
-  max-height: 56px;
+  max-height: var(--row-h, 56px);
   transition: opacity var(--dur-fold) var(--ease-fold) var(--delay-leave),
     max-height var(--dur-fold) var(--ease-fold) var(--delay-leave),
     padding var(--dur-fold) var(--ease-fold) var(--delay-leave),
