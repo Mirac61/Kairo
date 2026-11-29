@@ -379,7 +379,7 @@ useLiveEvents(load)
                   <span class="count">{{ group.rows.length }}</span>
                 </div>
 
-                <div class="tasklist">
+                <TransitionGroup tag="div" name="row" class="tasklist">
                   <TaskRow
                     v-for="task in group.rows"
                     :key="task.id"
@@ -402,7 +402,7 @@ useLiveEvents(load)
                     @pointer-down="onPointerDown"
                     @pointer-up="onPointerUp"
                   />
-                </div>
+                </TransitionGroup>
               </div>
             </div>
           </div>

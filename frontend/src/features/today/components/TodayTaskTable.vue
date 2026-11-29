@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Project, Task } from '@/api/client'
 import type { Block } from '@/composables/useHome'
 import { locale, t } from '@/lib/i18n'
+import { isChecking } from '@/composables/useUndo'
 import { projectIconOf } from '@/lib/projectIcons'
 import FoldTransition from '@/components/FoldTransition.vue'
 
@@ -116,7 +117,7 @@ const projectIcon = (id: string | null) => {
 <template>
   <div class="st-table-wrap">
     <div v-if="tasks.length || doneToday.length" class="st-table-card">
-      <div class="st-tbody">
+      <TransitionGroup tag="div" name="row" class="st-tbody">
         <div
           v-for="x in tasks"
           :key="x.id"
@@ -127,8 +128,9 @@ const projectIcon = (id: string | null) => {
           <button
             type="button"
             class="cb ring"
+            :class="{ 'is-checking': isChecking(x.id) }"
             role="checkbox"
-            aria-checked="false"
+            :aria-checked="isChecking(x.id)"
             :aria-label="$t('{title} erledigt', { title: x.title })"
             @click.stop="emit('setDone', x)"
           ></button>
@@ -169,7 +171,7 @@ const projectIcon = (id: string | null) => {
             </button>
           </div>
         </div>
-      </div>
+      </TransitionGroup>
 
       <!-- Erledigte Aufgaben (einklappbar) -->
       <div v-if="doneToday.length" class="st-done-section">

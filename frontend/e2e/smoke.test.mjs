@@ -948,3 +948,73 @@ test('Rundgang: erster Start, durchklicken, merkt sich Ende', async () => {
     await ctx.close()
   }
 })
+
+// Abhaken: der Haken sitzt sofort, die Zeile klappt erst nach der Antwort weg. Die Antwort wird verzögert,
+// damit „sofort“ prüfbar ist.
+const slowComplete = (ms = 400) =>
+  page.route('**/api/tasks/*/complete', async (route) => {
+    await new Promise((r) => setTimeout(r, ms))
+    await route.continue()
+  })
+
+test('Abhaken: Haken sofort, Zeile klappt weg, Rückgängig bringt sie genau einmal zurück', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Abhak-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Abhak-Probe' })
+  await row.waitFor()
+  await slowComplete()
+  await row.getByRole('checkbox').click()
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'true')
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  await page.locator('#toasts').getByRole('button', { name: 'Rückgängig' }).click()
+  await row.waitFor()
+  await page.waitForTimeout(600)
+  assert.equal(await row.count(), 1)
+})
+
+test('Abhaken: Doppelklick schickt nur eine Statusänderung', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Doppel-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Doppel-Probe' })
+  await row.waitFor()
+  let calls = 0
+  const count = (req) => req.url().endsWith('/complete') && calls++
+  page.on('request', count)
+  await slowComplete()
+  await row.getByRole('checkbox').dblclick()
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  page.off('request', count)
+  assert.equal(calls, 1)
+})
+
+test('Abhaken: Server-Fehler stellt die Zeile wieder her', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Fehler-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Fehler-Probe' })
+  await row.waitFor()
+  await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500, body: '{}' }))
+  await row.getByRole('checkbox').click()
+  await page.waitForTimeout(1000)
+  await page.unroute('**/api/tasks/*/complete')
+  assert.equal(await row.count(), 1)
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'false')
+})
+
+test('Heute: abgehakte Aufgabe wandert nach „Erledigt heute“', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Heute-Probe', planned_date: today }),
+  })
+  await page.goto(`${base}/today`)
+  const row = page.locator('.st-row', { hasText: 'Heute-Probe' })
+  await row.waitFor()
+  await slowComplete()
+  await row.getByRole('checkbox').click()
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'true')
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  await page.locator('.st-done-section').waitFor()
+})
