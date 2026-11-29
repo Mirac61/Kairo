@@ -89,6 +89,23 @@ export const dark = computed(() =>
   prefs.theme === 'system' ? !systemLight.value : prefs.theme === 'dark',
 )
 
+// iOS holt das Icon für „Zum Home-Bildschirm“ getrennt und zeigt mit der eigenen CA nur ein „K“.
+// Als data:-URL steckt es schon in der Seite. Scheitert das Laden, bleibt der normale Pfad stehen.
+let touchPath = ''
+function embedTouchIcon(link: HTMLLinkElement, path: string) {
+  if (path === touchPath) return
+  touchPath = path
+  link.href = path
+  void fetch(path)
+    .then(async (res) => {
+      if (!res.ok) return
+      const bytes = new Uint8Array(await res.arrayBuffer())
+      const data = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
+      if (path === touchPath) link.href = `data:image/png;base64,${data}`
+    })
+    .catch(() => {})
+}
+
 // Vor dem Mounten aufrufen, damit nichts aufblitzt. Danach folgen <html> und localStorage jeder Änderung.
 export function applyPrefs() {
   watchEffect(() => {
@@ -116,7 +133,7 @@ export function applyPrefs() {
     if (fav) fav.href = `data:image/svg+xml,${encodeURIComponent(favSvg)}`
     const suffix = appIcon === 'peak' ? '' : `-${appIcon}`
     const touch = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
-    if (touch) touch.href = `/icon${suffix}-180.png`
+    if (touch) embedTouchIcon(touch, `/icon${suffix}-180.png`)
     const mf = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
     if (mf) mf.href = `/manifest${suffix}.webmanifest`
   })
