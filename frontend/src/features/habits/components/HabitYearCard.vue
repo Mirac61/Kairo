@@ -162,7 +162,7 @@ function onTrash(h: Habit) {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   color: color-mix(in srgb, var(--hc) 85%, var(--tx-primary));
   border: 0;
   background: color-mix(in srgb, var(--hc) 14%, var(--bg-2));
@@ -178,7 +178,7 @@ function onTrash(h: Habit) {
   flex: 1;
 }
 .hk-name {
-  font: 500 15px/1.3 var(--font-ui);
+  font: 500 var(--fs-l)/1.3 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
   overflow: hidden;
@@ -189,7 +189,7 @@ function onTrash(h: Habit) {
   position: relative;
   display: flex;
   align-items: center;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
   min-height: 24px;
 }
@@ -197,7 +197,7 @@ function onTrash(h: Habit) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: opacity 120ms ease;
+  transition: opacity var(--dur) var(--ease);
 }
 .acts {
   position: absolute;
@@ -208,7 +208,7 @@ function onTrash(h: Habit) {
   gap: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease;
+  transition: opacity var(--dur) var(--ease);
 }
 .hk-card:hover .acts,
 .hk-card:focus-within .acts {
@@ -222,7 +222,7 @@ function onTrash(h: Habit) {
 .acts .btn {
   height: 24px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .acts .hd-more {
   width: 24px;
@@ -250,12 +250,12 @@ function onTrash(h: Habit) {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font: 400 11px/1.2 var(--font-ui);
+  font: 400 var(--fs-xs)/1.2 var(--font-ui);
   color: var(--tx-muted);
   min-width: 44px;
 }
 .hk-kpi b {
-  font: 600 15px/1 var(--font-ui);
+  font: 600 var(--fs-l)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
@@ -310,7 +310,7 @@ function onTrash(h: Habit) {
   margin-bottom: 2px;
 }
 .hk-months span {
-  font: 400 10px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hk-grid {

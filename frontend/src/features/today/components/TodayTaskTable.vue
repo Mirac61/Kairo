@@ -247,12 +247,12 @@ const projectIcon = (id: string | null) => {
   padding: 6px 12px;
   border-radius: var(--r-s);
   color: var(--tx-primary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
   cursor: pointer;
   background: transparent;
   transition:
-    background var(--dur) ease,
-    box-shadow var(--dur) ease;
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 .st-tbody .st-row:last-child {
   border-bottom: none;
@@ -284,8 +284,8 @@ const projectIcon = (id: string | null) => {
   background: transparent;
   cursor: pointer;
   transition:
-    border-color var(--dur) ease,
-    background var(--dur) ease;
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
 }
 .st-row:hover .cb.ring {
   border-color: var(--tx-muted);
@@ -317,8 +317,8 @@ const projectIcon = (id: string | null) => {
   gap: 6px;
   max-width: 100%;
   color: var(--tx-secondary);
-  font-size: 12.5px;
-  transition: color var(--dur) ease;
+  font-size: var(--fs-m);
+  transition: color var(--dur) var(--ease);
 }
 .st-row:hover .st-proj-item {
   color: var(--tx-primary);
@@ -328,7 +328,7 @@ const projectIcon = (id: string | null) => {
   height: 14px;
   flex: none;
   color: var(--tx-muted);
-  transition: color var(--dur) ease;
+  transition: color var(--dur) var(--ease);
 }
 .st-row:hover .st-proj-ic {
   color: var(--tx-secondary);
@@ -343,7 +343,7 @@ const projectIcon = (id: string | null) => {
   white-space: nowrap;
 }
 .st-dur-val {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -353,7 +353,7 @@ const projectIcon = (id: string | null) => {
   justify-content: flex-end;
 }
 .st-due-val {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -379,7 +379,7 @@ const projectIcon = (id: string | null) => {
   padding: 4px 6px 4px 16px;
   border-radius: var(--r-s);
   box-shadow: -16px 0 16px var(--bg-hover);
-  transition: opacity var(--dur) ease;
+  transition: opacity var(--dur) var(--ease);
 }
 .st-row:hover .st-row-acts {
   opacity: 1;
@@ -392,16 +392,16 @@ const projectIcon = (id: string | null) => {
 .st-row-acts .btn {
   height: 26px;
   padding: 0 9px;
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   background: var(--bg-2);
   border: 1px solid var(--br-default);
   color: var(--tx-secondary);
-  transition: all var(--dur) ease;
+  transition: all var(--dur) var(--ease);
 }
 .st-row-acts .btn:hover {
   background: var(--bg-3);
@@ -422,10 +422,10 @@ const projectIcon = (id: string | null) => {
   border: 0;
   cursor: pointer;
   color: var(--tx-muted);
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   transition:
-    background var(--dur) ease,
-    color var(--dur) ease;
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .st-done-btn:hover {
   background: var(--bg-hover);
@@ -441,7 +441,7 @@ const projectIcon = (id: string | null) => {
   transform: rotate(90deg);
 }
 .st-done-btn .count {
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-weight: 400;
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
@@ -453,7 +453,7 @@ const projectIcon = (id: string | null) => {
   padding: 24px 0;
   text-align: center;
   color: var(--tx-muted);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
 }
 
 @media (max-width: 680px) {

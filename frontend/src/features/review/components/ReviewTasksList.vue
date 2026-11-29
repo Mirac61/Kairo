@@ -82,12 +82,12 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
   gap: 8px;
   height: 28px;
   margin: 0 0 4px;
-  font: 600 14.5px/1.3 var(--font-ui);
+  font: 600 var(--fs-base)/1.3 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
 }
 .rv-gh .count {
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -99,7 +99,7 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
   padding: 6px 12px;
   margin: 0 -12px;
   border-radius: var(--r-s);
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .rv-row:hover {
   background: color-mix(in oklab, var(--tx-primary) 4%, transparent);
@@ -109,7 +109,7 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 14px/1.4 var(--font-ui);
+  font: 500 var(--fs-base)/1.4 var(--font-ui);
   color: var(--tx-primary);
 }
 .rv-row .chip {
@@ -141,7 +141,7 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
   padding: 0 10px;
   color: var(--a-blue-tx);
   opacity: 0;
-  transition: opacity var(--dur) ease-out;
+  transition: opacity var(--dur) var(--ease);
 }
 .rv-od:hover .rv-plan,
 .rv-plan:focus-visible {
@@ -154,7 +154,7 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
 }
 .rv-empty {
   padding: 10px 0;
-  font: 400 13px/1.5 var(--font-ui);
+  font: 400 var(--fs-m)/1.5 var(--font-ui);
   color: var(--tx-muted);
 }
 

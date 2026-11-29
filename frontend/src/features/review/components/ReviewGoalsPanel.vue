@@ -176,7 +176,7 @@ const reducedMotion = computed(
   border-bottom: 1.5px solid transparent;
   background: none;
   color: var(--tx-muted);
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
   transition:
     color var(--dur) var(--ease),
@@ -191,7 +191,7 @@ const reducedMotion = computed(
 }
 .pr-tab-cnt {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -202,14 +202,14 @@ const reducedMotion = computed(
 }
 .pr-goal {
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   border: 1px solid var(--br-subtle);
   background: var(--bg-card);
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    opacity 150ms ease;
+    background var(--dur-page) var(--ease),
+    border-color var(--dur-page) var(--ease),
+    opacity var(--dur-page) var(--ease);
 }
 .pr-goal:hover,
 .pr-goal.linked {
@@ -255,10 +255,10 @@ const reducedMotion = computed(
   stroke: var(--a-blue-hi);
   stroke-width: 2.2;
   stroke-linecap: round;
-  transition: stroke-dashoffset 260ms var(--ease);
+  transition: stroke-dashoffset var(--dur-fold) var(--ease-fold);
 }
 .pr-ring-num {
-  font: 600 11px/1 var(--font-mono);
+  font: 600 var(--fs-xs)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
@@ -276,7 +276,7 @@ const reducedMotion = computed(
   gap: 10px;
 }
 .pr-goal-title {
-  font: 500 14px/1.3 var(--font-ui);
+  font: 500 var(--fs-base)/1.3 var(--font-ui);
   color: var(--tx-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -291,7 +291,7 @@ const reducedMotion = computed(
 .pr-thumb {
   width: 34px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   overflow: hidden;
   border: 1px solid var(--br-subtle);
 }
@@ -304,10 +304,10 @@ const reducedMotion = computed(
 }
 .pr-arrow {
   color: var(--tx-muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
   transition:
-    transform 140ms ease,
-    color 140ms ease;
+    transform var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .pr-goal:hover .pr-arrow {
   color: var(--tx-primary);
@@ -318,7 +318,7 @@ const reducedMotion = computed(
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font: 400 12px/1.2 var(--font-ui);
+  font: 400 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .pr-weekly {
@@ -332,7 +332,7 @@ const reducedMotion = computed(
   margin-top: 10px;
   padding-top: 9px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 12.5px/1.35 var(--font-ui);
+  font: 400 var(--fs-m)/1.35 var(--font-ui);
   color: var(--tx-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -344,7 +344,7 @@ const reducedMotion = computed(
 .pr-empty {
   margin: 0;
   padding: 20px 0;
-  font: 400 13px/1.55 var(--font-ui);
+  font: 400 var(--fs-m)/1.55 var(--font-ui);
   color: var(--tx-muted);
 }
 </style>

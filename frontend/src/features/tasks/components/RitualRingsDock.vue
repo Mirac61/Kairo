@@ -312,7 +312,7 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
 .rr-new:focus-visible {
   outline: 1px solid var(--a-blue-hi);
   outline-offset: 4px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 .rr-ring-new {
   display: inline-flex;
@@ -320,7 +320,7 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
   justify-content: center;
   border-radius: 50%;
   border: 1.5px dashed var(--br-strong);
-  transition: transform 140ms ease;
+  transition: transform var(--dur) var(--ease);
 }
 .rr-new:hover .rr-ring-new {
   transform: scale(1.04);
@@ -340,7 +340,7 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
   color: var(--tx-primary);
 }
 .rr-new-lbl {
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-weight: 500;
   color: var(--tx-secondary);
 }

@@ -143,19 +143,19 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
   stroke: var(--a-blue-hi);
   stroke-width: 2.4;
   stroke-linecap: round;
-  transition: stroke-dashoffset 280ms var(--ease);
+  transition: stroke-dashoffset var(--dur-fold) var(--ease-fold);
 }
 .gdm-ring-num {
-  font: 600 12px/1 var(--font-mono);
+  font: 600 var(--fs-s)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .gdm-ring-val {
-  font: 600 14px/1.25 var(--font-ui);
+  font: 600 var(--fs-base)/1.25 var(--font-ui);
   color: var(--tx-primary);
 }
 .gdm-ring-sub {
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .gdm-props {
@@ -169,7 +169,7 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
   gap: 12px;
   padding: 9px 0;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 12.5px/1.35 var(--font-ui);
+  font: 400 var(--fs-m)/1.35 var(--font-ui);
 }
 .gdm-props dt {
   color: var(--tx-muted);
@@ -188,7 +188,7 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
 }
 .gdm-props dd.is-mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
 }
 .gdm-rail-actions {
@@ -204,7 +204,7 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-secondary);
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   text-align: left;
   cursor: pointer;
   transition:

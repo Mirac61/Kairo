@@ -82,7 +82,7 @@ const emit = defineEmits<{
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   color: color-mix(in srgb, var(--hc) 85%, var(--tx-primary));
   border: 0;
   background: color-mix(in srgb, var(--hc) 14%, var(--bg-2));
@@ -90,8 +90,8 @@ const emit = defineEmits<{
 .hk-icon.sm {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: var(--r-s);
+  font-size: var(--fs-m);
 }
 .hk-icon .ic {
   width: 16px;
@@ -104,7 +104,7 @@ const emit = defineEmits<{
   flex: 1;
 }
 .hk-name {
-  font: 500 15px/1.3 var(--font-ui);
+  font: 500 var(--fs-l)/1.3 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
   overflow: hidden;
@@ -112,19 +112,19 @@ const emit = defineEmits<{
   white-space: nowrap;
 }
 .hab-sched {
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .hm-stat {
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .hm-stat b {
-  font-size: 16px;
+  font-size: var(--fs-l);
   color: var(--tx-primary);
 }
 .hm-grid {
@@ -134,7 +134,7 @@ const emit = defineEmits<{
 }
 .hm-wd {
   text-align: center;
-  font: 500 11px/1.6 var(--font-ui);
+  font: 500 var(--fs-xs)/1.6 var(--font-ui);
   color: var(--tx-muted);
 }
 .hm-day {
@@ -142,9 +142,9 @@ const emit = defineEmits<{
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-s);
   cursor: pointer;
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-secondary);
   background: color-mix(in srgb, var(--hc) 10%, var(--bg-2));
 }

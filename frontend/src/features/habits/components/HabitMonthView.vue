@@ -91,7 +91,7 @@ function monthStat(h: Habit) {
 <style scoped>
 .hd-title {
   margin: 0 0 14px;
-  font: 600 18px/1.2 var(--font-ui);
+  font: 600 var(--fs-xl)/1.2 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
 }

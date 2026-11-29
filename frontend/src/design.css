@@ -69,6 +69,7 @@
   --fs-l: 16px;
   --fs-xl: 20px;
   --fs-2xl: 28px;
+  --fs-3xl: 40px; /* nur große Ziffern (Uhr, Kennzahlen) */
   color-scheme: dark;
 }
 :root[data-theme='light'] {

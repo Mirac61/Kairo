@@ -180,7 +180,7 @@ const hoveredDay = computed(() =>
   border-bottom: 1px solid var(--br-subtle);
 }
 .pr-kicker {
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
   margin-bottom: 8px;
 }
@@ -191,13 +191,13 @@ const hoveredDay = computed(() =>
   gap: 10px;
 }
 .pr-big {
-  font: 600 34px/1 var(--font-ui);
+  font: 600 var(--fs-3xl)/1 var(--font-ui);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .pr-plan {
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -206,13 +206,13 @@ const hoveredDay = computed(() =>
   gap: 28px;
 }
 .pr-stat-num {
-  font: 600 18px/1.1 var(--font-ui);
+  font: 600 var(--fs-xl)/1.1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .pr-stat-lbl {
   margin-top: 4px;
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .pr-muted {
@@ -231,7 +231,7 @@ const hoveredDay = computed(() =>
   min-height: 18px;
 }
 .pr-sec-title {
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tx-muted);
@@ -240,7 +240,7 @@ const hoveredDay = computed(() =>
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .pr-rd-day {
@@ -284,7 +284,7 @@ const hoveredDay = computed(() =>
   align-items: center;
   gap: 8px;
   min-width: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .pr-bar-col:focus-visible {
   outline: 1.5px solid var(--a-focus);
@@ -302,13 +302,13 @@ const hoveredDay = computed(() =>
   width: 9px;
   border-radius: 3px 3px 1px 1px;
   background: var(--bg-3);
-  transition: height 240ms var(--ease);
+  transition: height var(--dur-fold) var(--ease-fold);
 }
 .pr-bar-actual {
   width: 14px;
-  border-radius: 4px 4px 1px 1px;
+  border-radius: var(--r-s) var(--r-s) 1px 1px;
   background: var(--tx-secondary);
-  transition: height 240ms var(--ease);
+  transition: height var(--dur-fold) var(--ease-fold);
 }
 .pr-bar-actual.today {
   background: var(--a-blue-hi);
@@ -324,7 +324,7 @@ const hoveredDay = computed(() =>
   justify-content: center;
 }
 .pr-day {
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .pr-day.active {
@@ -339,8 +339,8 @@ const hoveredDay = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: opacity 160ms ease;
-  border-radius: 6px;
+  transition: opacity var(--dur-page) var(--ease);
+  border-radius: var(--r-s);
 }
 .pr-proj-row:focus-visible {
   outline: 1.5px solid var(--a-focus);
@@ -354,7 +354,7 @@ const hoveredDay = computed(() =>
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-m)/1.2 var(--font-ui);
 }
 .pr-proj-name {
   color: var(--tx-secondary);
@@ -368,24 +368,24 @@ const hoveredDay = computed(() =>
 }
 .pr-proj-dur {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   flex-shrink: 0;
 }
 .pr-proj-track {
   height: 4px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   overflow: hidden;
 }
 .pr-proj-fill {
   height: 100%;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--tx-muted);
   transition:
-    width 240ms var(--ease),
-    background 160ms ease;
+    width var(--dur-fold) var(--ease-fold),
+    background var(--dur-page) var(--ease);
 }
 .pr-proj-row.primary .pr-proj-fill {
   background: var(--a-blue-hi);

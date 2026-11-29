@@ -503,7 +503,7 @@ useLiveEvents(load)
 
 .rec-i {
   color: var(--tx-muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
   line-height: 1;
 }
 
@@ -522,7 +522,7 @@ useLiveEvents(load)
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  font: 600 13px/1 var(--font-ui);
+  font: 600 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
 }
 .tasks-table .tgroup {
@@ -538,7 +538,7 @@ useLiveEvents(load)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-weight: 500;
   color: var(--tx-muted);
 }
@@ -558,7 +558,7 @@ useLiveEvents(load)
 }
 
 .tk-sum {
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }

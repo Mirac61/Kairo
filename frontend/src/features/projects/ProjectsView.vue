@@ -400,7 +400,7 @@ useShortcuts((e) => {
   background: var(--bg-card);
   border-radius: var(--r-m);
   cursor: pointer;
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .proj-card:hover {
   background: var(--bg-2);
@@ -428,14 +428,14 @@ useShortcuts((e) => {
   gap: 2px;
 }
 .proj-name {
-  font: 600 15px/1.3 var(--font-ui);
+  font: 600 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .proj-last {
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .act-code {
@@ -453,7 +453,7 @@ useShortcuts((e) => {
 }
 
 .proj-desc {
-  font: 400 13px/1.45 var(--font-ui);
+  font: 400 var(--fs-m)/1.45 var(--font-ui);
   color: var(--tx-secondary);
   margin-bottom: 12px;
   display: -webkit-box;
@@ -469,7 +469,7 @@ useShortcuts((e) => {
   flex-wrap: wrap;
   gap: 12px;
   padding-top: 10px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .proj-stat {

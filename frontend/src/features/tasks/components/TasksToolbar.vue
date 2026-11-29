@@ -243,7 +243,7 @@ function onTabKey(e: KeyboardEvent) {
 .tk-more-actions .btn {
   width: 100%;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .tk-toolbar {
   display: flex;
@@ -272,8 +272,8 @@ function onTabKey(e: KeyboardEvent) {
   height: 28px;
   width: auto;
   padding: 0 26px 0 10px;
-  font-size: 12px;
-  border-radius: 999px;
+  font-size: var(--fs-s);
+  border-radius: var(--r-pill);
   border: 0;
   background-color: transparent;
   box-shadow: none;
@@ -290,8 +290,8 @@ function onTabKey(e: KeyboardEvent) {
 .tk-opts .btn {
   height: 28px;
   padding: 0 12px;
-  font-size: 12px;
-  border-radius: 999px;
+  font-size: var(--fs-s);
+  border-radius: var(--r-pill);
   border: 0;
   background-color: transparent;
   box-shadow: none;
@@ -305,11 +305,11 @@ function onTabKey(e: KeyboardEvent) {
   height: 28px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   box-shadow: none;
   color: var(--tx-secondary);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .tk-pick:hover,
 .tk-pick[aria-pressed='true'] {
@@ -356,7 +356,7 @@ function onTabKey(e: KeyboardEvent) {
     width: 32px;
     height: 28px;
     padding: 0 !important;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
   }
   .tk-more-menu {
     width: 220px;

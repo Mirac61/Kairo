@@ -425,14 +425,14 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
 }
 .pr-title {
   margin: 0 0 8px;
-  font: 600 24px/1.2 var(--font-ui);
+  font: 600 var(--fs-2xl)/1.2 var(--font-ui);
   letter-spacing: -0.02em;
 }
 .pr-week-nav {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
 }
 .pr-range {
@@ -447,7 +447,7 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-secondary);
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
 }
 .pr-nav-btn:hover:not(:disabled),

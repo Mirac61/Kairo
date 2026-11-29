@@ -408,7 +408,7 @@ function formatDayStr(d: string): string {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--r-s);
   color: color-mix(in srgb, var(--hc) 85%, var(--tx-primary));
   border: 0;
   background: color-mix(in srgb, var(--hc) 14%, var(--bg-2));
@@ -426,12 +426,12 @@ function formatDayStr(d: string): string {
   gap: 3px;
 }
 .hd-name b {
-  font: 600 18px/1.25 var(--font-ui);
+  font: 600 var(--fs-xl)/1.25 var(--font-ui);
   letter-spacing: -0.015em;
   color: var(--tx-primary);
 }
 .hd-name small {
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 
@@ -448,9 +448,9 @@ function formatDayStr(d: string): string {
   color: transparent;
   cursor: pointer;
   transition:
-    background var(--dur) ease-out,
-    border-color var(--dur) ease-out,
-    transform var(--dur) ease-out;
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 .hd-check:hover:not(:disabled) {
   border-color: var(--tx-secondary);
@@ -505,13 +505,13 @@ function formatDayStr(d: string): string {
   background: var(--tx-primary);
 }
 .hd-qring b {
-  font: 600 13px/1 var(--font-ui);
+  font: 600 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
   font-variant-numeric: tabular-nums;
 }
 .hd-qring small {
   margin-top: 2px;
-  font: 400 10px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-qring.full b,
@@ -521,7 +521,7 @@ function formatDayStr(d: string): string {
 
 .ha-stats {
   margin: -8px 0 0;
-  font: 400 13px/1.5 var(--font-ui);
+  font: 400 var(--fs-m)/1.5 var(--font-ui);
   color: var(--tx-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -536,7 +536,7 @@ function formatDayStr(d: string): string {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-pause .input {
@@ -557,8 +557,8 @@ function formatDayStr(d: string): string {
   align-items: center;
   gap: 4px;
   padding: 2px 4px 2px 10px;
-  border-radius: 99px;
-  font: 500 12px/1.6 var(--font-ui);
+  border-radius: var(--r-pill);
+  font: 500 var(--fs-s)/1.6 var(--font-ui);
   color: var(--tx-secondary);
   background: var(--bg-2);
 }
@@ -580,7 +580,7 @@ function formatDayStr(d: string): string {
   align-items: center;
   min-height: 38px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
 }
 .ha-props dt {
   flex: none;
@@ -597,8 +597,8 @@ function formatDayStr(d: string): string {
   align-items: center;
   height: 20px;
   padding: 0 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
+  border-radius: var(--r-s);
+  font-size: var(--fs-s);
   font-weight: 500;
   background: color-mix(in srgb, var(--chip-c) 15%, transparent);
   color: color-mix(in srgb, var(--chip-c) 80%, var(--tx-primary));
@@ -629,7 +629,7 @@ function formatDayStr(d: string): string {
 }
 .ha-month .hm-wd {
   text-align: center;
-  font: 500 11px/1.6 var(--font-ui);
+  font: 500 var(--fs-xs)/1.6 var(--font-ui);
   color: var(--tx-muted);
 }
 .ha-month .hm-day {
@@ -642,7 +642,7 @@ function formatDayStr(d: string): string {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-secondary);
   cursor: pointer;
 }
@@ -705,14 +705,14 @@ function formatDayStr(d: string): string {
   background: color-mix(in srgb, var(--hc) calc(25% + var(--h) * 60%), var(--bg-2));
 }
 .hd-wdbars small {
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-wdbars .hd-pct {
   align-self: end;
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .ha-acts {
@@ -731,7 +731,7 @@ function formatDayStr(d: string): string {
   border-radius: var(--r-s);
   background: none;
   color: var(--tx-secondary);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }

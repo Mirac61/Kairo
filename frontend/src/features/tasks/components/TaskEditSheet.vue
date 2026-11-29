@@ -341,7 +341,7 @@ function noteTarget(): string | undefined {
 .td-origin {
   align-self: flex-start;
   margin-top: 10px;
-  font: 400 12px/1.4 var(--font-ui);
+  font: 400 var(--fs-s)/1.4 var(--font-ui);
   color: var(--tx-secondary);
   text-decoration: none;
 }
@@ -381,7 +381,7 @@ function noteTarget(): string | undefined {
   border-radius: 0;
   background: none;
   color: var(--tx-primary);
-  font: 600 20px/1.3 var(--font-ui);
+  font: 600 var(--fs-xl)/1.3 var(--font-ui);
   letter-spacing: -0.015em;
   transition: border-color var(--dur) var(--ease);
 }
@@ -407,7 +407,7 @@ function noteTarget(): string | undefined {
   gap: 8px;
   height: 40px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
 }
 .td-row > span {
   flex: none;
@@ -417,7 +417,7 @@ function noteTarget(): string | undefined {
 .td-row > em {
   font-style: normal;
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .td-row .input {
   flex: 1;
@@ -430,7 +430,7 @@ function noteTarget(): string | undefined {
   border-radius: 0;
   background-color: transparent;
   color: var(--tx-primary);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   transition:
     background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
@@ -442,7 +442,7 @@ function noteTarget(): string | undefined {
 }
 .td-row .input:hover {
   background-color: var(--bg-2);
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .td-row .input:focus-visible {
   outline: none;
@@ -468,7 +468,7 @@ function noteTarget(): string | undefined {
 .sub-sec > .lbl {
   display: block;
   margin-bottom: 8px;
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .td-desc {
@@ -476,10 +476,10 @@ function noteTarget(): string | undefined {
   padding: 6px 8px;
   margin: 0 -8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--tx-secondary);
-  font: 400 13px/1.55 var(--font-ui);
+  font: 400 var(--fs-m)/1.55 var(--font-ui);
   resize: vertical;
 }
 .td-desc:hover,
@@ -493,7 +493,7 @@ function noteTarget(): string | undefined {
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .sub-sec {
@@ -507,7 +507,7 @@ function noteTarget(): string | undefined {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 400 14px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 .sub-row.done span {
   text-decoration: line-through;

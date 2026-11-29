@@ -234,7 +234,7 @@ function handleUpload(file: File) {
   max-height: 86vh;
   background: var(--bg-1);
   border: 1px solid var(--br-default);
-  border-radius: 16px;
+  border-radius: var(--r-l);
   box-shadow: var(--shadow-pop);
   display: flex;
   flex-direction: column;
@@ -247,7 +247,7 @@ function handleUpload(file: File) {
   z-index: 4;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(14, 14, 18, 0.72);
   color: #f4f3f0;
@@ -283,7 +283,7 @@ function handleUpload(file: File) {
 }
 .gdm-title {
   margin: 0;
-  font: 600 22px/1.25 var(--font-ui);
+  font: 600 var(--fs-xl)/1.25 var(--font-ui);
   letter-spacing: -0.02em;
   color: var(--tx-primary);
 }
@@ -291,7 +291,7 @@ function handleUpload(file: File) {
   border: 0;
   background: none;
   color: var(--tx-muted);
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -307,18 +307,18 @@ function handleUpload(file: File) {
 .gdm-prog-track {
   flex: 1;
   height: 4px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   overflow: hidden;
 }
 .gdm-prog-fill {
   height: 100%;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--a-blue-hi);
-  transition: width 260ms var(--ease);
+  transition: width var(--dur-fold) var(--ease-fold);
 }
 .gdm-prog-pct {
-  font: 500 12px/1 var(--font-mono);
+  font: 500 var(--fs-s)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--tx-secondary);
 }
@@ -328,7 +328,7 @@ function handleUpload(file: File) {
   gap: 8px;
 }
 .gdm-sec-lbl {
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--tx-muted);
@@ -353,19 +353,19 @@ function handleUpload(file: File) {
   border: 0;
   background: none;
   color: var(--tx-primary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
 .gdm-chk {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   border: 1.5px solid var(--br-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: transparent;
   flex-shrink: 0;
 }
@@ -382,13 +382,13 @@ function handleUpload(file: File) {
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--tx-muted);
-  font-size: 16px;
+  font-size: var(--fs-l);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 140ms ease;
+  transition: opacity var(--dur) var(--ease);
 }
 .gdm-step:hover .gdm-step-del,
 .gdm-step-del:focus-visible {
@@ -420,7 +420,7 @@ function handleUpload(file: File) {
   border: 0;
   background: none;
   color: var(--tx-primary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
   padding: 4px 0;
 }
 .gdm-step-inp:focus-visible {
@@ -435,7 +435,7 @@ function handleUpload(file: File) {
   border-radius: var(--r-s);
   background: var(--bg-0);
   color: var(--tx-primary);
-  font: 400 13.5px/1.6 var(--font-ui);
+  font: 400 var(--fs-base)/1.6 var(--font-ui);
   resize: vertical;
 }
 .gdm-notes:focus-visible {

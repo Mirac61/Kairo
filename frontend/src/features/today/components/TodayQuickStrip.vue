@@ -233,10 +233,10 @@ function handleGrade(gradeValue: number) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
   text-decoration: none;
-  transition: color var(--dur) ease;
+  transition: color var(--dur) var(--ease);
 }
 .st-sec-title:hover {
   color: var(--tx-primary);
@@ -247,7 +247,7 @@ function handleGrade(gradeValue: number) {
   color: var(--tx-muted);
 }
 .st-count {
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -264,7 +264,7 @@ function handleGrade(gradeValue: number) {
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-primary);
 }
 .st-ev.past {
@@ -273,7 +273,7 @@ function handleGrade(gradeValue: number) {
 .st-ev-bar {
   width: 2px;
   height: 13px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--br-strong);
   flex: none;
 }
@@ -281,7 +281,7 @@ function handleGrade(gradeValue: number) {
   background: var(--a-blue);
 }
 .st-ev-time {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -301,7 +301,7 @@ function handleGrade(gradeValue: number) {
   font-weight: 500;
 }
 .st-ev-now {
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--a-blue-tx, var(--a-blue));
   white-space: nowrap;
 }
@@ -322,10 +322,10 @@ function handleGrade(gradeValue: number) {
   border-radius: var(--r-s);
   background: transparent;
   color: var(--tx-primary);
-  font: 400 13.5px/1.35 var(--font-ui);
+  font: 400 var(--fs-base)/1.35 var(--font-ui);
   cursor: pointer;
   text-align: left;
-  transition: background var(--dur) ease;
+  transition: background var(--dur) var(--ease);
 }
 .st-habit:hover {
   background: var(--bg-hover);
@@ -343,7 +343,7 @@ function handleGrade(gradeValue: number) {
   fill: none;
   stroke: var(--tx-secondary);
   stroke-width: 2.5;
-  transition: stroke-dashoffset 0.25s ease;
+  transition: stroke-dashoffset var(--dur-fold) var(--ease-fold);
 }
 .st-ring-chk {
   fill: none;
@@ -351,7 +351,7 @@ function handleGrade(gradeValue: number) {
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-page) var(--ease);
 }
 .st-habit-n {
   flex: 1;
@@ -361,17 +361,17 @@ function handleGrade(gradeValue: number) {
   white-space: nowrap;
 }
 .st-habit-m {
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }
 .st-more {
   display: inline-block;
   margin-top: 6px;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
   text-decoration: none;
-  transition: color var(--dur) ease;
+  transition: color var(--dur) var(--ease);
 }
 .st-more:hover {
   color: var(--tx-primary);
@@ -379,12 +379,12 @@ function handleGrade(gradeValue: number) {
 
 /* 3. Fokus-Ziel */
 .st-goal-t {
-  font: 500 13.5px/1.35 var(--font-ui);
+  font: 500 var(--fs-base)/1.35 var(--font-ui);
   color: var(--tx-primary);
 }
 .st-goal-why {
   margin: 3px 0 6px;
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .st-segs {
@@ -397,7 +397,7 @@ function handleGrade(gradeValue: number) {
   height: 3px;
   border-radius: 2px;
   background: var(--br-default);
-  transition: background 300ms;
+  transition: background var(--dur-fold);
 }
 .st-segs i.on {
   background: var(--tx-secondary);
@@ -414,10 +414,10 @@ function handleGrade(gradeValue: number) {
   border-radius: var(--r-s);
   background: transparent;
   color: var(--tx-primary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
   cursor: pointer;
   text-align: left;
-  transition: background var(--dur) ease;
+  transition: background var(--dur) var(--ease);
 }
 .st-card-line:hover {
   background: var(--bg-hover);
@@ -427,7 +427,7 @@ function handleGrade(gradeValue: number) {
 }
 .st-flip-hint {
   color: var(--tx-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   white-space: nowrap;
 }
 .st-card-open {
@@ -437,7 +437,7 @@ function handleGrade(gradeValue: number) {
   padding: 4px 0;
 }
 .st-a {
-  font: 400 13px/1.45 var(--font-ui);
+  font: 400 var(--fs-m)/1.45 var(--font-ui);
   color: var(--tx-secondary);
 }
 .st-grade {
@@ -447,11 +447,11 @@ function handleGrade(gradeValue: number) {
 .st-grade .btn {
   height: 26px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .st-empty {
   padding: 4px 0;
   color: var(--tx-muted);
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
 }
 </style>

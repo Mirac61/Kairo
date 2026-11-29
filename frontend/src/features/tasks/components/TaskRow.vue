@@ -159,6 +159,6 @@ const prioLevel = computed(() => PRIO_LEVEL[props.task.priority] ?? 2)
 }
 .task-row.fresh {
   background: var(--bg-selected);
-  transition: background 1s;
+  transition: background var(--dur-fold);
 }
 </style>

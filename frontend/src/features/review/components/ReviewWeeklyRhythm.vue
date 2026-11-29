@@ -47,7 +47,7 @@ defineProps<{
   gap: 12px;
 }
 .pr-sec-title {
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tx-muted);
@@ -57,7 +57,7 @@ defineProps<{
 }
 .pr-mono {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .pr-rhythm-list {
   display: flex;
@@ -69,7 +69,7 @@ defineProps<{
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-m)/1.2 var(--font-ui);
 }
 .pr-rhythm-name {
   color: var(--tx-secondary);
@@ -100,7 +100,7 @@ defineProps<{
 }
 .pr-rhythm-stat {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   min-width: 24px;

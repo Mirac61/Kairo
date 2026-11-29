@@ -100,7 +100,7 @@ const emit = defineEmits<{
 .rr-btn:focus-visible {
   outline: 1px solid var(--a-blue-hi);
   outline-offset: 4px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 .rr-ring {
   position: relative;
@@ -108,7 +108,7 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: transform 140ms ease;
+  transition: transform var(--dur) var(--ease);
 }
 .rr-btn:hover .rr-ring {
   transform: scale(1.04);
@@ -139,7 +139,7 @@ const emit = defineEmits<{
   stroke: var(--a-blue-hi);
   stroke-width: 2.2;
   stroke-linecap: round;
-  transition: stroke-dashoffset 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: stroke-dashoffset var(--dur-fold) cubic-bezier(0.16, 1, 0.3, 1);
 }
 .rr-ic {
   width: 18px;
@@ -150,7 +150,7 @@ const emit = defineEmits<{
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--tx-secondary);
-  transition: color 140ms ease;
+  transition: color var(--dur) var(--ease);
   position: relative;
   z-index: 1;
 }
@@ -167,7 +167,7 @@ const emit = defineEmits<{
   max-width: 112px;
 }
 .rr-name {
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-weight: 500;
   color: var(--tx-secondary);
   white-space: nowrap;
@@ -179,7 +179,7 @@ const emit = defineEmits<{
 }
 .rr-stat {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -208,7 +208,7 @@ const emit = defineEmits<{
   right: 8px;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-secondary);
@@ -218,8 +218,8 @@ const emit = defineEmits<{
   opacity: 0;
   cursor: pointer;
   transition:
-    opacity 140ms ease,
-    color 140ms ease;
+    opacity var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .rr-item:hover .rr-edit,
 .rr-edit:focus-visible {

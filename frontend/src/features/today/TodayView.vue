@@ -342,7 +342,7 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -352,12 +352,12 @@ watch(
 .td-sub-btn {
   padding: 1px 7px;
   border: 1px solid var(--br-default);
-  border-radius: 4px;
+  border-radius: var(--r-s);
   background: var(--bg-card);
-  font: 500 11px/1.2 var(--font-ui);
+  font: 500 var(--fs-xs)/1.2 var(--font-ui);
   color: var(--tx-secondary);
   cursor: pointer;
-  transition: all var(--dur) ease;
+  transition: all var(--dur) var(--ease);
 }
 .td-sub-btn:hover {
   background: var(--bg-hover);
@@ -372,7 +372,7 @@ watch(
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
   text-decoration: none;
 }

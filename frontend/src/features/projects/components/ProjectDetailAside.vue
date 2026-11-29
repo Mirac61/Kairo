@@ -389,7 +389,7 @@ function handleAddTask() {
 }
 .status-select {
   height: 28px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   padding: 0 8px;
   border-radius: var(--r-s);
 }
@@ -420,8 +420,8 @@ function handleAddTask() {
   color: color-mix(in srgb, var(--pc) 85%, var(--tx-primary));
   cursor: pointer;
   transition:
-    transform var(--dur) ease-out,
-    border-color var(--dur) ease-out;
+    transform var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .pd-icon-btn:hover {
   transform: scale(1.05);
@@ -440,7 +440,7 @@ function handleAddTask() {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  font: 600 20px/1.25 var(--font-ui);
+  font: 600 var(--fs-xl)/1.25 var(--font-ui);
   letter-spacing: -0.015em;
   color: var(--tx-primary);
   background: none;
@@ -500,7 +500,7 @@ function handleAddTask() {
   min-width: 0;
   box-sizing: border-box;
   padding: 8px 10px;
-  font: 400 13px/1.45 var(--font-ui);
+  font: 400 var(--fs-m)/1.45 var(--font-ui);
   color: var(--tx-primary);
   background: var(--bg-2);
   border: 1px solid var(--br-subtle);
@@ -535,7 +535,7 @@ function handleAddTask() {
   min-height: 38px;
   padding: 4px 0;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   gap: 12px;
   min-width: 0;
   box-sizing: border-box;
@@ -585,7 +585,7 @@ function handleAddTask() {
   min-width: 0;
 }
 .pd-time-meta {
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
   word-break: break-word;
 }
@@ -607,7 +607,7 @@ function handleAddTask() {
   min-height: 32px;
   padding: 2px 6px;
   border-radius: var(--r-s);
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
   min-width: 0;
   box-sizing: border-box;
 }
@@ -617,7 +617,7 @@ function handleAddTask() {
 .sub-task-title {
   flex: 1;
   min-width: 0;
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-primary);
   text-align: left;
   border: 0;
@@ -642,13 +642,13 @@ function handleAddTask() {
 }
 .sub-row :deep(.row-act .btn) {
   padding: 2px 7px;
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   height: 24px;
   line-height: 1;
 }
 .sub-row :deep(.row-act .act-code) {
   padding: 2px 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-s);
   height: 24px;
 }
 .res-mini {
@@ -656,7 +656,7 @@ function handleAddTask() {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   color: var(--tx-muted);
   text-decoration: none;
   flex: none;
@@ -670,7 +670,7 @@ function handleAddTask() {
   height: 12px;
 }
 .pd-empty-note {
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 
@@ -693,7 +693,7 @@ function handleAddTask() {
   flex: 1;
   min-width: 0;
   width: 0;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
   background: none;
   border: 0;

@@ -357,9 +357,9 @@ kbd {
   height: 18px;
   padding: 0 4px;
   box-sizing: border-box;
-  border-radius: 5px;
+  border-radius: var(--r-s);
   background: color-mix(in oklab, currentColor 12%, transparent);
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
 }
 .btn kbd {
   margin-left: 4px;
@@ -377,7 +377,7 @@ kbd {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -399,13 +399,13 @@ kbd {
 }
 .st-title {
   margin: 12px 0 0;
-  font: 600 24px/1.2 var(--font-ui);
+  font: 600 var(--fs-2xl)/1.2 var(--font-ui);
   letter-spacing: -0.02em;
   color: var(--tx-primary);
 }
 .st-clock {
   margin: 12px 0 0;
-  font: 600 40px/1 var(--font-ui);
+  font: 600 var(--fs-3xl)/1 var(--font-ui);
   letter-spacing: -0.025em;
   color: var(--tx-primary);
   font-variant-numeric: tabular-nums;
@@ -426,7 +426,7 @@ kbd {
 }
 .st-prog {
   height: 8px;
-  border-radius: 9999px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   overflow: hidden;
 }
@@ -434,10 +434,10 @@ kbd {
   position: relative;
   display: block;
   height: 100%;
-  border-radius: 9999px;
+  border-radius: var(--r-pill);
   background: var(--a-run);
   overflow: hidden;
-  transition: width 0.3s ease;
+  transition: width var(--dur-fold) var(--ease-fold);
 }
 .st-prog i.running::after {
   content: '';
@@ -465,13 +465,13 @@ kbd {
 .st-progt {
   display: flex;
   justify-content: space-between;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
   font-variant-numeric: tabular-nums;
 }
 .st-text {
   margin: 8px 0 0;
-  font: 400 14px/1.5 var(--font-ui);
+  font: 400 var(--fs-base)/1.5 var(--font-ui);
   color: var(--tx-secondary);
 }
 .st-acts {
@@ -491,10 +491,10 @@ kbd {
   gap: 10px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--bg-2);
   color: var(--tx-primary);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   cursor: pointer;
   text-align: left;
 }
@@ -505,7 +505,7 @@ kbd {
   flex: 1;
 }
 .st-pick-proj {
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 .st-pick-proj.st-od {
@@ -513,7 +513,7 @@ kbd {
 }
 .st-est {
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
 }
 </style>

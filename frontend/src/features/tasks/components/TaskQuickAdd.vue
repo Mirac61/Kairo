@@ -551,10 +551,12 @@ defineExpose({
   position: relative;
   margin-bottom: 16px;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg-card);
   border: 1px solid var(--br-subtle);
-  transition: box-shadow var(--dur), border-color var(--dur);
+  transition:
+    box-shadow var(--dur),
+    border-color var(--dur);
 }
 .tk-comp.focus .tk-tip {
   display: block;
@@ -587,7 +589,7 @@ defineExpose({
 }
 .tk-field input,
 .tk-mirror {
-  font: 400 15px/24px var(--font-ui);
+  font: 400 var(--fs-l)/1.5 var(--font-ui);
   letter-spacing: 0;
   padding: 0;
   border: 0;
@@ -621,7 +623,7 @@ defineExpose({
 .tk-mirror span {
   --tc: var(--tx-primary);
   color: var(--tc);
-  border-radius: 4px;
+  border-radius: var(--r-s);
 }
 .tk-mirror [class^='k-'] {
   background: color-mix(in srgb, var(--tc) 16%, transparent);
@@ -656,7 +658,7 @@ defineExpose({
   margin: 0;
   padding: 4px;
   list-style: none;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg-2);
   box-shadow:
     0 0 0 1px var(--br-default),
@@ -667,8 +669,8 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 6px;
-  font: 400 13px/1 var(--font-ui);
+  border-radius: var(--r-s);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
 }
 .tk-sugg li[aria-selected='true'] {
@@ -687,7 +689,7 @@ defineExpose({
 }
 .tk-sugg-help {
   padding: 6px 10px 4px;
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .tk-chips {
@@ -704,10 +706,10 @@ defineExpose({
   height: 24px;
   padding: 0 9px;
   border: 1px dashed var(--br-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--tx-muted);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
 }
 .tk-chip b {
@@ -725,7 +727,7 @@ defineExpose({
 }
 .tk-chip .key {
   padding: 1px 4px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 .tk-details {
   display: grid;
@@ -736,7 +738,7 @@ defineExpose({
 .tk-details .field {
   display: grid;
   gap: 4px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .tk-foot {
@@ -745,7 +747,7 @@ defineExpose({
   flex-wrap: wrap;
   gap: 6px 16px;
   margin: 12px 0 0 26px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .tk-foot > span,
@@ -767,7 +769,7 @@ defineExpose({
 }
 .tk-foot .key {
   padding: 2px 5px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .tk-day {
   margin-left: auto;
@@ -792,7 +794,7 @@ defineExpose({
   background: var(--a-blue);
 }
 .tk-tip {
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 </style>
