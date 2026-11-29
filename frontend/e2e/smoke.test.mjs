@@ -1018,3 +1018,17 @@ test('Heute: abgehakte Aufgabe wandert nach „Erledigt heute“', async () => {
   await page.unroute('**/api/tasks/*/complete')
   await page.locator('.st-done-section').waitFor()
 })
+
+test('Seitenwechsel: neue Seite blendet ein, alte ist sofort weg', async () => {
+  await page.goto(`${base}/today`)
+  await page.locator('main.content > *').first().waitFor()
+  await page.locator('.sidebar a[href="/tasks"]').first().click()
+  await page.waitForFunction(
+    () => document.querySelector('main.content > .page-enter-active'),
+    null,
+    {
+      timeout: 2000,
+    },
+  )
+  assert.equal(await page.locator('main.content > *').count(), 1)
+})

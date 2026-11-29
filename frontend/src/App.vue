@@ -633,7 +633,11 @@ function openJarvisFromMore() {
       </div>
     </aside>
     <main class="content" :class="{ 'content-full': hideSidebar }">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <Transition name="page">
+          <component :is="Component" />
+        </Transition>
+      </RouterView>
     </main>
     <template v-if="!hideSidebar">
       <button
