@@ -86,7 +86,6 @@ const segs = (id: string) => {
 }
 .rv-gh .count {
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .rv-row {
@@ -140,7 +139,6 @@ const segs = (id: string) => {
   align-items: center;
   gap: 3px;
   font: 400 var(--fs-s)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .rv-hs .ic {

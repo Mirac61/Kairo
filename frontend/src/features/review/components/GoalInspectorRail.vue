@@ -147,7 +147,6 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
 }
 .gdm-ring-num {
   font: 600 var(--fs-s)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .gdm-ring-val {
@@ -189,7 +188,6 @@ const deadlineText = computed(() => formatDeadline(props.goal.due_date))
 .gdm-props dd.is-mono {
   font-family: var(--font-mono);
   font-size: var(--fs-s);
-  font-variant-numeric: tabular-nums;
 }
 .gdm-rail-actions {
   display: flex;

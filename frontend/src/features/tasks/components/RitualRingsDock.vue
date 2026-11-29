@@ -70,8 +70,6 @@ useLiveEvents(load)
 
 const isGrid = computed(() => prefs.habitsDock === 'grid')
 const ringSize = computed(() => (isGrid.value ? 44 : 52))
-const ringRadius = computed(() => (ringSize.value - 5) / 2)
-const ringCirc = computed(() => 2 * Math.PI * ringRadius.value)
 
 function targetOf(h: Habit): number {
   return h.target_value && h.target_value > 0 ? h.target_value : 1
@@ -92,7 +90,6 @@ function dayDone(h: Habit, d: string): boolean {
 }
 
 const ringItems = computed(() => {
-  const circ = ringCirc.value
   return habits.value.map((h) => {
     const target = targetOf(h)
     const val = todayVal(h)
@@ -104,7 +101,6 @@ const ringItems = computed(() => {
       icon: iconOf(h),
       ratio,
       isCounted,
-      dashOffset: circ * (1 - ratio),
       stat: isCounted ? `${val}/${target}` : `${st}d`,
       days: weekDays.value.map((d) => ({ d, on: dayDone(h, d) })),
     }
@@ -188,9 +184,6 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
           :stat="item.stat"
           :days="item.days"
           :ring-size="ringSize"
-          :ring-radius="ringRadius"
-          :ring-circ="ringCirc"
-          :dash-offset="item.dashOffset"
           :busy="busyIds.has(item.habit.id)"
           @click="onRingClick(item.habit, $event)"
           @decrement="decrement(item.habit)"
@@ -318,7 +311,7 @@ function handleSave({ id, body }: { id?: string; body: Partial<Habit> }) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--r-l);
   border: 1.5px dashed var(--br-strong);
   transition: transform var(--dur) var(--ease);
 }

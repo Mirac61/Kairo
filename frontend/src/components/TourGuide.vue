@@ -389,7 +389,6 @@ onBeforeUnmount(() => {
 }
 .tour-n {
   font: 400 var(--fs-xs)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .tour-card h3 {

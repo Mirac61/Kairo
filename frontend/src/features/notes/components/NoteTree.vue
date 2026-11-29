@@ -364,4 +364,10 @@ function dragOver(e: DragEvent, n: NoteNode) {
   padding: 0 8px;
   font-size: var(--fs-m);
 }
+@media (max-width: 760px) {
+  .nt-main {
+    height: 44px;
+    font-size: var(--fs-l);
+  }
+}
 </style>

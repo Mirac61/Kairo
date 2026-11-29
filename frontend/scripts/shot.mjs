@@ -806,6 +806,7 @@ try {
 await page.waitForSelector(
   {
     calendar: '.fc-view',
+    today: '.start',
     notes: '.notes',
     settings: '.st',
     login: '.auth-page',

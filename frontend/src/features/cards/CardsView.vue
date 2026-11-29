@@ -145,7 +145,7 @@ function onDeckChanged(name: string | null) {
 <style scoped>
 .cv-page {
   max-width: none;
-  min-height: 100dvh;
+  min-height: var(--view-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

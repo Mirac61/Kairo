@@ -335,7 +335,6 @@ function removeStep(e: Event, s: Goal) {
 }
 .gl-num b {
   font: 600 var(--fs-2xl)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--tx-primary);
 }

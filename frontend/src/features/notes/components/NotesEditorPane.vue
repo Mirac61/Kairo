@@ -86,6 +86,14 @@ const offerTemplates = computed(
     @focusin="emit('activatePane', pane)"
   >
     <header class="ed-head">
+      <button
+        type="button"
+        class="icon-btn ed-back"
+        :aria-label="$t('Notizen')"
+        @click="emit('toggleTree')"
+      >
+        <svg class="ic"><use href="#i-left" /></svg>
+      </button>
       <div class="ed-path">
         <template v-if="path">
           <span v-for="(c, i) in crumbs" :key="i" :class="{ last: i === crumbs.length - 1 }">{{
@@ -142,7 +150,7 @@ const offerTemplates = computed(
       <button
         v-if="pane === (split ? 'note' : shown)"
         type="button"
-        class="icon-btn"
+        class="icon-btn ed-split-btn"
         :class="{ on: split }"
         :aria-pressed="split"
         :aria-label="$t('Geteilte Ansicht')"
@@ -154,7 +162,7 @@ const offerTemplates = computed(
       <button
         v-if="pane === (split ? 'note' : shown)"
         type="button"
-        class="icon-btn"
+        class="icon-btn ed-tree-btn"
         aria-controls="nt-pane"
         :aria-expanded="treeOpen"
         :aria-label="treeOpen ? 'Dateibaum einklappen' : 'Dateibaum ausklappen'"

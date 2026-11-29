@@ -270,7 +270,6 @@ function projectColorName(projectId: string | null | undefined): string {
   background: var(--a-blue);
   color: var(--tx-on-accent);
   font: 600 var(--fs-xs)/1.25 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   text-align: center;
   box-sizing: border-box;
   box-shadow: 0 0 0 1.5px var(--bg-1);
@@ -287,7 +286,6 @@ function projectColorName(projectId: string | null | undefined): string {
 .up-count {
   margin-left: 5px;
   font: 500 var(--fs-xs)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .unplanned.shut .up-count {
@@ -349,7 +347,6 @@ function projectColorName(projectId: string | null | undefined): string {
 .up-min {
   flex: none;
   font: 400 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: color-mix(in oklab, var(--ev-acc) 70%, var(--tx-secondary));
 }
 .up-item[data-color='blue'],
@@ -405,7 +402,6 @@ function projectColorName(projectId: string | null | undefined): string {
   gap: 4px 10px;
   margin-top: -4px;
   font: 400 var(--fs-s)/1.3 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-secondary);
 }
 .next-meta span {

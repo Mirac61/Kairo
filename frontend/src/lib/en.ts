@@ -1422,6 +1422,31 @@ const en: Record<string, string> = {
     'The microphone needs HTTPS. Kairo is currently running without it.',
   'Abspielen blockiert. Tippe auf den Lautsprecher an der Antwort.':
     'Playback blocked. Tap the speaker on the answer.',
+  // Startseite
+  'Tag beginnt {time}': 'Day starts {time}',
+  Feierabend: 'Done for the day',
+  '„{title}“ auf heute gelegt': 'Moved “{title}” to today',
+  '„{title}“ um eine Woche verschoben': 'Moved “{title}” by a week',
+  'für dein Ziel: {goal}': 'for your goal: {goal}',
+  'Für heute ist nichts geplant.': 'Nothing planned for today.',
+  Danach: 'Up next',
+  'Nach oben holen': 'Move to top',
+  'Demnächst ausblenden': 'Hide upcoming',
+  'Demnächst: {n}': 'Upcoming: {n}',
+  'Liegt noch da': 'Still waiting',
+  '{names} und {n} weitere. Keine Eile.': '{names} and {n} more. No rush.',
+  'Alle auf heute': 'All to today',
+  Durchgehen: 'Review',
+  Loslassen: 'Let go',
+  'Für heute keine Termine mehr.': 'No more events today.',
+  Ruht: 'Resting',
+  'Zeit erfasst {when}': 'Time tracked {when}',
+  'Stand ansehen': 'Check status',
+  Außerdem: 'Also',
+  '{n} heute erledigt': '{n} done today',
+  'Jarvis fragen': 'Ask Jarvis',
+  'Jarvis fragen …': 'Ask Jarvis …',
+  Fragen: 'Ask',
 }
 
 export default en

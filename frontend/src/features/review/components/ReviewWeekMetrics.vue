@@ -193,12 +193,10 @@ const hoveredDay = computed(() =>
 .pr-big {
   font: 600 var(--fs-3xl)/1 var(--font-ui);
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .pr-plan {
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .pr-sub-stats {
@@ -207,7 +205,6 @@ const hoveredDay = computed(() =>
 }
 .pr-stat-num {
   font: 600 var(--fs-xl)/1.1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .pr-stat-lbl {
@@ -231,17 +228,14 @@ const hoveredDay = computed(() =>
   min-height: 18px;
 }
 .pr-sec-title {
-  font: 500 var(--fs-s)/1 var(--font-ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--tx-muted);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
+  color: var(--tx-primary);
 }
 .pr-readout {
   display: flex;
   align-items: center;
   gap: 10px;
   font: 400 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
 }
 .pr-rd-day {
   color: var(--tx-secondary);
@@ -369,7 +363,6 @@ const hoveredDay = computed(() =>
 .pr-proj-dur {
   font-family: var(--font-mono);
   font-size: var(--fs-s);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   flex-shrink: 0;
 }
@@ -388,6 +381,6 @@ const hoveredDay = computed(() =>
     background var(--dur-page) var(--ease);
 }
 .pr-proj-row.primary .pr-proj-fill {
-  background: var(--a-blue-hi);
+  background: var(--tx-secondary);
 }
 </style>

@@ -47,10 +47,8 @@ defineProps<{
   gap: 12px;
 }
 .pr-sec-title {
-  font: 500 var(--fs-s)/1 var(--font-ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--tx-muted);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
+  color: var(--tx-primary);
 }
 .pr-muted {
   color: var(--tx-muted);
@@ -62,14 +60,15 @@ defineProps<{
 .pr-rhythm-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
 }
 .pr-rhythm-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font: 400 var(--fs-m)/1.2 var(--font-ui);
+  min-height: 40px;
+  border-top: 1px solid var(--br-subtle);
+  font: 400 var(--fs-base)/1.2 var(--font-ui);
 }
 .pr-rhythm-name {
   color: var(--tx-secondary);
@@ -96,12 +95,11 @@ defineProps<{
   background: var(--br-default);
 }
 .pr-rhythm-dashes i.on {
-  background: var(--a-blue-hi);
+  background: var(--tx-secondary);
 }
 .pr-rhythm-stat {
   font-family: var(--font-mono);
   font-size: var(--fs-s);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   min-width: 24px;
   text-align: right;

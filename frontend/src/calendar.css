@@ -62,7 +62,6 @@
 .fc .fc-timegrid-slot-label-cushion,
 .fc .fc-timegrid-axis-cushion {
   font: 400 var(--fs-xs)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .fc .fc-timegrid-slot-label-cushion {
@@ -113,7 +112,6 @@
   height: 26px;
   border-radius: 50%;
   font: 600 var(--fs-base)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .fc .fc-col-header-cell .fc-scrollgrid-sync-inner {
@@ -198,7 +196,6 @@
   background: var(--a-now);
   color: var(--tx-on-accent);
   font: 500 var(--fs-xs)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Erfasste Zeit: in der Woche ruhig ausgeblendet (vermeidet blaue Linie über Jetzt-Linie); im Tag eigene rechte Spalte */
@@ -358,7 +355,6 @@
 .fc .kt-time {
   flex: none;
   font: 500 var(--fs-s)/1.3 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   white-space: nowrap;
 }
@@ -606,7 +602,6 @@
   box-sizing: border-box;
   border-radius: var(--r-pill);
   font: 600 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .fc .fc-day-past .fc-daygrid-day-number {

@@ -66,6 +66,7 @@ import {
   speakText,
   transcribeAudio,
 } from '@/api/client'
+import { jarvisQuestion } from '@/composables/useJarvis'
 import { ymd } from '@/lib/dates'
 import { vDialog } from '@/lib/dialog'
 import { lang, t } from '@/lib/i18n'
@@ -109,6 +110,10 @@ onMounted(() => {
   input.value?.focus()
   void scrollDown()
   loadBudget()
+  // Von der Startseite mitgebrachte Frage direkt abschicken.
+  const question = jarvisQuestion.value
+  jarvisQuestion.value = ''
+  if (question) void send(question)
 })
 
 async function send(text = draft.value.trim()) {
@@ -555,7 +560,6 @@ function clear() {
   margin-left: auto;
   color: var(--tx-muted);
   font-size: var(--fs-s);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .jv-budget.low {

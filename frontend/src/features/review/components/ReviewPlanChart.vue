@@ -142,7 +142,6 @@ const dayText = (d: ReviewDay) =>
   right: 0;
   height: 0;
   font: 400 var(--fs-xs)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   transform: translateY(-5px);
 }
@@ -222,7 +221,6 @@ const dayText = (d: ReviewDay) =>
 }
 .rv-n {
   font: 400 var(--fs-s)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   white-space: nowrap;
 }

@@ -488,13 +488,24 @@ useShortcuts((e) => {
 /* Liste */
 .proj-list.list {
   display: grid;
-  gap: 6px;
+  gap: 0;
+  border-bottom: 1px solid var(--br-subtle);
 }
 .proj-list.list .proj-card {
   flex-direction: row;
   align-items: center;
   gap: 16px;
-  padding: 10px 16px;
+  min-height: 56px;
+  padding: 8px;
+  border-top: 1px solid var(--br-subtle);
+  border-radius: 0;
+  background: none;
+}
+.proj-list.list .proj-card:hover {
+  background: var(--bg-hover);
+}
+.proj-list.list .proj-card.selected {
+  background: color-mix(in srgb, var(--pc) 10%, transparent);
 }
 .proj-list.list .proj-head {
   margin-bottom: 0;
@@ -511,7 +522,6 @@ useShortcuts((e) => {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-variant-numeric: tabular-nums;
 }
 .proj-list.list .proj-stat.tasks {
   min-width: 96px;
@@ -567,7 +577,7 @@ useShortcuts((e) => {
     position: sticky;
     top: 0;
     align-self: start;
-    height: 100dvh;
+    height: var(--view-h);
   }
 }
 

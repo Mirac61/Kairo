@@ -165,46 +165,44 @@ const reducedMotion = computed(
 .pr-goals-tabs {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 4px;
 }
 .pr-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 0 6px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
-  border-bottom: 1.5px solid transparent;
+  border-radius: var(--r-m);
   background: none;
   color: var(--tx-muted);
-  font: 500 var(--fs-m)/1 var(--font-ui);
+  font: 500 var(--fs-base)/1 var(--font-ui);
   cursor: pointer;
   transition:
     color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
+    background var(--dur) var(--ease);
 }
 .pr-tab:hover {
   color: var(--tx-secondary);
 }
 .pr-tab.on {
   color: var(--tx-primary);
-  border-bottom-color: var(--tx-primary);
+  background: var(--bg-hover);
 }
 .pr-tab-cnt {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .pr-goal-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-bottom: 1px solid var(--br-subtle);
 }
 .pr-goal {
-  padding: 14px 16px;
-  border-radius: var(--r-m);
-  border: 1px solid var(--br-subtle);
-  background: var(--bg-card);
+  padding: 12px 8px;
+  border-top: 1px solid var(--br-subtle);
   cursor: pointer;
   transition:
     background var(--dur-page) var(--ease),
@@ -213,11 +211,10 @@ const reducedMotion = computed(
 }
 .pr-goal:hover,
 .pr-goal.linked {
-  background: color-mix(in oklab, var(--tx-primary) 4%, var(--bg-card));
-  border-color: var(--br-default);
+  background: var(--bg-hover);
 }
 .pr-goal.linked {
-  border-color: color-mix(in oklab, var(--a-blue-hi) 45%, var(--br-default));
+  box-shadow: inset 2px 0 0 var(--a-blue-hi);
 }
 .pr-goal.dimmed {
   opacity: 0.45;
@@ -259,7 +256,6 @@ const reducedMotion = computed(
 }
 .pr-ring-num {
   font: 600 var(--fs-xs)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .pr-goal-info {
@@ -329,9 +325,8 @@ const reducedMotion = computed(
   opacity: 0.5;
 }
 .pr-next-step {
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid var(--br-subtle);
+  margin-top: 4px;
+  padding-left: 52px;
   font: 400 var(--fs-m)/1.35 var(--font-ui);
   color: var(--tx-secondary);
   overflow: hidden;

@@ -120,7 +120,6 @@ const emit = defineEmits<{
 }
 .hm-stat {
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .hm-stat b {

@@ -435,9 +435,6 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
   font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
 }
-.pr-range {
-  font-variant-numeric: tabular-nums;
-}
 .pr-nav-btn,
 .pr-today-btn,
 .pr-add-btn {

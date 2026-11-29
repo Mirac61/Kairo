@@ -554,7 +554,7 @@ useLiveEvents(load)
     position: sticky;
     top: 0;
     align-self: start;
-    height: 100dvh;
+    height: var(--view-h);
   }
 }
 </style>

@@ -226,22 +226,20 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
 .jr-meta-left {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 .jr-meta-title {
-  font: 500 var(--fs-m)/1.2 var(--font-ui);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
   color: var(--tx-primary);
 }
 .jr-meta-sub {
-  font: 400 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-base)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-streak {
   flex: none;
   font: 500 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--a-blue-hi);
 }
 .jr-cal-wd {
@@ -261,14 +259,13 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 8 / 7;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--r-s);
   background: var(--bg-2);
   color: var(--tx-muted);
   font: 400 var(--fs-xs)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   cursor: pointer;
   position: relative;
   transition: background-color var(--dur) var(--ease),
@@ -279,8 +276,8 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   border-color: var(--br-default);
 }
 .jr-heat-cell.on {
-  background: color-mix(in oklab, var(--a-blue-hi) 30%, var(--bg-2));
-  border-color: color-mix(in oklab, var(--a-blue-hi) 38%, transparent);
+  background: var(--br-default);
+  border-color: transparent;
   color: var(--tx-primary);
   font-weight: 500;
 }
@@ -338,8 +335,8 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   box-sizing: border-box;
 }
 .jr-leg-dot.on {
-  background: color-mix(in oklab, var(--a-blue-hi) 35%, var(--bg-2));
-  border-color: color-mix(in oklab, var(--a-blue-hi) 45%, transparent);
+  background: var(--br-default);
+  border-color: transparent;
 }
 .jr-leg-dot.open {
   background: var(--a-blue-hi);

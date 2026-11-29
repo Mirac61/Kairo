@@ -28,12 +28,8 @@
   color: var(--tx-primary);
 }
 .cl kbd {
-  font: 500 var(--fs-xs)/1 var(--font-mono);
-  padding: 2px 5px;
-  border-radius: var(--r-s);
-  border: 1px solid var(--br-default);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
-  background: var(--bg-2);
 }
 
 .cl-counts {
@@ -275,8 +271,6 @@
 }
 .cl-show kbd {
   font: 500 var(--fs-xs)/1 var(--font-ui);
-  border-color: color-mix(in srgb, var(--bg-0) 28%, transparent);
-  background: transparent;
   color: color-mix(in srgb, var(--bg-0) 62%, transparent);
 }
 
@@ -317,8 +311,6 @@
 }
 .cl-grade.is-default .cl-grade-kbd {
   color: color-mix(in srgb, var(--bg-0) 62%, transparent);
-  border-color: color-mix(in srgb, var(--bg-0) 28%, transparent);
-  background: none;
 }
 .cl-grade.g0 .cl-grade-name {
   color: var(--a-red);
@@ -340,8 +332,6 @@
 }
 .cl-grade-kbd {
   font-size: var(--fs-xs);
-  border-color: var(--br-default);
-  background: none;
 }
 .cl-grade-interval {
   display: flex;
@@ -390,7 +380,6 @@
 .cl-n {
   margin-left: 8px;
   font: 500 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
 

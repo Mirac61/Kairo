@@ -256,7 +256,6 @@ function onTrash(h: Habit) {
 }
 .hk-kpi b {
   font: 600 var(--fs-l)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-primary);
 }
 .hk-check {
@@ -266,7 +265,7 @@ function onTrash(h: Habit) {
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--r-m);
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-muted);

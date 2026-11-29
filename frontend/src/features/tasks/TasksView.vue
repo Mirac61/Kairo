@@ -490,7 +490,8 @@ useLiveEvents(load)
 @media (max-width: 640px) {
   .tk-view {
     height: auto;
-    padding-bottom: calc(136px + env(safe-area-inset-bottom));
+    min-height: 100%; /* füllt den Bildschirm, damit die Gewohnheiten auch bei kurzer Liste unten stehen */
+    padding-bottom: 76px; /* main hält schon die Leiste samt Safe Area frei; hier nur der „+“-Knopf darüber */
   }
 }
 .tk-left {
@@ -517,34 +518,27 @@ useLiveEvents(load)
 }
 
 /* Listenansicht ohne Kasten: Struktur kommt aus Kopfzeile, Gruppentiteln und feinen Trennlinien */
-.tasks-table {
-  font-variant-numeric: tabular-nums;
-}
-
 .tgroup-hdr {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  font: 600 var(--fs-m)/1 var(--font-ui);
+  min-height: 32px;
+  margin-bottom: 8px;
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
   color: var(--tx-primary);
 }
 .tasks-table .tgroup {
   margin: 0;
 }
 .tasks-table .tgroup + .tgroup {
-  margin-top: 24px;
-}
-.tgroup-hdr.od .tgroup-title {
-  color: var(--a-red);
+  margin-top: 40px;
 }
 .tgroup-hdr .count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-s);
-  font-weight: 500;
+  font-size: var(--fs-base);
+  font-weight: 400;
   color: var(--tx-muted);
 }
 
@@ -554,7 +548,7 @@ useLiveEvents(load)
     grid-template-columns: minmax(0, 1fr) 380px;
     max-width: none;
     padding: 0;
-    height: 100dvh;
+    height: var(--view-h);
   }
   .tk-split .tk-left {
     min-width: 0;
@@ -565,7 +559,6 @@ useLiveEvents(load)
 .tk-sum {
   font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 640px) {
@@ -579,12 +572,7 @@ useLiveEvents(load)
 
 .btn-primary .key {
   margin-left: 6px;
-  background: transparent;
   color: inherit;
-  border-color: currentColor;
-  opacity: 0.85;
-}
-.tgroup > .lbl.od {
-  color: var(--a-red);
+  opacity: 0.6;
 }
 </style>

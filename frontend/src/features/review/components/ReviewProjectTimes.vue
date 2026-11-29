@@ -63,7 +63,6 @@ const projectTotal = computed(
 }
 .rv-gh .count {
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .rv-row {
@@ -105,8 +104,6 @@ const projectTotal = computed(
 }
 .rv-n {
   font: 400 var(--fs-s)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   white-space: nowrap;
 }

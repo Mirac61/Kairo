@@ -195,7 +195,7 @@ function save() {
   border-left: 1px solid var(--br-subtle);
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--view-h);
 }
 .aside-head {
   display: flex;

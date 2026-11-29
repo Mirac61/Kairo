@@ -773,7 +773,6 @@ defineExpose({
 }
 .tk-day {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
 }
 .tk-day-bar {
   position: relative;

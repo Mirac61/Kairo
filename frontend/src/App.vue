@@ -6,6 +6,7 @@ import { usePrimeVue } from 'primevue/config'
 import de from 'primelocale/de.json'
 import en from 'primelocale/en.json'
 import { lang } from '@/lib/i18n'
+import { jarvisOn, jarvisOpen } from '@/composables/useJarvis'
 import { navItems } from '@/router'
 import UndoToast from '@/components/UndoToast.vue'
 import SearchPalette from '@/components/SearchPalette.vue'
@@ -60,9 +61,7 @@ const trashItem = computed(() => navItems.find((n) => n.path === '/trash'))
 const newEntry = () => router.push({ path: '/tasks', query: { new: String(Date.now()) } })
 // ⌘K und „Suchen …“: Suche über alles; ohne Treffer legt sie eine Aufgabe an.
 const searchOpen = ref(false)
-// ⌘J: Jarvis, nur wenn das Backend ihn anbietet (API-Key eingerichtet).
-const jarvisOn = ref(false)
-const jarvisOpen = ref(false)
+// ⌘J: Jarvis, nur wenn das Backend ihn anbietet (API-Key eingerichtet). Zustand: composables/useJarvis.ts
 function onKey(e: KeyboardEvent) {
   if (!(e.metaKey || e.ctrlKey) || hideSidebar.value) return
   if (e.key === 'k') searchOpen.value = !searchOpen.value

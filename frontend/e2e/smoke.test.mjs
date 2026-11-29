@@ -1022,15 +1022,28 @@ test('Heute: abgehakte Aufgabe wandert nach „Erledigt heute“', async () => {
 test('Seitenwechsel: neue Seite blendet ein, alte ist sofort weg', async () => {
   await page.goto(`${base}/today`)
   await page.locator('main.content > *').first().waitFor()
+  // Erst wenn die erste Seite fertig eingeblendet ist, misst der Test wirklich den Wechsel.
+  await page.waitForFunction(() => !document.querySelector('main.content > .page-enter-active'))
   await page.locator('.sidebar a[href="/tasks"]').first().click()
   await page.waitForFunction(
-    () => document.querySelector('main.content > .page-enter-active'),
+    () => document.querySelector('main.content > .tk-view.page-enter-active'),
     null,
-    {
-      timeout: 2000,
-    },
+    { timeout: 2000, polling: 'raf' },
   )
-  assert.equal(await page.locator('main.content > *').count(), 1)
+  // Vue räumt die alte Seite binnen zwei Bildern ab; eine Ausblend-Animation hielte sie länger.
+  const pages = await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              done(document.querySelector('main.content').children.length),
+            ),
+          ),
+        ),
+      ),
+  )
+  assert.equal(pages, 1)
 })
 
 test('Handy 375 px: kein waagrechtes Scrollen mit langen Titeln', async () => {

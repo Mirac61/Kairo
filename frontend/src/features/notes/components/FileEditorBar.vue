@@ -256,7 +256,6 @@ defineEmits<{
   background: var(--bg-1);
   color: var(--tx-primary);
   font: 400 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
 }
 .fe-zoom {
   display: flex;
@@ -269,7 +268,6 @@ defineEmits<{
   height: 28px;
   border-radius: var(--r-s);
   font: 400 var(--fs-s)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-secondary);
   transition: background var(--dur) var(--ease),
     color var(--dur) var(--ease);

@@ -397,7 +397,7 @@ useShortcuts((e) => {
   flex: 1;
   display: flex;
   margin: -8px -32px -64px;
-  min-height: 100dvh;
+  min-height: var(--view-h);
 }
 .kb-main {
   flex: 1;
@@ -440,7 +440,6 @@ useShortcuts((e) => {
 }
 .kb-tabs .count {
   font: 500 var(--fs-s)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--a-blue-tx);
 }
 .kb-fname {
@@ -571,7 +570,6 @@ useShortcuts((e) => {
 .kb-due {
   font-size: var(--fs-m);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .kb-due.due {
   color: var(--a-blue-tx);

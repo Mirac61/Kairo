@@ -88,7 +88,6 @@ const projectName = (id: string | null) => props.projects.find((p) => p.project_
 }
 .rv-gh .count {
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .rv-row {

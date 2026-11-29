@@ -56,7 +56,6 @@ defineProps<{
 }
 .rv-stat b {
   font: 500 var(--fs-xl)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: var(--tx-primary);
 }

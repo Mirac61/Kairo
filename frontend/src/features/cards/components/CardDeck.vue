@@ -416,14 +416,10 @@ useShortcuts((e) => {
 }
 kbd {
   margin-left: 8px;
-  font: 500 var(--fs-xs)/1 var(--font-mono);
-  padding: 2px 5px;
-  border-radius: var(--r-s);
-  border: 1px solid var(--br-default);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .btn-primary kbd {
-  border-color: color-mix(in srgb, currentColor 30%, transparent);
   color: inherit;
   opacity: 0.7;
 }

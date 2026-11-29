@@ -243,7 +243,6 @@ const emit = defineEmits<{
   font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .hw-back {
   font-size: var(--fs-xs);
@@ -254,13 +253,11 @@ const emit = defineEmits<{
   margin-left: 8px;
   font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .hw-d {
   display: grid;
   justify-items: center;
   gap: 4px;
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .hw-d small {
@@ -382,7 +379,7 @@ const emit = defineEmits<{
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--r-s);
   box-sizing: border-box;
   color: var(--bg-0);
   transition:
@@ -460,7 +457,7 @@ const emit = defineEmits<{
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: 3px; /* Feinwert: kleines Quadrat */
   box-sizing: border-box;
 }
 .hw-legend .done {
@@ -507,7 +504,6 @@ const emit = defineEmits<{
   text-align: right;
   font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .hw-streak.risk {
   color: var(--tx-primary);
@@ -534,7 +530,6 @@ const emit = defineEmits<{
   border-radius: 50%;
   font: 500 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
   background:
     radial-gradient(closest-side, var(--bg-0) 78%, transparent 80%),
     conic-gradient(var(--tx-secondary) calc(var(--p) * 1turn), var(--bg-3) 0);
@@ -562,7 +557,6 @@ const emit = defineEmits<{
 .hw-trend-h b {
   font-weight: 500;
   color: var(--tx-secondary);
-  font-variant-numeric: tabular-nums;
 }
 .hw-bars {
   display: grid;

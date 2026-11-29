@@ -442,7 +442,7 @@ function formatDayStr(d: string): string {
   width: 32px;
   height: 32px;
   margin: 0;
-  border-radius: 50%;
+  border-radius: var(--r-m);
   border: 1.5px solid var(--br-strong);
   background: transparent;
   color: transparent;
@@ -507,7 +507,6 @@ function formatDayStr(d: string): string {
 .hd-qring b {
   font: 600 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
-  font-variant-numeric: tabular-nums;
 }
 .hd-qring small {
   margin-top: 2px;
@@ -523,7 +522,6 @@ function formatDayStr(d: string): string {
   margin: -8px 0 0;
   font: 400 var(--fs-m)/1.5 var(--font-ui);
   color: var(--tx-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .hd-pause {
@@ -710,7 +708,6 @@ function formatDayStr(d: string): string {
 }
 .hd-wdbars .hd-pct {
   align-self: end;
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
   font-size: var(--fs-xs);
 }

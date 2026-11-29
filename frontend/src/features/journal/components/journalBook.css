@@ -17,7 +17,6 @@
   gap: 6px;
   margin-bottom: 6px;
   font: 500 var(--fs-m)/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
 }
 .jr-rel {
   color: var(--a-blue-hi);
@@ -52,20 +51,19 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 30px;
-  background: var(--bg-card);
-  border: 1px solid var(--br-subtle);
-  border-radius: var(--r-m);
   overflow: hidden;
+  border-block: 1px solid var(--br-subtle);
 }
 .jr-context.single {
   grid-template-columns: minmax(0, 1fr);
 }
 .jr-block {
   min-width: 0;
-  padding: 14px 16px;
+  padding: 12px 16px 12px 0;
 }
 .jr-block + .jr-block {
   border-left: 1px solid var(--br-subtle);
+  padding-left: 16px;
 }
 .jr-block-head {
   display: flex;
@@ -81,7 +79,6 @@
 }
 .jr-block-cnt {
   font: 500 var(--fs-s)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-disabled);
 }
 .jr-block-list {
@@ -111,7 +108,7 @@
   left: 0;
   top: 0;
   font-size: var(--fs-s);
-  color: var(--a-blue-hi);
+  color: var(--tx-muted);
 }
 
 .jr-more {
@@ -132,6 +129,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .jr-block + .jr-block {
+    padding-left: 0;
     border-left: 0;
     border-top: 1px solid var(--br-subtle);
   }

@@ -438,7 +438,6 @@ function noteTarget(): string | undefined {
 .td-row input[type='number'] {
   flex: none;
   width: 56px;
-  font-variant-numeric: tabular-nums;
 }
 .td-row .input:hover {
   background-color: var(--bg-2);

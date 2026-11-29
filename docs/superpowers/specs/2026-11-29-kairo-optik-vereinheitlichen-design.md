@@ -80,6 +80,8 @@ Gewählt wurde 1 (Entscheidung Claude, da Mirac nach Ergebnis statt nach Technik
 
 ### 1. Schrift
 
+> **Nachtrag 2026-11-29:** Mirac gefällt Geist nicht und hat im Entwurf der neuen Startseite („Ein Licht“) **Schibsted Grotesk** gewählt. Sie ersetzt Geist als UI-Schrift. Noch nicht in der App umgesetzt; das passiert mit dem Umbau der Startseite. Dort kommen auch die dort verwendeten Größen (32/16/14/12) auf den Tisch. Der Rest dieses Abschnitts beschreibt den bereits gebauten Stand.
+
 - Eine Schriftfamilie: **Geist** für alles, **Geist Mono** für Zahlen, Zeiten und Code.
 - Instrument Serif und Cormorant Garamond entfallen (Imports in `main.ts`, Paket-Abhängigkeiten, `--font-serif`). Login und Setup nutzen Geist.
 - Neue Größen-Tokens, auf die alle `font-size`-Angaben abgebildet werden:

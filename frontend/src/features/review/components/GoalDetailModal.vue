@@ -319,7 +319,6 @@ function handleUpload(file: File) {
 }
 .gdm-prog-pct {
   font: 500 var(--fs-s)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-secondary);
 }
 .gdm-sec {

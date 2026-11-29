@@ -466,6 +466,16 @@ onBeforeUnmount(() => themeObserver.disconnect())
     padding: 4px 8px;
     overflow-x: auto;
   }
+  /* Handy: keine Zeilennummern, die volle Breite gehört dem Text */
+  .nd :deep(.md-editor .cm-editor .cm-line) {
+    padding-left: 0;
+  }
+  .nd :deep(.md-editor .cm-editor .cm-line::before) {
+    display: none;
+  }
+  .nd :deep(.md-editor .cm-editor .cm-content) {
+    padding-top: 16px;
+  }
 }
 /* auf .cm-scroller, weil md-editor dort Menlo und 20px Zeilenhöhe setzt */
 .nd :deep(.md-editor .cm-scroller) {
@@ -530,8 +540,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
   letter-spacing: -0.01em;
 }
 .nd :deep(.tk-mark) {
-  color: var(--a-blue-hi);
-  opacity: 0.8;
+  color: var(--br-strong);
   font-family: var(--font-mono);
   font-weight: 400;
 }

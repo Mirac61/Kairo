@@ -170,7 +170,6 @@ function onSetDays(n: 5 | 7) {
   gap: 16px;
   padding: 0 10px 12px 56px;
   font: 400 var(--fs-m)/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .cal-stats b {

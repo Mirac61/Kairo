@@ -25,7 +25,7 @@
   font-family: var(--font-mono);
   font-size: 0.84em;
   font-weight: 400;
-  color: var(--a-blue-hi);
+  color: var(--br-strong);
   opacity: 0.8;
   user-select: none;
 }
@@ -79,7 +79,7 @@
 .je-bullet {
   flex: none;
   font: 500 var(--fs-base)/1.7 var(--font-mono);
-  color: var(--a-blue-hi);
+  color: var(--br-strong);
   opacity: 0.82;
   user-select: none;
 }
