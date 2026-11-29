@@ -1,5 +1,5 @@
-import type { EventApi } from '@fullcalendar/core'
-import { hhmm, hm, isoWeek } from '@/lib/dates'
+import type { EventApi, EventInput } from '@fullcalendar/core'
+import { addDays, hhmm, hm, isoWeek, ymd } from '@/lib/dates'
 import { t } from '@/lib/i18n'
 
 export { isoWeek }
@@ -49,11 +49,59 @@ export function renderDayHeader(
   return { domNodes: [root] }
 }
 
+// Platzhalter beim ersten Laden: echte FullCalendar-Einträge, damit sie in jeder Ansicht in den Spalten sitzen.
+// Je Tag ein anderes Muster aus [Minuten nach Beginn, Dauer]; manche Tage bleiben dünn, wie eine echte Woche.
+const SKELETON_DAYS: [number, number][][] = [
+  [
+    [60, 90],
+    [270, 60],
+  ],
+  [[150, 60]],
+  [
+    [30, 120],
+    [330, 90],
+  ],
+  [],
+  [
+    [90, 60],
+    [210, 90],
+  ],
+]
+
+// base: Minute des Tages, an der der sichtbare Ausschnitt beginnt.
+export function skeletonEvents(from: Date, to: Date, month: boolean, base: number): EventInput[] {
+  const events: EventInput[] = []
+  for (let d = from, i = 0; d < to; d = addDays(d, 1), i++) {
+    const pattern = SKELETON_DAYS[i % SKELETON_DAYS.length]!
+    pattern.forEach(([offset, length], k) => {
+      if (month && k > 0) return
+      const at = (min: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, min)
+      events.push({
+        id: `sk:${i}:${k}`,
+        start: month ? ymd(d) : at(base + offset),
+        end: month ? undefined : at(base + offset + length),
+        allDay: month,
+        classNames: ['kt-sk'],
+        editable: false,
+        interactive: false,
+        extendedProps: { kind: 'skeleton' },
+      })
+    })
+  }
+  return events
+}
+
 export function renderEventContent(a: { event: EventApi; view: { type: string } }): {
   domNodes: HTMLElement[]
 } {
   const { event } = a
   const p = event.extendedProps as { kind: string; proj?: string; place?: string }
+  if (p.kind === 'skeleton') {
+    const card = createDomElement('div', 'kt-sk-in')
+    card.setAttribute('aria-hidden', 'true')
+    card.append(createDomElement('i', 'sk'), createDomElement('i', 'sk'))
+    return { domNodes: [card] }
+  }
   if (p.kind === 'track') {
     if (a.view.type !== 'timeGridDay') return { domNodes: [] }
     const x = event.extendedProps as { title: string; label: string }
@@ -86,6 +134,7 @@ export function renderEventContent(a: { event: EventApi; view: { type: string } 
 }
 
 export function mountEvent(a: { event: EventApi; el: HTMLElement; timeText: string }): void {
+  if (a.event.extendedProps.kind === 'skeleton') return
   const color = a.event.extendedProps.color as string | undefined
   if (color) {
     a.el.style.setProperty('--acc', color)

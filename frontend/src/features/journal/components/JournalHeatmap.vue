@@ -155,7 +155,7 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
     <div class="jr-meta-head">
       <div class="jr-meta-left">
         <span class="jr-meta-title">{{ rangeLabel }}</span>
-        <span class="jr-meta-sub">{{ heatCount }}/{{ HEAT_DAYS }}</span>
+        <span v-if="todayStr" class="jr-meta-sub">{{ heatCount }}/{{ HEAT_DAYS }}</span>
       </div>
       <span v-if="streak" class="jr-streak">{{
         $tn(streak, '{n} Tag in Folge', '{n} Tage in Folge')
@@ -268,7 +268,8 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   font: 400 var(--fs-xs)/1 var(--font-ui);
   cursor: pointer;
   position: relative;
-  transition: background-color var(--dur) var(--ease),
+  transition:
+    background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }

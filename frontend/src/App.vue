@@ -7,7 +7,7 @@ import de from 'primelocale/de.json'
 import en from 'primelocale/en.json'
 import { lang } from '@/lib/i18n'
 import { jarvisOn, jarvisOpen } from '@/composables/useJarvis'
-import { navItems } from '@/router'
+import { navItems, routing } from '@/router'
 import UndoToast from '@/components/UndoToast.vue'
 import SearchPalette from '@/components/SearchPalette.vue'
 import AssistantPanel from '@/components/AssistantPanel.vue'
@@ -201,6 +201,7 @@ function openJarvisFromMore() {
 </script>
 
 <template>
+  <div v-if="routing" class="route-bar" role="progressbar" :aria-label="$t('Lädt …')"></div>
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <defs>
       <symbol id="i-cal" viewBox="0 0 24 24">

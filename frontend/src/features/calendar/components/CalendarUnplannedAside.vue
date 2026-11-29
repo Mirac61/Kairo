@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Draggable } from '@fullcalendar/interaction'
 import type { Project, Task } from '@/api/client'
@@ -18,6 +19,7 @@ export interface NextUpItem {
 
 const props = defineProps<{
   tasks: Task[]
+  loading: boolean
   projects: Project[]
   isDay: boolean
   isOpen: boolean
@@ -164,6 +166,7 @@ function projectColorName(projectId: string | null | undefined): string {
     </div>
 
     <div v-show="isOpen" ref="unplannedEl" class="up-list">
+      <Skeleton v-if="loading" :count="4" />
       <div
         v-for="t in tasks"
         :key="t.id"
@@ -240,7 +243,8 @@ function projectColorName(projectId: string | null | undefined): string {
   background: transparent;
   color: var(--tx-secondary);
   cursor: pointer;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .up-tray-btn:hover {
@@ -320,7 +324,8 @@ function projectColorName(projectId: string | null | undefined): string {
   border: 1px solid var(--br-default);
   font: 450 var(--fs-m)/1.35 var(--font-ui);
   color: var(--tx-primary);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .up-item:hover {

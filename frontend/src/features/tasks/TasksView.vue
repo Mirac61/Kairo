@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -90,7 +91,7 @@ const {
   flat,
 } = useTaskFilter(tasks, projects)
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   ;[tasks.value, projects.value, resources.value] = await Promise.all([
     listTasks(),
     listProjects(),
@@ -370,8 +371,10 @@ useLiveEvents(load)
         <!-- Aufgabenliste -->
         <div class="tasks-layout" :class="{ 'with-aside': openTask }">
           <div class="tasks-main" role="tabpanel" :aria-labelledby="`tk-tab-${filter}`">
+            <Skeleton v-if="!loaded" :count="8" />
+
             <TasksEmptyState
-              v-if="!rows.length"
+              v-else-if="!rows.length"
               :filter="filter"
               :search="search"
               :project-id="projectId"
@@ -433,7 +436,7 @@ useLiveEvents(load)
           @clear="selection.clear"
         />
 
-        <TasksKeyboardHelp v-if="!rows.length" />
+        <TasksKeyboardHelp v-if="loaded && !rows.length" />
       </div>
 
       <RitualRingsDock :projects="projects" />

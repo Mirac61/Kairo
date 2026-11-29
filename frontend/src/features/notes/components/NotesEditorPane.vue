@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, ref } from 'vue'
 import type { NoteNode } from '@/api/client'
 import CodeViewer from './CodeViewer.vue'
@@ -16,6 +17,7 @@ type Buf = { text: string; saved: string; mtime: string; external: boolean }
 
 const props = defineProps<{
   pane: Pane
+  restored: boolean
   path: string | null
   buf: Buf
   isDirty: boolean
@@ -272,6 +274,7 @@ const offerTemplates = computed(
       @autosave="emit('save', false, 'doc')"
     />
     <CodeViewer v-else-if="pane === 'doc' && path && docKind === 'code'" :key="path" :path="path" />
+    <Skeleton v-else-if="!restored" class="sk-pad" kind="text" :count="8" />
     <div v-else class="ed-empty">
       {{
         pane === 'doc'

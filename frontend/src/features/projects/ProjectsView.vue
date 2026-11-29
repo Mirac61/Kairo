@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -64,7 +65,7 @@ const isCreateDialogOpen = ref(false)
 const openProject = computed(() => projects.value.find((p) => p.id === openId.value))
 const openTasks = (id: string) => tasks.value.filter((t) => t.project_id === id && isOpen(t))
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const today = ymd(new Date())
   const [ps, rs, rv, ts, es] = await Promise.all([
     listProjects(),
@@ -262,7 +263,9 @@ useShortcuts((e) => {
         <SegTabs
           v-model="tab"
           :label="$t('Filter')"
-          :options="tabs.map((x) => ({ value: x.status, label: x.label, count: x.n }))"
+          :options="
+            tabs.map((x) => ({ value: x.status, label: x.label, count: loaded ? x.n : undefined }))
+          "
         />
         <template #actions>
           <select v-model="sort" class="input" :aria-label="$t('Sortieren nach')">
@@ -281,7 +284,8 @@ useShortcuts((e) => {
 
       <div v-if="error && !isCreateDialogOpen" class="badge" role="alert">{{ error }}</div>
 
-      <div v-if="!projects.length" class="empty-cta">
+      <Skeleton v-if="!loaded" kind="cards" class="proj-list" :class="layout" />
+      <div v-else-if="!projects.length" class="empty-cta">
         <p class="v-sub">
           {{ $t('Noch keine Projekte. Ein Projekt bündelt Aufgaben, Notizen und die Zeit dafür.') }}
         </p>

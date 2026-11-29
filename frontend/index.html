@@ -15,9 +15,43 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Kairo" />
     <title>Kairo</title>
+    <!-- Steht da, bis die App geladen ist (Vue ersetzt den Inhalt von #app). Farben wie theme-color oben. -->
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #f6f6f4;
+      }
+      .boot::after {
+        content: '';
+        width: 28px;
+        height: 28px;
+        border: 2px solid #8884;
+        border-top-color: #d97343;
+        border-radius: 50%;
+        animation: boot 0.8s linear infinite;
+      }
+      @keyframes boot {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot {
+          background: #141517;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot::after {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div class="boot" role="status" aria-label="Kairo lädt"></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

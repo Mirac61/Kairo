@@ -6,6 +6,8 @@ import { errorMessage } from '@/api/client'
 // Schlägt die Änderung fehl, bleibt die Meldung stehen (ein Neuladen würde sie sofort löschen).
 export function useLoader(fetch: () => Promise<unknown>) {
   const error = ref('')
+  // Erst nach dem ersten Versuch true, auch bei Fehler: dann steht die Meldung statt des Skeletons da.
+  const loaded = ref(false)
 
   async function load() {
     try {
@@ -13,6 +15,8 @@ export function useLoader(fetch: () => Promise<unknown>) {
       error.value = ''
     } catch (e) {
       error.value = errorMessage(e)
+    } finally {
+      loaded.value = true
     }
   }
 
@@ -27,5 +31,5 @@ export function useLoader(fetch: () => Promise<unknown>) {
     return true
   }
 
-  return { error, load, run }
+  return { error, loaded, load, run }
 }

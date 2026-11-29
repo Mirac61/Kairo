@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   deleteEvent,
@@ -24,7 +25,7 @@ import SegTabs from '@/components/SegTabs.vue'
 const trash = ref<Trash>({ tasks: [], events: [], habits: [] })
 const projects = ref<Project[]>([])
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   ;[trash.value, projects.value] = await Promise.all([getTrash(), listProjects()])
 })
 
@@ -132,7 +133,8 @@ useLiveEvents(load)
       </template>
     </PageHeader>
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
-    <div v-if="!rows.length" class="card tr-empty">
+    <Skeleton v-if="!loaded" class="card" :count="5" />
+    <div v-else-if="!rows.length" class="card tr-empty">
       <svg class="ic" aria-hidden="true"><use href="#i-trash" /></svg>
       <p>{{ $t('Der Papierkorb ist leer.') }}</p>
     </div>

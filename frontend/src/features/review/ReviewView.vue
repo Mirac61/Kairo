@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   ApiError,
@@ -67,7 +68,7 @@ const weekDateList = computed(() =>
   Array.from({ length: 7 }, (_, i) => ymd(addDays(monday.value, i))),
 )
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const f = from.value
   const tDate = to.value
   const [rv, ts, hs, ps, gs] = await Promise.all([
@@ -350,7 +351,14 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
 
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
 
-    <div v-if="review" class="pr-split">
+    <div v-if="!loaded" class="pr-split">
+      <Skeleton kind="cards" :count="3" />
+      <section class="pr-right">
+        <Skeleton kind="cards" :count="2" />
+      </section>
+    </div>
+
+    <div v-else-if="review" class="pr-split">
       <ReviewWeekMetrics
         v-model:hovered-project-id="hoveredProjectId"
         :tracked-minutes="review.tracked_minutes"

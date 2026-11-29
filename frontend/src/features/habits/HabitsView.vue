@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   api,
@@ -89,7 +90,7 @@ const dateShortFmt = computed(
 )
 const wdShortFmt = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }))
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const currentToday = todayStr()
   const from = ymd(gridStart())
 
@@ -425,7 +426,8 @@ useLiveEvents(load)
         @delete-pause="handleDeletePause"
       />
 
-      <div v-if="!habits.length" class="empty-cta">
+      <Skeleton v-if="!loaded" kind="grid" :count="5" />
+      <div v-else-if="!habits.length" class="empty-cta">
         <p class="v-sub">
           {{
             $t('Noch keine Gewohnheiten. Klein anfangen hilft, etwa zehn Minuten Lesen am Morgen.')

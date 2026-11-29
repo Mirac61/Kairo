@@ -47,7 +47,7 @@ function createHome() {
   const now = ref(Date.now())
   let intervalTimer: ReturnType<typeof setInterval> | undefined
 
-  const { error, load, run } = useLoader(async () => {
+  const { error, loaded, load, run } = useLoader(async () => {
     const todayData = await getToday()
     const startDate = new Date(`${todayData.date}T00:00:00`)
     const endDate = new Date(startDate.getTime() + MILLISECONDS_PER_DAY)
@@ -268,6 +268,7 @@ function createHome() {
     now,
     nowMin: nowMinutes,
     error,
+    loaded,
     load,
     run,
     offer,

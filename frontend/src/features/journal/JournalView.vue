@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { shiftDate } from '@/lib/dates'
@@ -341,6 +342,8 @@ async function handleBackfillSubmit(date: string) {
           {{ $t('Keine Treffer für „{q}“.', { q: pastSearch.trim() }) }}
         </p>
 
+        <Skeleton v-if="!pageDate && !errorMessageText" kind="text" :count="8" />
+
         <JournalBook
           v-if="pageDate"
           v-model="pageDate"
@@ -389,6 +392,7 @@ async function handleBackfillSubmit(date: string) {
         </div>
 
         <div class="jr-archive">
+          <Skeleton v-if="!pageDate && !errorMessageText" :count="5" />
           <div v-for="g in archiveGroups" :key="g.ym" class="jr-month-group">
             <div class="jr-month-head">
               <span>{{ g.label }}</span>
@@ -492,7 +496,8 @@ async function handleBackfillSubmit(date: string) {
   color: var(--tx-muted);
   font: 400 var(--fs-base)/1 var(--font-ui);
   cursor: pointer;
-  transition: background-color var(--dur) var(--ease),
+  transition:
+    background-color var(--dur) var(--ease),
     color var(--dur) var(--ease);
   min-height: 32px;
 }
@@ -626,7 +631,8 @@ async function handleBackfillSubmit(date: string) {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur) var(--ease),
+  transition:
+    background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .jr-day-item:hover {

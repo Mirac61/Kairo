@@ -664,3 +664,32 @@
 .fc .fc-popover-header {
   background: var(--bg-2);
 }
+
+/* Platzhalter beim ersten Laden (calendarRenderers.skeletonEvents); .sk kommt aus design.css */
+.fc .fc-event.kt-sk {
+  background: var(--bg-card);
+  border: 1px solid var(--br-subtle);
+  box-shadow: inset 2.5px 0 0 var(--br-default);
+  cursor: default;
+  pointer-events: none;
+  animation: sk-in 0.2s var(--ease) 0.15s backwards;
+}
+.fc .kt-sk-in {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 8px 11px;
+}
+.fc .kt-sk-in .sk {
+  width: 72%;
+  height: 8px;
+}
+.fc .kt-sk-in .sk + .sk {
+  width: 44%;
+}
+.fc .fc-daygrid-event .kt-sk-in {
+  padding-block: 4px;
+}
+.fc .fc-daygrid-event .kt-sk-in .sk + .sk {
+  display: none;
+}

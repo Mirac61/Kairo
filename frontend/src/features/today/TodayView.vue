@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   api,
@@ -35,6 +36,7 @@ import './start.css'
 // Breit und dunkel steht rechts die Szene: die Sonne ist der Tag, ihr Untergang der Feierabend.
 const home = provideHome()
 const {
+  loaded,
   today,
   tasks,
   tasksById,
@@ -341,175 +343,183 @@ watch(
       </RouterLink>
       <div v-if="error" class="badge" role="alert">{{ error }}</div>
 
-      <TodayHeroCard
-        v-if="today"
-        :kind="kind"
-        :hero-task="heroTask"
-        :goal="goal"
-        :upcoming="upcoming"
-        :candidates="candidates"
-        :done-today="doneToday"
-        :open-today="todays"
-        @set-done="complete"
-        @toggle-timer="toggleTimer"
-        @toggle-plan="togglePlan"
-        @skip-plan="skipPlan"
-      />
+      <template v-if="!loaded">
+        <Skeleton kind="cards" :count="1" />
+        <Skeleton class="start-part" :count="5" />
+      </template>
 
-      <section v-if="blocks.some((b) => b.kind === 'event')" class="start-part">
-        <div class="start-ph">
-          <h2>
-            <RouterLink to="/calendar">{{ $t('Termine') }}</RouterLink>
-          </h2>
-        </div>
-        <ul class="start-rows">
-          <li
-            v-for="b in blocks.filter((b) => b.kind === 'event' && b.end > nowMin)"
-            :key="b.key"
-            class="st-row"
+      <!-- Ohne Daten keine Abschnitte: sie sähen sonst leer aus -->
+      <template v-else>
+        <TodayHeroCard
+          v-if="today"
+          :kind="kind"
+          :hero-task="heroTask"
+          :goal="goal"
+          :upcoming="upcoming"
+          :candidates="candidates"
+          :done-today="doneToday"
+          :open-today="todays"
+          @set-done="complete"
+          @toggle-timer="toggleTimer"
+          @toggle-plan="togglePlan"
+          @skip-plan="skipPlan"
+        />
+
+        <section v-if="blocks.some((b) => b.kind === 'event')" class="start-part">
+          <div class="start-ph">
+            <h2>
+              <RouterLink to="/calendar">{{ $t('Termine') }}</RouterLink>
+            </h2>
+          </div>
+          <ul class="start-rows">
+            <li
+              v-for="b in blocks.filter((b) => b.kind === 'event' && b.end > nowMin)"
+              :key="b.key"
+              class="st-row"
+            >
+              <span class="st-row-t"
+                ><span class="t">{{ b.title }}</span></span
+              >
+              <span class="st-meta st-col-p">{{ b.sub }}</span>
+              <span class="st-meta st-num" :class="{ now: b.start <= nowMin }">
+                {{ hm(b.start) }}–{{ hm(b.end) }}
+              </span>
+            </li>
+          </ul>
+          <p v-if="!blocks.some((b) => b.kind === 'event' && b.end > nowMin)" class="start-note">
+            {{ $t('Für heute keine Termine mehr.') }}
+          </p>
+        </section>
+
+        <TodayTaskTable
+          v-model:show-soon="showSoon"
+          :tasks="later"
+          :upcoming="soon"
+          :sel="sel"
+          :today-date="today?.date"
+          :project-names="projectNames"
+          :blocks="blocks"
+          :can-pin="kind === 'task'"
+          @select="sel = $event"
+          @pin="pinnedId = $event.id"
+          @set-done="complete"
+          @toggle-timer="toggleTimer"
+          @toggle-plan="togglePlan"
+        />
+
+        <section v-if="habits.length" class="start-part">
+          <div class="start-ph">
+            <h2>
+              <RouterLink to="/habits">{{ $t('Gewohnheiten') }}</RouterLink>
+            </h2>
+            <span class="start-count">
+              {{ $t('{n} von {m}', { n: habits.filter((h) => h.done).length, m: habits.length }) }}
+            </span>
+          </div>
+          <ul class="start-rows">
+            <li v-for="h in habits" :key="h.id" class="st-row" :class="{ done: h.done }">
+              <button
+                type="button"
+                class="cb ring"
+                :class="{ 'is-on': h.done, 'is-checking': h.done && ticked.has(h.id) }"
+                role="checkbox"
+                :aria-checked="h.done"
+                :aria-label="$t('{title} erledigt', { title: h.name })"
+                @click="toggleHabit(h)"
+              ></button>
+              <span class="st-row-t"
+                ><span class="t">{{ h.name }}</span></span
+              >
+              <span class="st-meta st-num" :class="{ now: habitIsDue(h) }">{{ habitMeta(h) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <TodayLeftovers
+          v-model:open="showLeftovers"
+          :tasks="leftovers"
+          :sel="sel"
+          :project-names="projectNames"
+          :today-date="today?.date"
+          @select="sel = $event"
+          @set-done="complete"
+          @today="moveToToday"
+          @later="moveToNextWeek"
+          @drop="letGo"
+          @all-today="allToToday"
+        />
+
+        <section v-if="resting.length" class="start-part">
+          <div class="start-ph">
+            <h2>{{ $t('Ruht') }}</h2>
+          </div>
+          <ul class="start-rows">
+            <li v-for="x in resting" :key="x.project.id" class="st-row">
+              <span class="st-row-t"
+                ><span class="t">{{ x.project.name }}</span></span
+              >
+              <span class="st-meta">
+                {{ $t('Zeit erfasst {when}', { when: sinceLabel(x.lastActive) }) }}
+              </span>
+              <RouterLink
+                class="btn btn-secondary"
+                :to="{ name: 'projects', query: { project: x.project.id } }"
+              >
+                {{ $t('Stand ansehen') }}
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="goal || cards.length" class="start-part">
+          <div class="start-ph">
+            <h2>{{ $t('Außerdem') }}</h2>
+          </div>
+          <ul class="start-rows">
+            <li v-if="goal" class="st-row">
+              <RouterLink class="st-row-t" to="/goals">
+                <span class="t">{{ goal.title }}</span>
+              </RouterLink>
+              <span class="st-meta st-num">
+                {{ goal.progress?.percent ? `${goal.progress.percent} %` : $t('Fokus-Ziel') }}
+              </span>
+            </li>
+            <li v-if="cards.length" class="st-row">
+              <RouterLink class="st-row-t" to="/cards">
+                <span class="t">{{ $t('Lernkarten') }}</span>
+              </RouterLink>
+              <span class="st-meta st-num">{{ $t('{n} fällig', { n: cards.length }) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <div v-if="doneToday.length" class="st-done-section start-part">
+          <button
+            type="button"
+            class="start-toggle"
+            :aria-expanded="showDone"
+            @click="showDone = !showDone"
           >
-            <span class="st-row-t"
-              ><span class="t">{{ b.title }}</span></span
-            >
-            <span class="st-meta st-col-p">{{ b.sub }}</span>
-            <span class="st-meta st-num" :class="{ now: b.start <= nowMin }">
-              {{ hm(b.start) }}–{{ hm(b.end) }}
-            </span>
-          </li>
-        </ul>
-        <p v-if="!blocks.some((b) => b.kind === 'event' && b.end > nowMin)" class="start-note">
-          {{ $t('Für heute keine Termine mehr.') }}
-        </p>
-      </section>
-
-      <TodayTaskTable
-        v-model:show-soon="showSoon"
-        :tasks="later"
-        :upcoming="soon"
-        :sel="sel"
-        :today-date="today?.date"
-        :project-names="projectNames"
-        :blocks="blocks"
-        :can-pin="kind === 'task'"
-        @select="sel = $event"
-        @pin="pinnedId = $event.id"
-        @set-done="complete"
-        @toggle-timer="toggleTimer"
-        @toggle-plan="togglePlan"
-      />
-
-      <section v-if="habits.length" class="start-part">
-        <div class="start-ph">
-          <h2>
-            <RouterLink to="/habits">{{ $t('Gewohnheiten') }}</RouterLink>
-          </h2>
-          <span class="start-count">
-            {{ $t('{n} von {m}', { n: habits.filter((h) => h.done).length, m: habits.length }) }}
-          </span>
+            {{ tn(doneToday.length, '{n} heute erledigt', '{n} heute erledigt') }}
+          </button>
+          <ul v-if="showDone" class="start-rows">
+            <li v-for="x in doneToday" :key="x.id" class="st-row done">
+              <button
+                type="button"
+                class="cb ring"
+                role="checkbox"
+                aria-checked="true"
+                :aria-label="$t('Wieder öffnen')"
+                :title="$t('Wieder öffnen')"
+                @click="run(() => updateTask(x.id, { status: 'PLANNED' }))"
+              ></button>
+              <span class="st-row-t"
+                ><span class="t">{{ x.title }}</span></span
+              >
+            </li>
+          </ul>
         </div>
-        <ul class="start-rows">
-          <li v-for="h in habits" :key="h.id" class="st-row" :class="{ done: h.done }">
-            <button
-              type="button"
-              class="cb ring"
-              :class="{ 'is-on': h.done, 'is-checking': h.done && ticked.has(h.id) }"
-              role="checkbox"
-              :aria-checked="h.done"
-              :aria-label="$t('{title} erledigt', { title: h.name })"
-              @click="toggleHabit(h)"
-            ></button>
-            <span class="st-row-t"
-              ><span class="t">{{ h.name }}</span></span
-            >
-            <span class="st-meta st-num" :class="{ now: habitIsDue(h) }">{{ habitMeta(h) }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <TodayLeftovers
-        v-model:open="showLeftovers"
-        :tasks="leftovers"
-        :sel="sel"
-        :project-names="projectNames"
-        :today-date="today?.date"
-        @select="sel = $event"
-        @set-done="complete"
-        @today="moveToToday"
-        @later="moveToNextWeek"
-        @drop="letGo"
-        @all-today="allToToday"
-      />
-
-      <section v-if="resting.length" class="start-part">
-        <div class="start-ph">
-          <h2>{{ $t('Ruht') }}</h2>
-        </div>
-        <ul class="start-rows">
-          <li v-for="x in resting" :key="x.project.id" class="st-row">
-            <span class="st-row-t"
-              ><span class="t">{{ x.project.name }}</span></span
-            >
-            <span class="st-meta">
-              {{ $t('Zeit erfasst {when}', { when: sinceLabel(x.lastActive) }) }}
-            </span>
-            <RouterLink
-              class="btn btn-secondary"
-              :to="{ name: 'projects', query: { project: x.project.id } }"
-            >
-              {{ $t('Stand ansehen') }}
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="goal || cards.length" class="start-part">
-        <div class="start-ph">
-          <h2>{{ $t('Außerdem') }}</h2>
-        </div>
-        <ul class="start-rows">
-          <li v-if="goal" class="st-row">
-            <RouterLink class="st-row-t" to="/goals">
-              <span class="t">{{ goal.title }}</span>
-            </RouterLink>
-            <span class="st-meta st-num">
-              {{ goal.progress?.percent ? `${goal.progress.percent} %` : $t('Fokus-Ziel') }}
-            </span>
-          </li>
-          <li v-if="cards.length" class="st-row">
-            <RouterLink class="st-row-t" to="/cards">
-              <span class="t">{{ $t('Lernkarten') }}</span>
-            </RouterLink>
-            <span class="st-meta st-num">{{ $t('{n} fällig', { n: cards.length }) }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <div v-if="doneToday.length" class="st-done-section start-part">
-        <button
-          type="button"
-          class="start-toggle"
-          :aria-expanded="showDone"
-          @click="showDone = !showDone"
-        >
-          {{ tn(doneToday.length, '{n} heute erledigt', '{n} heute erledigt') }}
-        </button>
-        <ul v-if="showDone" class="start-rows">
-          <li v-for="x in doneToday" :key="x.id" class="st-row done">
-            <button
-              type="button"
-              class="cb ring"
-              role="checkbox"
-              aria-checked="true"
-              :aria-label="$t('Wieder öffnen')"
-              :title="$t('Wieder öffnen')"
-              @click="run(() => updateTask(x.id, { status: 'PLANNED' }))"
-            ></button>
-            <span class="st-row-t"
-              ><span class="t">{{ x.title }}</span></span
-            >
-          </li>
-        </ul>
-      </div>
+      </template>
 
       <TodayAskBar />
     </div>

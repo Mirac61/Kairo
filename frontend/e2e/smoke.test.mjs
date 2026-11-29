@@ -1250,7 +1250,9 @@ test('Erfassen: Aufgabe per Knopf, Doppeltipp speichert einmal', async () => {
 
 test('Erfassen: Server-Fehler behält den Text', async () => {
   await page.route('**/api/notes/Ideen.md', (route) =>
-    route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '{}' }) : route.continue(),
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 500, body: '{}' })
+      : route.continue(),
   )
   try {
     await capture('Bleibt stehen')
@@ -1328,4 +1330,44 @@ test('Erfassen: Neuladen vor dem Tipp behält den Text, nach dem Speichern bleib
   } finally {
     await page.setViewportSize({ width: 1400, height: 900 })
   }
+})
+
+test('Langsames Netz: Skeleton statt Leer-Anzeige, bei Fehler die Meldung', async () => {
+  let release
+  const gate = new Promise((r) => (release = r))
+  const slow = async (route) => {
+    await gate
+    await route.fulfill({ json: [] })
+  }
+  await page.route('**/api/goals*', slow)
+  await page.goto(`${base}/goals`)
+  await page.locator('.sk-wrap.gl-grid').waitFor()
+  assert.equal(await page.locator('.gl-empty').count(), 0)
+  assert.equal(await page.locator('.gl .count').count(), 0) // keine „0“, solange nichts da ist
+  release()
+  await page.locator('.gl-empty').waitFor()
+  assert.equal(await page.locator('.sk-wrap').count(), 0)
+  await page.unroute('**/api/goals*', slow)
+
+  await page.route('**/api/goals*', (route) => route.abort())
+  await page.goto(`${base}/goals`)
+  await page.getByRole('alert').waitFor()
+  assert.equal(await page.locator('.sk-wrap').count(), 0)
+  await page.unroute('**/api/goals*')
+})
+
+test('Langsames Netz: Kalender-Platzhalter verschwinden mit den Daten', async () => {
+  let release
+  const gate = new Promise((r) => (release = r))
+  const slow = async (route) => {
+    await gate
+    await route.continue()
+  }
+  await page.route('**/api/tasks*', slow)
+  await page.goto(`${base}/calendar`)
+  await page.locator('.fc-event.kt-sk').first().waitFor()
+  release()
+  await page.locator('.fc-event.kt-sk').first().waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.fc-event.kt-sk').count(), 0)
+  await page.unroute('**/api/tasks*', slow)
 })
