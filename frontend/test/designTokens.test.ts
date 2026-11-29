@@ -8,15 +8,7 @@ import { test } from 'node:test'
 type Rule = 'radius' | 'font-size' | 'hex' | 'duration'
 
 // Dateien, die noch auf Tokens umgestellt werden müssen; jede Aufgabe streicht ihre Einträge.
-const PENDING: Record<string, Rule[]> = {
-  'calendar.css': ['font-size', 'radius'],
-  'design.css': ['duration', 'font-size', 'radius'],
-  'features/calendar/components/CalendarImportNotice.vue': ['font-size'],
-  'features/calendar/components/CalendarToolbar.vue': ['font-size'],
-  'features/calendar/components/CalendarUnplannedAside.vue': ['font-size', 'radius'],
-  'features/calendar/components/EventDialog.vue': ['font-size'],
-  'styles.css': ['font-size'],
-}
+const PENDING: Record<string, Rule[]> = {}
 
 // Bewusste Ausnahmen, je mit Grund.
 const EXCEPTIONS: Record<string, { rules: Rule[]; reason: string }> = {

@@ -87,7 +87,8 @@
   color: var(--tx-secondary);
   font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
-  transition: background var(--dur),
+  transition:
+    background var(--dur),
     color var(--dur);
 }
 .cl-tool .ic {
@@ -291,7 +292,8 @@
   background: var(--bg-2);
   color: var(--tx-primary);
   cursor: pointer;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
   text-align: left;
 }
@@ -352,13 +354,6 @@
 :root[data-motion='reduce'] .cl-revealed-wrap {
   transition: none;
   animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cl-grade,
-  .cl-revealed-wrap {
-    transition: none;
-    animation: none;
-  }
 }
 
 /* Auswertung */

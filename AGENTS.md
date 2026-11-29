@@ -9,6 +9,15 @@ Anweisungen für Coding-Agenten in diesem Repository.
 3. Halte dich an `docs/03_AGENT_GUIDELINES.md`.
 4. Für UI-Arbeit: Farben, Abstände und Bausteine stehen als Referenz in `docs/design-system/` (`index.html` im Browser öffnen, Tokens in `tokens.css`).
 
+## Design-Tokens (WebUI)
+
+Quelle ist `frontend/src/design.css`; `frontend/test/designTokens.test.ts` bricht bei festen Werten ab.
+
+- Schrift: nur `--font-ui` (Geist) und `--font-mono`. Größen `--fs-xs/s/m/base/l/xl/2xl` (11–28 px), `--fs-3xl` nur für große Ziffern.
+- Radien: Kleines `--r-s`, Karten/Eingaben/Zeilen `--r-m`, Dialoge/Sheets `--r-l`, Pillen `--r-pill`, Kreise `50%`; 1–3 px nur für feine Markierungen.
+- Farben nur über Tokens; Ausnahmen stehen mit Grund in `EXCEPTIONS` im Test. `--tx-muted` muss 4,5:1 erreichen (`test/contrast.test.ts`).
+- Tempo: `--dur` (Hover, Kästchen), `--dur-page` (Seiten, Dialoge), `--dur-fold` (Klappen). Listen mit Wegklappen: `<TransitionGroup name="row">`.
+
 ## Harte Regeln
 
 - Das Backend MUSS in Go geschrieben sein.

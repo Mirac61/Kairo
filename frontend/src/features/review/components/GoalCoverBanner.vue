@@ -244,14 +244,7 @@ function onDrop(e: DragEvent) {
     transform: rotate(360deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .gdm-ken-burns,
-  .gdm-drift-1,
-  .gdm-drift-2,
-  .gdm-orbit {
-    animation: none;
-  }
-}
+
 .gdm-cover-fade {
   position: absolute;
   inset: 0;

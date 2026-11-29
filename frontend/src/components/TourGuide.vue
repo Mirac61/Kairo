@@ -327,7 +327,8 @@ onBeforeUnmount(() => {
   border-radius: var(--r-m);
   box-shadow: 0 0 0 9999px rgb(8 10 14 / 0.62);
   pointer-events: none;
-  transition: top var(--dur-fold) var(--ease),
+  transition:
+    top var(--dur-fold) var(--ease),
     left var(--dur-fold) var(--ease),
     width var(--dur-fold) var(--ease),
     height var(--dur-fold) var(--ease);
@@ -345,7 +346,8 @@ onBeforeUnmount(() => {
   border-radius: var(--r-m);
   background: var(--bg-1);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
-  transition: top var(--dur-fold) var(--ease),
+  transition:
+    top var(--dur-fold) var(--ease),
     left var(--dur-fold) var(--ease);
 }
 .tour-arrow {
@@ -355,7 +357,8 @@ onBeforeUnmount(() => {
   background: var(--bg-1);
   border: 1px solid var(--br-default);
   transform: rotate(45deg);
-  transition: top var(--dur-fold) var(--ease),
+  transition:
+    top var(--dur-fold) var(--ease),
     left var(--dur-fold) var(--ease);
 }
 .side-right .tour-arrow {
@@ -484,15 +487,6 @@ onBeforeUnmount(() => {
   }
   .tour-arrow {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tour *,
-  .tour-logo::before,
-  .tour-card,
-  .tour-spot {
-    animation: none !important;
-    transition: none !important;
   }
 }
 </style>

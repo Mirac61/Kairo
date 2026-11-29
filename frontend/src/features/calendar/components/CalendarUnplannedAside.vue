@@ -240,9 +240,8 @@ function projectColorName(projectId: string | null | undefined): string {
   background: transparent;
   color: var(--tx-secondary);
   cursor: pointer;
-  transition:
-    background var(--dur) ease-out,
-    color var(--dur) ease-out;
+  transition: background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .up-tray-btn:hover {
   background: var(--bg-hover);
@@ -267,10 +266,10 @@ function projectColorName(projectId: string | null | undefined): string {
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
-  border-radius: 7px;
+  border-radius: var(--r-s);
   background: var(--a-blue);
   color: var(--tx-on-accent);
-  font: 600 9.5px/14px var(--font-ui);
+  font: 600 var(--fs-xs)/1.25 var(--font-ui);
   font-variant-numeric: tabular-nums;
   text-align: center;
   box-sizing: border-box;
@@ -282,12 +281,12 @@ function projectColorName(projectId: string | null | undefined): string {
 .unplanned h2,
 .unplanned h3 {
   margin: 0;
-  font: 600 13px/1.3 var(--font-ui);
+  font: 600 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-primary);
 }
 .up-count {
   margin-left: 5px;
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -305,7 +304,7 @@ function projectColorName(projectId: string | null | undefined): string {
 }
 .up-hint {
   flex: 1;
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
   text-align: right;
 }
@@ -318,14 +317,13 @@ function projectColorName(projectId: string | null | undefined): string {
   gap: 8px;
   padding: 8px 11px;
   cursor: grab;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: var(--bg-card);
   border: 1px solid var(--br-default);
-  font: 450 12.5px/1.35 var(--font-ui);
+  font: 450 var(--fs-m)/1.35 var(--font-ui);
   color: var(--tx-primary);
-  transition:
-    background var(--dur) ease-out,
-    border-color var(--dur) ease-out;
+  transition: background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .up-item:hover {
   background: var(--bg-hover);
@@ -346,11 +344,11 @@ function projectColorName(projectId: string | null | undefined): string {
   white-space: nowrap;
   color: color-mix(in oklab, var(--ev-acc) 35%, var(--tx-primary));
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 .up-min {
   flex: none;
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: color-mix(in oklab, var(--ev-acc) 70%, var(--tx-secondary));
 }
@@ -386,17 +384,17 @@ function projectColorName(projectId: string | null | undefined): string {
   margin-bottom: 12px;
   background: var(--bg-2);
   border: 1px solid var(--br-subtle);
-  border-radius: 10px;
+  border-radius: var(--r-m);
 }
 .next-head {
   display: flex;
   justify-content: space-between;
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .next h3 {
   margin: 0;
-  font: 600 15px/1.3 var(--font-ui);
+  font: 600 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
   text-wrap: pretty;
 }
@@ -406,7 +404,7 @@ function projectColorName(projectId: string | null | undefined): string {
   align-items: center;
   gap: 4px 10px;
   margin-top: -4px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-secondary);
 }
@@ -425,7 +423,7 @@ function projectColorName(projectId: string | null | undefined): string {
 }
 .next .btn {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 
 @media (max-width: 1200px) {
@@ -462,7 +460,7 @@ function projectColorName(projectId: string | null | undefined): string {
   }
   .up-tray-lbl {
     display: inline;
-    font: 500 13px/1 var(--font-ui);
+    font: 500 var(--fs-m)/1 var(--font-ui);
     color: var(--tx-primary);
   }
   .unplanned,

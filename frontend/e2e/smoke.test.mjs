@@ -1032,3 +1032,36 @@ test('Seitenwechsel: neue Seite blendet ein, alte ist sofort weg', async () => {
   )
   assert.equal(await page.locator('main.content > *').count(), 1)
 })
+
+test('Handy 375 px: kein waagrechtes Scrollen mit langen Titeln', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Sehrlangeswort'.repeat(9), planned_date: today }),
+  })
+  await page.setViewportSize({ width: 375, height: 812 })
+  try {
+    for (const route of ['today', 'tasks', 'projects', 'habits', 'notes', 'settings']) {
+      await page.goto(`${base}/${route}`)
+      await page.locator('main.content > *').first().waitFor()
+      await page.waitForTimeout(400)
+      const over = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth)
+      assert.ok(over <= 0, `/${route}: ${over}px zu breit`)
+    }
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})
+
+test('Reduzierte Bewegung: Abhaken ohne Übergänge', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Ruhig-Probe' }) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  try {
+    await page.goto(`${base}/tasks`)
+    const cb = page.locator('.task-row', { hasText: 'Ruhig-Probe' }).getByRole('checkbox')
+    await cb.waitFor()
+    assert.equal(await cb.evaluate((e) => getComputedStyle(e).transitionDuration), '0s')
+  } finally {
+    await page.emulateMedia({ reducedMotion: null })
+  }
+})
