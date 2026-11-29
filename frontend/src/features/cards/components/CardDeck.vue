@@ -416,9 +416,9 @@ useShortcuts((e) => {
 }
 kbd {
   margin-left: 8px;
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 var(--fs-xs)/1 var(--font-mono);
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   border: 1px solid var(--br-default);
   color: var(--tx-muted);
 }
@@ -434,7 +434,7 @@ kbd {
   width: 40px;
   justify-content: center;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--fs-l);
 }
 .dk-scrim {
   position: fixed;
@@ -473,7 +473,7 @@ kbd {
   border-radius: var(--r-s);
   background: none;
   color: var(--tx-primary);
-  font: 400 13.5px/1 var(--font-ui);
+  font: 400 var(--fs-base)/1 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -486,7 +486,7 @@ kbd {
   justify-content: space-between;
   gap: 10px;
   padding: 4px 10px;
-  font: 400 13.5px/1.2 var(--font-ui);
+  font: 400 var(--fs-base)/1.2 var(--font-ui);
   color: var(--tx-primary);
 }
 .dk-limit .input {
@@ -520,7 +520,7 @@ kbd {
   align-items: center;
   gap: 12px;
   padding: 22px 26px;
-  border-radius: 16px;
+  border-radius: var(--r-l);
   border: 1px solid var(--br-default);
   background: linear-gradient(
     180deg,
@@ -543,7 +543,7 @@ kbd {
   align-items: center;
   gap: 12px;
   margin: 0;
-  font: 500 28px/1.2 var(--font-ui);
+  font: 500 var(--fs-2xl)/1.2 var(--font-ui);
   letter-spacing: -0.02em;
 }
 .dk-title i {
@@ -568,12 +568,12 @@ kbd {
 }
 .dk-rename .input {
   max-width: 420px;
-  font-size: 22px;
+  font-size: var(--fs-xl);
   height: 44px;
 }
 .dk-sub {
   padding-left: 22px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .dk-big {
@@ -586,12 +586,12 @@ kbd {
   border-left: 1px solid var(--br-subtle);
 }
 .dk-big b {
-  font-size: 34px;
+  font-size: var(--fs-3xl);
   font-weight: 500;
   line-height: 1.1;
 }
 .dk-big span {
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .dk-go {
@@ -604,14 +604,14 @@ kbd {
 .dk-learn {
   height: 46px;
   padding: 0 24px;
-  font-size: 14.5px;
+  font-size: var(--fs-base);
   border-radius: var(--r-m);
 }
 .dk-practice {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   cursor: pointer;
 }
 .dk-practice:disabled {
@@ -646,13 +646,13 @@ kbd {
   justify-content: space-between;
   align-items: center;
   padding: 12px 18px;
-  font: 500 13.5px/1 var(--font-ui);
+  font: 500 var(--fs-base)/1 var(--font-ui);
 }
 .dk-ch button {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   cursor: pointer;
 }
 .dk-tr {
@@ -663,11 +663,11 @@ kbd {
   min-height: 44px;
   padding: 0 18px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 13.5px/1.3 var(--font-ui);
+  font: 400 var(--fs-base)/1.3 var(--font-ui);
 }
 .dk-th {
   min-height: 34px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 .dk-cell {
@@ -678,13 +678,13 @@ kbd {
 .dk-cell em {
   margin-left: 8px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--br-default);
-  font: normal 11px/1 var(--font-ui);
+  font: normal var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .dk-when {
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 .dk-empty {
@@ -703,7 +703,7 @@ kbd {
   margin-top: auto;
   padding: 10px 18px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 12px/1.4 var(--font-ui);
+  font: 400 var(--fs-s)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .dk-side {
@@ -723,7 +723,7 @@ kbd {
 .dk-ph {
   display: flex;
   justify-content: space-between;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .dk-strong {
@@ -733,7 +733,7 @@ kbd {
   display: flex;
   gap: 2px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   overflow: hidden;
   background: var(--bg-3);
 }
@@ -750,7 +750,7 @@ kbd {
 .dk-foot {
   display: flex;
   justify-content: space-between;
-  font: 400 12.5px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .dk-foot {
@@ -775,7 +775,7 @@ kbd {
 .dk-x {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--tx-muted);
 }
 
@@ -805,7 +805,7 @@ kbd {
     padding: 0 14px;
   }
   .dk-big b {
-    font-size: 28px;
+    font-size: var(--fs-2xl);
   }
   .dk-go {
     flex-basis: 100%;

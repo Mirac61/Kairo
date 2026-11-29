@@ -63,7 +63,7 @@ const label = (path: string) => navItems.find((n) => n.path === path)?.label ?? 
 }
 h4 {
   margin-bottom: 8px;
-  font: 500 12px/1.3 var(--font-ui);
+  font: 500 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 dl {
@@ -73,7 +73,7 @@ dl {
   align-items: baseline;
 }
 dd {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
 }
 dt {

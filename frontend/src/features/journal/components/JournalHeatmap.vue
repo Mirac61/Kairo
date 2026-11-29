@@ -230,17 +230,17 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   min-width: 0;
 }
 .jr-meta-title {
-  font: 500 12.5px/1.2 var(--font-ui);
+  font: 500 var(--fs-m)/1.2 var(--font-ui);
   color: var(--tx-primary);
 }
 .jr-meta-sub {
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .jr-streak {
   flex: none;
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--a-blue-hi);
 }
@@ -249,7 +249,7 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   text-align: center;
-  font: 500 10.5px/1.2 var(--font-ui);
+  font: 500 var(--fs-xs)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-heat {
@@ -264,17 +264,16 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   aspect-ratio: 1;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: var(--bg-2);
   color: var(--tx-muted);
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   position: relative;
-  transition:
-    background-color var(--dur) ease-out,
-    border-color var(--dur) ease-out,
-    color var(--dur) ease-out;
+  transition: background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .jr-heat-cell.mstart {
   border-color: var(--br-default);
@@ -321,7 +320,7 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-top: 2px;
-  font: 400 11px/1.2 var(--font-ui);
+  font: 400 var(--fs-xs)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-heat-leg span {
@@ -333,7 +332,7 @@ function onHeatKey(e: KeyboardEvent, c: HeatCell) {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 2.5px;
+  border-radius: 2px;
   background: var(--bg-2);
   border: 1px solid var(--br-subtle);
   box-sizing: border-box;

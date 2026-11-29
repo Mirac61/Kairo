@@ -460,7 +460,7 @@ async function handleBackfillSubmit(date: string) {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-m)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-crumb strong {
@@ -476,7 +476,7 @@ async function handleBackfillSubmit(date: string) {
 .jr-today-btn {
   height: 26px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--a-blue-hi);
 }
 .jr-mode {
@@ -486,20 +486,19 @@ async function handleBackfillSubmit(date: string) {
   gap: 2px;
   background: var(--bg-1);
   border: 1px solid var(--br-subtle);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   margin-right: 4px;
 }
 .jr-mode-btn {
   padding: 4px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--tx-muted);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
-  transition:
-    background-color var(--dur) ease-out,
-    color var(--dur) ease-out;
+  transition: background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .jr-mode-btn:hover {
   color: var(--tx-secondary);
@@ -561,11 +560,11 @@ async function handleBackfillSubmit(date: string) {
   align-items: baseline;
   gap: 6px;
   margin: 0;
-  font: 500 12px/1.2 var(--font-ui);
+  font: 500 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-secondary);
 }
 .jr-tl-cnt {
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
@@ -574,10 +573,10 @@ async function handleBackfillSubmit(date: string) {
   height: 26px;
   padding: 0 8px;
   border: 1px solid var(--br-subtle);
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: var(--bg-card);
   color: var(--tx-secondary);
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
 }
 .jr-month-select:hover {
@@ -611,7 +610,7 @@ async function handleBackfillSubmit(date: string) {
   justify-content: space-between;
   padding: 3px 4px;
   background: var(--bg-1);
-  font: 500 11px/1.2 var(--font-ui);
+  font: 500 var(--fs-xs)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-month-head small {
@@ -630,13 +629,12 @@ async function handleBackfillSubmit(date: string) {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--dur) ease-out,
-    border-color var(--dur) ease-out;
+  transition: background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .jr-day-item:hover {
   background: var(--bg-hover);
@@ -650,7 +648,7 @@ async function handleBackfillSubmit(date: string) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .jr-day-item.active .jr-day-top {
@@ -665,7 +663,7 @@ async function handleBackfillSubmit(date: string) {
 }
 .jr-day-top small {
   flex: none;
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-day-top small.today {
@@ -673,7 +671,7 @@ async function handleBackfillSubmit(date: string) {
   font-weight: 500;
 }
 .jr-day-snip {
-  font: 400 12px/1.35 var(--font-ui);
+  font: 400 var(--fs-s)/1.35 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
   overflow: hidden;

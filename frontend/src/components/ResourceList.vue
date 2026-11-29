@@ -170,7 +170,7 @@ async function addNote() {
   list-style: none;
   cursor: pointer;
   color: var(--tx-muted);
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-m)/1.2 var(--font-ui);
 }
 .res-more > summary::-webkit-details-marker {
   display: none;

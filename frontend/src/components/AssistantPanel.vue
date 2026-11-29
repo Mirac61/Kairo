@@ -549,12 +549,12 @@ function clear() {
   flex: 1;
   min-width: 0;
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .jv-budget {
   margin-left: auto;
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -572,7 +572,7 @@ function clear() {
 .jv-empty,
 .jv-wait {
   color: var(--tx-muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .jv-empty p {
   margin: 0;
@@ -586,10 +586,10 @@ function clear() {
 .jv-chip {
   padding: 6px 12px;
   border: 1px solid var(--br-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--tx-primary);
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   cursor: pointer;
 }
 .jv-chip:hover {
@@ -611,7 +611,7 @@ function clear() {
   border-radius: var(--r-m, 10px);
   background: var(--bg-2);
   color: var(--tx-primary);
-  font: 400 14px/1.45 var(--font-ui);
+  font: 400 var(--fs-base)/1.45 var(--font-ui);
 }
 .jv-msg.user .jv-text {
   background: var(--bg-selected);
@@ -624,7 +624,7 @@ function clear() {
   padding: 8px 10px;
   border: 1px solid var(--br-default);
   border-radius: var(--r-m, 10px);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .jv-prop.is-done,
 .jv-prop.is-rejected,
@@ -648,7 +648,7 @@ function clear() {
   margin: 0;
   padding: 0 14px 8px;
   color: var(--a-red);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .jv-foot {
   display: flex;
@@ -720,7 +720,7 @@ a.jv-sm {
   padding: 8px 10px;
   background: transparent;
   color: var(--tx-primary);
-  font: 400 14px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 @media (max-width: 640px) {
   .jv-hint,

@@ -306,13 +306,13 @@ onBeforeUnmount(() => {
 }
 .tour-welcome h2 {
   margin: 0 0 8px;
-  font: 600 22px/1.25 var(--font-ui);
+  font: 600 var(--fs-xl)/1.25 var(--font-ui);
   letter-spacing: -0.02em;
   color: var(--tx-primary);
 }
 .tour-welcome p {
   margin: 0;
-  font: 400 15px/1.6 var(--font-ui);
+  font: 400 var(--fs-l)/1.6 var(--font-ui);
   color: var(--tx-secondary);
 }
 
@@ -324,14 +324,13 @@ onBeforeUnmount(() => {
 }
 .tour-spot {
   position: absolute;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   box-shadow: 0 0 0 9999px rgb(8 10 14 / 0.62);
   pointer-events: none;
-  transition:
-    top 0.45s var(--ease),
-    left 0.45s var(--ease),
-    width 0.45s var(--ease),
-    height 0.45s var(--ease);
+  transition: top var(--dur-fold) var(--ease),
+    left var(--dur-fold) var(--ease),
+    width var(--dur-fold) var(--ease),
+    height var(--dur-fold) var(--ease);
 }
 .tour-spot.on {
   outline: 2px solid var(--a-blue-hi);
@@ -343,12 +342,11 @@ onBeforeUnmount(() => {
   max-width: calc(100vw - 32px);
   padding: 18px;
   border: 1px solid var(--br-default);
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--bg-1);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
-  transition:
-    top 0.45s var(--ease),
-    left 0.45s var(--ease);
+  transition: top var(--dur-fold) var(--ease),
+    left var(--dur-fold) var(--ease);
 }
 .tour-arrow {
   position: absolute;
@@ -357,9 +355,8 @@ onBeforeUnmount(() => {
   background: var(--bg-1);
   border: 1px solid var(--br-default);
   transform: rotate(45deg);
-  transition:
-    top 0.45s var(--ease),
-    left 0.45s var(--ease);
+  transition: top var(--dur-fold) var(--ease),
+    left var(--dur-fold) var(--ease);
 }
 .side-right .tour-arrow {
   left: -7px;
@@ -388,18 +385,18 @@ onBeforeUnmount(() => {
   animation: tour-fade 0.3s ease-out both;
 }
 .tour-n {
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .tour-card h3 {
   margin: 8px 0 6px;
-  font: 600 15px/1.3 var(--font-ui);
+  font: 600 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
 }
 .tour-card p {
   margin: 0;
-  font: 400 13px/1.55 var(--font-ui);
+  font: 400 var(--fs-m)/1.55 var(--font-ui);
   color: var(--tx-secondary);
 }
 .tour-card .tour-hint {
@@ -449,7 +446,7 @@ onBeforeUnmount(() => {
 /* ---------- Übergang Willkommen → Spotlight */
 .tour-phase-enter-active,
 .tour-phase-leave-active {
-  transition: opacity 0.3s ease-out;
+  transition: opacity var(--dur-fold) var(--ease-fold);
 }
 .tour-phase-enter-from,
 .tour-phase-leave-to {

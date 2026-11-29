@@ -48,7 +48,7 @@
 }
 .nt-empty {
   padding: 8px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 
@@ -86,7 +86,7 @@
   bottom: 0;
   left: 4px;
   width: 1px;
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .ed-split:hover::after,
 .ed-split:active::after,
@@ -117,7 +117,7 @@
   align-items: center;
   overflow: hidden;
   white-space: nowrap;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .ed-path span + span::before {
@@ -135,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-secondary);
 }
 .ed-dirty i {
@@ -150,7 +150,7 @@
 }
 .ed-save .key {
   padding: 2px 5px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .ed-bar {
   display: flex;
@@ -159,7 +159,7 @@
   gap: 12px;
   padding: 6px 16px 6px 24px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--a-red);
 }
 .ed-bar .btn {
@@ -171,7 +171,7 @@
   gap: 4px;
   padding: 6px 16px 6px 24px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .ed-tpl span {
@@ -184,11 +184,11 @@
   flex: 1;
   display: grid;
   place-items: center;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .ed-msg {
-  font: 400 13px/1.5 var(--font-ui);
+  font: 400 var(--fs-m)/1.5 var(--font-ui);
   color: var(--tx-secondary);
 }
 .ed-head .ic.flip {
@@ -198,7 +198,7 @@
 @media (hover: hover) {
   .ed-head .icon-btn,
   .nt-head-act {
-    transition: opacity var(--dur) ease-out;
+    transition: opacity var(--dur) var(--ease);
   }
   .ed-head:not(:hover, :focus-within) .icon-btn:not(.on),
   .nt-head:not(:hover, :focus-within) .nt-head-act {

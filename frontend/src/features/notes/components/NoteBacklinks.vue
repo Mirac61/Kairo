@@ -41,7 +41,7 @@ watch(
 .backlinks {
   border-top: 1px solid var(--br-subtle);
   padding: 6px 16px 6px 24px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
   max-height: 30%;
   overflow-y: auto;

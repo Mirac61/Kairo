@@ -159,7 +159,7 @@ async function onSubmit() {
   background: oklch(0.96 0.02 60 / 0.9);
 }
 .auth-card h1 {
-  font: 600 22px/1.2 var(--font-ui);
+  font: 600 var(--fs-xl)/1.2 var(--font-ui);
   letter-spacing: -0.02em;
   margin: 0;
   text-align: center;
@@ -169,7 +169,7 @@ async function onSubmit() {
   margin: -0.25rem 0 0;
   text-align: center;
   color: var(--tx-secondary);
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .auth-card label {
   display: grid;
@@ -181,10 +181,9 @@ async function onSubmit() {
   border: 1px solid var(--br-default);
   background: var(--bg-0);
   color: var(--tx-primary);
-  font: 400 14px/1.4 var(--font-ui);
-  transition:
-    border-color var(--dur) ease-out,
-    box-shadow var(--dur) ease-out;
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
+  transition: border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 .auth-card input::placeholder {
   color: var(--tx-muted);
@@ -202,7 +201,7 @@ async function onSubmit() {
   border-radius: var(--r-s);
   background: color-mix(in oklab, var(--a-red) 12%, transparent);
   color: var(--a-red);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .btn-primary {
   padding: 0.7rem 1rem;
@@ -210,9 +209,9 @@ async function onSubmit() {
   border: none;
   background: var(--a-blue);
   color: white;
-  font: 500 14px/1 var(--font-ui);
+  font: 500 var(--fs-base)/1 var(--font-ui);
   cursor: pointer;
-  transition: filter var(--dur) ease-out;
+  transition: filter var(--dur) var(--ease);
 }
 .btn-primary:hover {
   filter: brightness(1.08);

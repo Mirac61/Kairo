@@ -16,7 +16,7 @@
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font: 600 18px/1.35 var(--font-ui);
+  font: 600 var(--fs-xl)/1.35 var(--font-ui);
   letter-spacing: -0.015em;
   color: var(--tx-primary);
   text-transform: none;
@@ -40,8 +40,8 @@
   overflow: hidden;
   background: none;
   color: color-mix(in oklab, var(--tx-primary) 90%, var(--bg-0));
-  font: 400 15.5px/1.75 var(--font-ui);
-  transition: border-color var(--dur) ease-out;
+  font: 400 var(--fs-l)/1.75 var(--font-ui);
+  transition: border-color var(--dur) var(--ease);
 }
 .je-area:focus {
   border-bottom-color: var(--br-default);
@@ -59,9 +59,9 @@
   min-height: 280px;
   padding: 14px 16px;
   border: 1px solid var(--br-subtle);
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg-card);
-  font: 400 14px/1.75 var(--font-mono);
+  font: 400 var(--fs-base)/1.75 var(--font-mono);
 }
 .je-raw-md:focus {
   border-color: var(--br-default);
@@ -78,7 +78,7 @@
 }
 .je-bullet {
   flex: none;
-  font: 500 14px/1.7 var(--font-mono);
+  font: 500 var(--fs-base)/1.7 var(--font-mono);
   color: var(--a-blue-hi);
   opacity: 0.82;
   user-select: none;
@@ -93,8 +93,8 @@
   outline: none;
   background: none;
   color: color-mix(in oklab, var(--tx-primary) 90%, var(--bg-0));
-  font: 400 15.5px/1.75 var(--font-ui);
-  transition: border-color var(--dur) ease-out;
+  font: 400 var(--fs-l)/1.75 var(--font-ui);
+  transition: border-color var(--dur) var(--ease);
 }
 .je-point-input:focus {
   border-bottom-color: var(--br-default);
@@ -112,12 +112,12 @@
 /* Leseansicht (Markdown gerendert) */
 .je-empty {
   margin: 0;
-  font: 400 15px/1.6 var(--font-ui);
+  font: 400 var(--fs-l)/1.6 var(--font-ui);
   color: var(--tx-muted);
 }
 .je-read-p {
   margin: 0;
-  font: 400 15.5px/1.8 var(--font-ui);
+  font: 400 var(--fs-l)/1.8 var(--font-ui);
   color: color-mix(in oklab, var(--tx-primary) 88%, var(--bg-0));
 }
 .je-read-p strong,
@@ -131,7 +131,7 @@
   padding-left: 14px;
   border-left: 2.5px solid var(--a-blue-hi);
   color: var(--tx-secondary);
-  font: italic 400 15.5px/1.75 var(--font-ui);
+  font: italic 400 var(--fs-l)/1.75 var(--font-ui);
 }
 .je-read-code {
   font-family: var(--font-mono);
@@ -139,7 +139,7 @@
   background: var(--bg-2);
   border: 1px solid var(--br-default);
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-s);
   color: var(--tx-primary);
 }
 .je-read-wiki {
@@ -160,7 +160,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font: 400 15.5px/1.75 var(--font-ui);
+  font: 400 var(--fs-l)/1.75 var(--font-ui);
   color: color-mix(in oklab, var(--tx-primary) 90%, var(--bg-0));
 }
 
@@ -177,7 +177,7 @@
   height: 28px;
   margin-left: -10px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--fs-m);
   color: var(--tx-secondary);
 }
 .je-import .ic {
@@ -185,12 +185,12 @@
   height: 14px;
 }
 .je-imported {
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .je-status {
   margin-left: auto;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .je-saved {
@@ -220,11 +220,11 @@
   gap: 2px;
 }
 .je-conflict b {
-  font: 600 13px/1.3 var(--font-ui);
+  font: 600 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-primary);
 }
 .je-conflict span {
-  font: 400 12px/1.4 var(--font-ui);
+  font: 400 var(--fs-s)/1.4 var(--font-ui);
   color: var(--tx-secondary);
 }
 
@@ -257,7 +257,7 @@
   text-decoration: line-through;
 }
 .je-done-mark {
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
 }

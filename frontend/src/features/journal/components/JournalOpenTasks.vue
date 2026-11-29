@@ -60,7 +60,7 @@ const emit = defineEmits<{
 }
 .jr-open-title {
   margin: 0;
-  font: 500 12px/1.2 var(--font-ui);
+  font: 500 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-secondary);
 }
 .jr-open-list {
@@ -81,7 +81,7 @@ const emit = defineEmits<{
   cursor: pointer;
 }
 .jr-open-link {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
   text-decoration: none;
   overflow: hidden;
@@ -95,7 +95,7 @@ const emit = defineEmits<{
   display: block;
   margin-top: 10px;
   color: var(--tx-muted);
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   text-decoration: none;
 }
 .jr-open-all {
@@ -103,10 +103,10 @@ const emit = defineEmits<{
   align-items: center;
   gap: 3px;
   color: var(--tx-muted);
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur) ease-out;
+  transition: color var(--dur) var(--ease);
 }
 .jr-open-all:hover {
   color: var(--tx-primary);
