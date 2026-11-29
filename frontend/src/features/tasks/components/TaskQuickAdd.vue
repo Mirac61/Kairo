@@ -1,6 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { createResource, createTask, isOpen, type Project, type Task } from '@/api/client'
+import { useRouter } from 'vue-router'
+import {
+  ApiError,
+  createNote,
+  createResource,
+  createTask,
+  errorMessage,
+  isOpen,
+  readNote,
+  saveNote,
+  type Project,
+  type Task,
+} from '@/api/client'
+import { saveIdea } from '@/lib/ideas'
+import { captureLink } from '@/lib/redirect'
 import { useFreeSlot } from '@/composables/useFreeSlot'
 import { dayLabel, hm, ruleText } from '@/lib/dates'
 import { t, tn } from '@/lib/i18n'
@@ -18,9 +32,18 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'created', tasks: Task[], notificationText: string): void
   (e: 'error', message: string): void
+  (e: 'idea-saved'): void
 }>()
 
-const quick = ref('')
+const router = useRouter()
+
+// Entwurf je Tab: übersteht Neuladen (iOS verwirft Tabs im Hintergrund) und jede Login-Umleitung.
+const DRAFT = 'kairo-quick-draft'
+const quick = ref(sessionStorage.getItem(DRAFT) ?? '')
+watch(quick, (text) => {
+  if (text) sessionStorage.setItem(DRAFT, text)
+  else sessionStorage.removeItem(DRAFT)
+})
 const quickEl = ref<HTMLInputElement>()
 const mirror = ref<HTMLElement>()
 
@@ -263,9 +286,40 @@ function computeSpan(startMin: number, endMin: number) {
   return { left: `${leftPercent}%`, width: `${widthPercent}%` }
 }
 
+const busy = ref(false)
+
+// Direkt auch im Speicher löschen: ist die Ansicht schon verlassen, läuft der Beobachter nicht mehr.
+function clearSaved(sent: string) {
+  if (sessionStorage.getItem(DRAFT) === sent) sessionStorage.removeItem(DRAFT)
+  if (quick.value === sent) quick.value = ''
+}
+
+// Abgelaufene Sitzung: den Text im Login-Ziel mitnehmen (ersetzt die allgemeine Umleitung, die ihn nicht kennt).
+function keepOnLogout(err: unknown) {
+  if (!(err instanceof ApiError) || err.status !== 401) return false
+  void router.replace({ path: '/login', query: { redirect: captureLink(quick.value) } })
+  return true
+}
+
+async function addAsIdea() {
+  const sent = quick.value
+  if (busy.value || !sent.trim()) return
+  busy.value = true
+  try {
+    await saveIdea(sent, props.todayString, { read: readNote, create: createNote, save: saveNote })
+    clearSaved(sent)
+    emit('idea-saved')
+  } catch (err) {
+    if (!keepOnLogout(err)) emit('error', errorMessage(err))
+  } finally {
+    busy.value = false
+  }
+}
+
 async function addTask(planWithFreeSlot = false) {
   const q = quickParsed.value
-  if (!q.title) return
+  const sent = quick.value
+  if (busy.value || !q.title) return
 
   const issue = parseIssueReference(issueRef.value)
   if (issue === null) {
@@ -281,6 +335,7 @@ async function addTask(planWithFreeSlot = false) {
     .map((x) => x.trim())
     .filter(Boolean)
 
+  busy.value = true
   try {
     const taskPayload = {
       project_id: props.defaultProjectId ?? null,
@@ -306,7 +361,7 @@ async function addTask(planWithFreeSlot = false) {
       })
     }
 
-    quick.value = ''
+    clearSaved(sent)
     noteText.value = ''
     subsText.value = ''
     issueRef.value = ''
@@ -314,7 +369,9 @@ async function addTask(planWithFreeSlot = false) {
 
     emit('created', [createdTask], t('„{title}“ angelegt', { title: createdTask.title }))
   } catch (err) {
-    emit('error', err instanceof Error ? err.message : String(err))
+    if (!keepOnLogout(err)) emit('error', err instanceof Error ? err.message : String(err))
+  } finally {
+    busy.value = false
   }
 }
 
@@ -388,7 +445,8 @@ function onQuickKeyDown(event: KeyboardEvent) {
 defineExpose({
   focus: () => quickEl.value?.focus(),
   setQuick: (val: string) => {
-    quick.value = val
+    // Das einzeilige Feld würde Zeilenumbrüche sonst ersatzlos streichen.
+    quick.value = val.replace(/\s*[\r\n]+\s*/g, ' ')
     quickEl.value?.focus()
   },
   quickEl,
@@ -509,8 +567,20 @@ defineExpose({
     </div>
 
     <div class="tk-foot">
-      <template v-if="quickParsed.title">
-        <span><kbd class="key">↵</kbd>{{ $t('Anlegen') }}</span>
+      <template v-if="quick.trim()">
+        <span class="tk-save">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            :disabled="busy || !quickParsed.title"
+            @mousedown.prevent
+          >
+            {{ $t('Als Aufgabe') }}<kbd class="key" aria-hidden="true">↵</kbd>
+          </button>
+          <button type="button" class="btn btn-secondary" :disabled="busy" @mousedown.prevent @click="addAsIdea">
+            {{ $t('Als Idee') }}
+          </button>
+        </span>
         <button
           v-if="slotHint?.time"
           type="button"
@@ -795,5 +865,13 @@ defineExpose({
 .tk-tip {
   font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
+}
+.tk-foot > .tk-save {
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .tk-save .btn {
+    min-height: 44px;
+  }
 }
 </style>

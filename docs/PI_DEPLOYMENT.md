@@ -214,6 +214,29 @@ Danach den Dienst neu starten. Den Key in ElevenLabs nur mit den Rechten für Te
 - **Das Mikrofon braucht HTTPS** (siehe [HTTPS](#https-für-mikrofon-und-sprache)). Über `http://<wg-ip>:8742`
   ist der Mikrofon-Knopf ausgegraut und „Gespräch“ ausgeblendet; Vorlesen geht trotzdem.
 
+## Schnelles Erfassen vom iPhone
+
+Ein Kurzbefehl öffnet Kairo mit fertigem Text. Dort speichert ein Tipp auf „Als Aufgabe“ oder „Als Idee“ (Ideen landen in der Notiz `Ideen.md`, neueste oben).
+
+In der App „Kurzbefehle“ drei Aktionen anlegen:
+
+1. „Nach Eingabe fragen“ (Typ Text; Diktat geht über die Tastatur)
+2. „URL codieren“ mit der Eingabe aus Schritt 1
+3. „URL öffnen“ mit `https://<wg-ip>/tasks?new=1&text=<codierter Text>`
+
+- Dieselbe Adresse nehmen wie die App auf dem Home-Bildschirm. `http://<wg-ip>:8742` wäre für den Browser eine andere Seite mit eigener Anmeldung.
+- Das VPN muss an sein.
+- Der Text steht kurz in der URL und kann deshalb im Browserverlauf und in Server-Protokollen stehen.
+- Ohne Anmeldung zeigt Kairo zuerst den Login; danach steht der Text wieder im Feld.
+
+**Auf dem iPhone noch nicht geprüft:**
+
+- [ ] Öffnet der Kurzbefehl Safari oder die App vom Home-Bildschirm?
+- [ ] Wie oft ist eine Anmeldung nötig?
+- [ ] Reicht ein Tipp zum Speichern?
+- [ ] Steht der Text noch da, wenn iOS den Tab im Hintergrund verworfen und neu geladen hat?
+- [ ] Kommt `A & B #1 +2 über` vollständig an? Falls „URL codieren“ `&`, `#` oder `+` stehen lässt, ist diese Anleitung zu korrigieren.
+
 ## Erinnerungen (ntfy)
 
 Auf dem Pi läuft ein eigener ntfy-Server, nur über WireGuard erreichbar.

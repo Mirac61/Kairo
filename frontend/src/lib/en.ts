@@ -502,6 +502,8 @@ const en: Record<string, string> = {
   'Projekt für neue Aufgaben': 'Project for new tasks',
   'Zur Aufgabe': 'Go to task',
   'Als Aufgabe': 'Add as task',
+  'Als Idee': 'As idea',
+  'Idee gespeichert': 'Idea saved',
   'Klick hakt ab, Verschieben ändert die Uhrzeit an allen Tagen':
     'Click to check off, moving changes the time on every day',
   'Gewohnheit bearbeiten': 'Edit habit',

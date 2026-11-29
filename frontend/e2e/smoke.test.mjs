@@ -1136,3 +1136,196 @@ test('Kalender: die Tageszahl-Markierung ist rund', async () => {
   await day.waitFor({ timeout: 4000 })
   assert.equal(await day.evaluate((e) => getComputedStyle(e).borderRadius), '50%')
 })
+
+// Zweiter Server mit Anmeldung, eigener Ordner; startet beim ersten Bedarf.
+const authBase = 'http://127.0.0.1:8814'
+const account = { email: 'e2e@example.test', password: 'e2e-passwort-123' }
+let authServer
+async function startAuthServer() {
+  if (authServer) return
+  const own = mkdtempSync(join(tmpdir(), 'kairo-e2e-auth-'))
+  authServer = spawn(
+    process.env.KAIRO_BIN ?? new URL('../../backend/bin/kairo', import.meta.url).pathname,
+    {
+      env: {
+        ...env,
+        KAIRO_AUTH: 'true',
+        KAIRO_PORT: '8814',
+        KAIRO_DB_PATH: join(own, 'kairo.db'),
+        KAIRO_TOKEN_PATH: join(own, 'token'),
+        KAIRO_CONFIG_PATH: join(own, 'config.json'),
+        KAIRO_NOTES_DIR: join(own, 'notes'),
+      },
+      stdio: 'inherit',
+    },
+  )
+  for (let i = 0; ; i++) {
+    try {
+      if ((await fetch(`${authBase}/api/health`)).ok) break
+    } catch {
+      /* startet noch */
+    }
+    if (i > 50) throw new Error('Backend mit Anmeldung startet nicht')
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  const res = await fetch(`${authBase}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(account),
+  })
+  assert.ok(res.ok, `register: ${res.status}`)
+}
+after(() => authServer?.kill())
+
+async function logIn(p) {
+  await p.locator('input[type=email]').fill(account.email)
+  await p.locator('input[type=password]').fill(account.password)
+  await p.getByRole('button', { name: 'Anmelden', exact: true }).click()
+}
+
+test('Erfassen: Link übersteht die Anmeldung, ohne Rundgang darüber', async () => {
+  await startAuthServer()
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })
+  try {
+    const p = await ctx.newPage()
+    const text = 'Heizung & Bad #1 +2 100% über'
+    await p.goto(`${authBase}/tasks?new=1&text=${encodeURIComponent(text)}`)
+    await p.locator('input[type=email]').waitFor()
+    assert.equal(new URL(p.url()).pathname, '/login')
+    await logIn(p)
+    const box = p.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+    await box.waitFor({ timeout: 5000 })
+    await p.waitForURL('**/tasks', { timeout: 5000 })
+    assert.equal(await box.inputValue(), text)
+    assert.equal(await p.locator('.tour').count(), 0, 'Rundgang verdeckt das Feld nicht')
+  } finally {
+    await ctx.close()
+  }
+})
+
+const quickBox = (p) => p.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+const ideaButton = (p) => p.getByRole('button', { name: 'Als Idee', exact: true })
+const taskButton = (p) => p.getByRole('button', { name: 'Als Aufgabe' })
+const capture = (text) => page.goto(`${base}/tasks?new=1&text=${encodeURIComponent(text)}`)
+const ideas = async () => (await api('/notes/Ideen.md')).content
+const times = (haystack, needle) => haystack.split(needle).length - 1
+const tasksNamed = async (title) => (await api('/tasks')).filter((t) => t.title === title).length
+
+test('Erfassen: Idee speichern, neueste oben, Anzeigen öffnet die Notiz', async () => {
+  await capture('Idee eins')
+  await ideaButton(page).click()
+  const toast = page.locator('#toasts')
+  await toast.getByText('Idee gespeichert').waitFor({ timeout: 5000 })
+  assert.equal(await toast.getByRole('button', { name: 'Rückgängig' }).count(), 0)
+  assert.equal(await quickBox(page).inputValue(), '')
+  assert.match(await ideas(), /Idee eins/)
+  assert.equal(await tasksNamed('Idee eins'), 0)
+  await quickBox(page).fill('Idee zwei')
+  await ideaButton(page).click()
+  await page.waitForFunction(() => document.querySelector('[role=combobox]').value === '')
+  assert.match(await ideas(), /Idee zwei\n- .* Idee eins/)
+  await toast.getByRole('button', { name: 'Anzeigen' }).click()
+  await page.waitForURL('**/notes**')
+})
+
+test('Erfassen: nur Kürzel geht als Idee, nicht als Aufgabe', async () => {
+  await capture('@morgen !hoch') // ein unbekanntes #Wort bliebe Teil des Titels
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  assert.ok(await ideaButton(page).isEnabled())
+  assert.ok(await taskButton(page).isDisabled())
+})
+
+test('Erfassen: Aufgabe per Knopf, Doppeltipp speichert einmal', async () => {
+  await capture('Knopf-Aufgabe')
+  await taskButton(page).dblclick({ timeout: 5000 })
+  await page.locator('.task-row', { hasText: 'Knopf-Aufgabe' }).first().waitFor()
+  await page.waitForTimeout(400)
+  assert.equal(await tasksNamed('Knopf-Aufgabe'), 1)
+  await capture('Doppelt-Idee')
+  await ideaButton(page).dblclick()
+  await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+  await page.waitForTimeout(400)
+  assert.equal(times(await ideas(), 'Doppelt-Idee'), 1)
+})
+
+test('Erfassen: Server-Fehler behält den Text', async () => {
+  await page.route('**/api/notes/Ideen.md', (route) =>
+    route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '{}' }) : route.continue(),
+  )
+  try {
+    await capture('Bleibt stehen')
+    await ideaButton(page).click({ timeout: 5000 })
+    await page.getByRole('alert').first().waitFor()
+    assert.equal(await quickBox(page).inputValue(), 'Bleibt stehen')
+  } finally {
+    await page.unroute('**/api/notes/Ideen.md')
+  }
+})
+
+test('Erfassen: mehrzeiliger Link und Weitertippen während des Speicherns', async () => {
+  await capture('erste\nzweite')
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  assert.equal(await quickBox(page).inputValue(), 'erste zweite')
+  await page.route('**/api/notes/Ideen.md', async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((r) => setTimeout(r, 500))
+    await route.continue()
+  })
+  try {
+    await ideaButton(page).click()
+    await quickBox(page).fill('schon der nächste')
+    await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+    assert.equal(await quickBox(page).inputValue(), 'schon der nächste')
+  } finally {
+    await page.unroute('**/api/notes/Ideen.md')
+  }
+})
+
+test('Erfassen: abgelaufene Sitzung behält den Text bei beiden Knöpfen', async () => {
+  await startAuthServer()
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })
+  await ctx.addInitScript(skipTour)
+  try {
+    const p = await ctx.newPage()
+    await p.goto(`${authBase}/tasks`)
+    await logIn(p)
+    for (const [button, text] of [
+      [ideaButton, 'Später-Idee'],
+      [taskButton, 'Später-Aufgabe'],
+    ]) {
+      await quickBox(p).waitFor({ timeout: 5000 })
+      await p.waitForTimeout(700) // das Nachladen nach der Anmeldung abwarten (gebündelt, 100 ms)
+      await ctx.clearCookies()
+      await quickBox(p).fill(text)
+      await p.waitForTimeout(500) // der Zeitvorschlag darf jetzt nicht abmelden
+      assert.equal(new URL(p.url()).pathname, '/tasks')
+      await button(p).click({ timeout: 5000 })
+      await p.locator('input[type=email]').waitFor({ timeout: 5000 })
+      await logIn(p)
+      await p.waitForURL('**/tasks', { timeout: 5000 })
+      await p.waitForFunction((v) => document.querySelector('[role=combobox]')?.value === v, text, {
+        timeout: 5000,
+      })
+    }
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('Erfassen: Neuladen vor dem Tipp behält den Text, nach dem Speichern bleibt das Feld leer', async () => {
+  await capture('Übersteht das Neuladen')
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  await page.waitForURL((u) => !u.search, { timeout: 5000 })
+  await page.setViewportSize({ width: 375, height: 812 }) // Handy: das Feld muss auch aufgeklappt sein
+  try {
+    await page.reload()
+    await ideaButton(page).waitFor({ timeout: 5000 })
+    assert.equal(await quickBox(page).inputValue(), 'Übersteht das Neuladen')
+    await ideaButton(page).click()
+    await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+    await page.reload()
+    // Leer ist das Feld am Handy eingeklappt, deshalb ohne Rolle gesucht.
+    assert.equal(await page.locator('.tk-comp [role=combobox]').inputValue(), '')
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})

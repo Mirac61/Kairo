@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { login } from '@/composables/useAuth'
 import { t } from '@/lib/i18n'
+import { safeRedirect } from '@/lib/redirect'
 
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const password = ref('')
 const error = ref('')
@@ -16,7 +18,7 @@ async function onSubmit() {
   submitting.value = true
   try {
     await login(email.value, password.value)
-    router.replace('/')
+    router.replace(safeRedirect(route.query.redirect))
   } catch (err: unknown) {
     const status = err instanceof ApiError ? err.status : undefined
     error.value =

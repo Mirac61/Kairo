@@ -88,10 +88,17 @@ watch(
   { immediate: true },
 )
 // Erster Start: Rundgang anbieten, sobald man eingeloggt in der App ist.
+// Nicht über einem Erfassen-Link (?text=, nach Login-Umleitung in redirect), er würde das Feld verdecken.
+// Beim Laden gemerkt, weil die Route hier noch nicht aufgelöst ist.
+const loadQuery = new URLSearchParams(location.search)
+const loadRedirect = loadQuery.get('redirect')
+const captured = (
+  loadRedirect ? new URLSearchParams(loadRedirect.split('?')[1]) : loadQuery
+).has('text')
 watch(
   hideSidebar,
   (hide) => {
-    if (!hide && !tourSeen()) tourOpen.value = true
+    if (!hide && !captured && !tourSeen()) tourOpen.value = true
   },
   { immediate: true },
 )

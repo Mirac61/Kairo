@@ -108,7 +108,7 @@ let authReady: Promise<void> | null = null
 setUnauthorizedHandler(() => {
   // Auf /setup laufen schon Sidebar-Requests mit 401; nicht von dort wegspringen.
   if (!publicRoutes.has(router.currentRoute.value.path)) {
-    router.push('/login')
+    router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
   }
 })
 
@@ -121,7 +121,8 @@ router.beforeEach(async (to) => {
   }
   // Nicht angemeldet: Ohne Konto geht es nur zum Setup, sonst nur zum Login.
   const target = (await setupRequired()) ? '/setup' : '/login'
-  if (to.path !== target) return target
+  if (to.path !== target)
+    return target === '/login' ? { path: target, query: { redirect: to.fullPath } } : target
 })
 
 router.afterEach((to, from) => {

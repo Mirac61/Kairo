@@ -26,6 +26,7 @@ import { addDays, shiftDate, ymd } from '@/lib/dates'
 import SelectionBar from '@/components/SelectionBar.vue'
 import TaskEditSheet from './components/TaskEditSheet.vue'
 import TaskQuickAdd from './components/TaskQuickAdd.vue'
+import { IDEAS_PATH } from '@/lib/ideas'
 import TaskRow from './components/TaskRow.vue'
 import TasksToolbar from './components/TasksToolbar.vue'
 import TasksEmptyState from './components/TasksEmptyState.vue'
@@ -60,6 +61,12 @@ function maybeCloseQuick(e: FocusEvent) {
 const route = useRoute()
 const router = useRouter()
 const { offer, setDone } = useUndo()
+function handleIdeaSaved() {
+  error.value = ''
+  offer(t('Idee gespeichert'), undefined, () =>
+    router.push({ path: '/notes', query: { open: IDEAS_PATH } }),
+  )
+}
 
 // Filter- und Gruppierungslogik über Composable
 const {
@@ -301,6 +308,8 @@ function filterFromRoute() {
 watch(() => route.query.filter, filterFromRoute, { immediate: true })
 
 onMounted(() => {
+  // Ein wiederhergestellter Entwurf muss auch am Handy sichtbar sein.
+  if (quickAddEl.value?.quickEl?.value) quickOpen.value = true
   focusNewFromRoute()
   void load().then(() => focusTask(route.query.task))
 })
@@ -354,6 +363,7 @@ useLiveEvents(load)
           :today-string="todayString()"
           @created="handleTasksCreated"
           @error="error = $event"
+          @idea-saved="handleIdeaSaved"
           @focusout="maybeCloseQuick"
         />
 

@@ -512,9 +512,9 @@ export interface Today {
   unestimated_tasks: number
 }
 
-export function getToday(date?: string): Promise<Today> {
+export function getToday(date?: string, init?: ApiOptions): Promise<Today> {
   const queryParam = date ? `?date=${encodeURIComponent(date)}` : ''
-  return api<Today>(`/today${queryParam}`)
+  return api<Today>(`/today${queryParam}`, init)
 }
 
 // ============================================================================
