@@ -58,6 +58,34 @@ if [ -z "$VPN_IP" ]; then
   exit 1
 fi
 
+# HTTPS: Liegt ein Zertifikat aus scripts/https-cert.sh für diese Adresse vor, läuft Kairo
+# hinter Caddy (https://$VPN_IP) und selbst nur auf 127.0.0.1.
+CERT_DIR="${KAIRO_HTTPS_DIR:-$HOME/.config/kairo/https}"
+HTTPS=0
+if [ -f "$CERT_DIR/kairo.crt" ]; then
+  if ! openssl x509 -in "$CERT_DIR/kairo.crt" -noout -text | grep -qE "IP Address:$VPN_IP(,|\$)"; then
+    echo "Das Zertifikat in $CERT_DIR gilt nicht für $VPN_IP. Neu ausstellen: scripts/https-cert.sh $VPN_IP" >&2
+    exit 1
+  fi
+  if ! openssl x509 -in "$CERT_DIR/kairo.crt" -noout -checkend 0 >/dev/null; then
+    echo "Das Zertifikat in $CERT_DIR ist abgelaufen. Neu ausstellen: scripts/https-cert.sh $VPN_IP" >&2
+    exit 1
+  fi
+  if ! openssl x509 -in "$CERT_DIR/kairo.crt" -noout -checkend 2592000 >/dev/null; then
+    echo "Hinweis: Das HTTPS-Zertifikat läuft in weniger als 30 Tagen ab. Erneuern: scripts/https-cert.sh $VPN_IP" >&2
+  fi
+  if ! ssh "$PI" command -v caddy >/dev/null; then
+    echo "Auf dem Pi fehlt Caddy: ssh -t $PI sudo apt install caddy" >&2
+    exit 1
+  fi
+  HTTPS=1
+fi
+if [ "$HTTPS" = 1 ]; then
+  KAIRO_HOST=127.0.0.1 KAIRO_AUTH=true KAIRO_SECURE=true URL="https://$VPN_IP"
+else
+  KAIRO_HOST=$VPN_IP KAIRO_AUTH= KAIRO_SECURE= URL="http://$VPN_IP:8742"
+fi
+
 # Ohne Datenbank gab es noch kein Deploy, also auch kein Konto.
 ERSTES=$(ssh "$PI" "test -e '$ZIEL/data/kairo.db' || echo ja") || true
 
@@ -68,15 +96,38 @@ echo "→ Baue Kairo für linux/$GOARCH ($ARCH) ..."
 mkdir -p dist
 (cd backend && go vet ./... && go test ./... \
   && GOOS=linux GOARCH=$GOARCH GOARM=$GOARM CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$(git describe --tags --always --dirty)" -o ../dist/kairo ./cmd/server)
-sed -e "s|PI_USER|$USER_NAME|g" -e "s|PI_ZIEL|$ZIEL|g" -e "s|PI_VPN|$VPN_IP|g" scripts/kairo.service > dist/kairo.service
+sed -e "s|PI_USER|$USER_NAME|g" -e "s|PI_ZIEL|$ZIEL|g" -e "s|PI_HOST|$KAIRO_HOST|g" \
+  -e "s|PI_AUTH|$KAIRO_AUTH|g" -e "s|PI_SECURE|$KAIRO_SECURE|g" scripts/kairo.service > dist/kairo.service
 
 echo "→ Kopiere auf den Pi ..."
 ssh "$PI" "mkdir -p '$ZIEL/data' '$ZIEL/notes'"
 scp -q dist/kairo "$PI:$ZIEL/kairo.neu"
 scp -q dist/kairo.service "$PI:/tmp/kairo.service"
+CADDY_STEP=true
+if [ "$HTTPS" = 1 ]; then
+  sed -e "s|PI_VPN|$VPN_IP|g" scripts/Caddyfile > dist/Caddyfile
+  # Eigenes Verzeichnis (700), damit der Schlüssel nie für andere lesbar in /tmp liegt.
+  TMP=$(ssh "$PI" mktemp -d)
+  scp -q dist/Caddyfile "$CERT_DIR/kairo.crt" "$CERT_DIR/kairo.key" "$PI:$TMP/"
+  # Ein fremder Caddyfile wird einmal als Caddyfile.vor-kairo gesichert, nicht überschrieben.
+  CADDY_STEP="sudo install -d -m 750 -o root -g caddy /etc/caddy/kairo \
+    && sudo install -m 644 -o root -g caddy '$TMP/kairo.crt' /etc/caddy/kairo/kairo.crt \
+    && sudo install -m 640 -o root -g caddy '$TMP/kairo.key' /etc/caddy/kairo/kairo.key \
+    && sudo caddy validate --config '$TMP/Caddyfile' --adapter caddyfile >/dev/null \
+    && { grep -q scripts/https-cert.sh /etc/caddy/Caddyfile 2>/dev/null || sudo cp -n /etc/caddy/Caddyfile /etc/caddy/Caddyfile.vor-kairo 2>/dev/null || true; } \
+    && sudo install -m 644 '$TMP/Caddyfile' /etc/caddy/Caddyfile \
+    && rm -rf '$TMP' \
+    && sudo install -d /etc/systemd/system/caddy.service.d \
+    && printf '[Unit]\\nAfter=wg-quick@wg0.service\\nWants=wg-quick@wg0.service\\n[Service]\\nRestart=on-failure\\n' | sudo tee /etc/systemd/system/caddy.service.d/kairo.conf >/dev/null \
+    && sudo systemctl daemon-reload \
+    && sudo systemctl enable caddy >/dev/null 2>&1 \
+    && sudo systemctl restart caddy"
+fi
 
 echo "→ Aktiviere Dienst (sudo-Passwort des Pi) ..."
-ssh -t "$PI" "mv '$ZIEL/kairo.neu' '$ZIEL/kairo' \
+# Caddy zuerst: Scheitert dort etwas, bleibt Kairo wie bisher erreichbar.
+ssh -t "$PI" "{ $CADDY_STEP || { sudo journalctl -u caddy -n 20 --no-pager; exit 1; }; } \
+  && mv '$ZIEL/kairo.neu' '$ZIEL/kairo' \
   && sudo mv /tmp/kairo.service /etc/systemd/system/kairo.service \
   && sudo systemctl daemon-reload \
   && sudo systemctl enable --now kairo \
@@ -85,5 +136,5 @@ ssh -t "$PI" "mv '$ZIEL/kairo.neu' '$ZIEL/kairo' \
   || { sudo journalctl -u kairo -n 20 --no-pager; exit 1; }"
 
 echo ""
-echo "fertig: http://$VPN_IP:8742 (nur mit verbundenem VPN)"
-if [ -n "$ERSTES" ]; then echo "Erstes Konto anlegen: http://$VPN_IP:8742/setup"; fi
+echo "fertig: $URL (nur mit verbundenem VPN)"
+if [ -n "$ERSTES" ]; then echo "Erstes Konto anlegen: $URL/setup"; fi

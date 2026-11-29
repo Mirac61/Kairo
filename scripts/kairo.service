@@ -9,11 +9,13 @@ User=PI_USER
 WorkingDirectory=PI_ZIEL
 ExecStart=PI_ZIEL/kairo
 Restart=always
-# Bind an die WireGuard-Adresse: Kairo ist nur per VPN erreichbar, nicht im
-# Heimnetz, und verlangt dort Anmeldung (Login ist bei Nicht-localhost-Bind
-# automatisch aktiv). Für Zugriff aus dem ganzen Heimnetz stattdessen
-# Environment="KAIRO_HOST=0.0.0.0" setzen.
-Environment="KAIRO_HOST=PI_VPN"
+# Ohne HTTPS bindet Kairo an die WireGuard-Adresse: nur per VPN erreichbar und
+# mit Login (bei Nicht-localhost-Bind automatisch). Mit HTTPS (deploy.sh, wenn ein
+# Zertifikat aus scripts/https-cert.sh vorliegt) lauscht Kairo nur auf 127.0.0.1
+# hinter Caddy; Login und Secure-Cookie sind dann ausdrücklich an.
+Environment="KAIRO_HOST=PI_HOST"
+Environment="KAIRO_AUTH=PI_AUTH"
+Environment="KAIRO_COOKIE_SECURE=PI_SECURE"
 Environment="KAIRO_NOTES_DIR=PI_ZIEL/notes"
 Environment="KAIRO_DB_PATH=PI_ZIEL/data/kairo.db"
 

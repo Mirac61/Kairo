@@ -53,6 +53,60 @@ kann jeder anlegen, der Kairo erreicht. Danach ist die Registrierung
 geschlossen (`403`), weitere Anmeldungen laufen über `/login`. Passwort:
 mindestens 8 Zeichen.
 
+## HTTPS (für Mikrofon und Sprache)
+
+Browser geben das Mikrofon nur über HTTPS frei. Kairo bekommt dafür ein eigenes Zertifikat,
+ohne Domain und ohne dass Name oder IP irgendwo öffentlich werden:
+
+```text
+Handy/Mac ──WireGuard──▶ Pi <wg-ip>:443 (Caddy, HTTPS) ──▶ 127.0.0.1:8742 (Kairo)
+```
+
+Die eigene Zertifizierungsstelle (CA) entsteht auf dem Mac und gilt nur für `<wg-ip>`
+(Name Constraints; ein Zertifikat für eine andere Adresse oder einen Namen wie `bank.example`
+lehnen Mac und iPhone ab). Ihr Schlüssel ist mit einer Passphrase verschlüsselt und verlässt
+den Mac nie. Auf den Pi kommen nur das Server-Zertifikat und sein Schlüssel. Wird der Pi
+übernommen, lässt sich damit also nichts für andere Seiten fälschen.
+
+1. **Zertifikat ausstellen (Mac):**
+   ```sh
+   scripts/https-cert.sh <wg-ip>
+   ```
+   Fragt einmal nach der Passphrase der CA; die gehört in den Passwortmanager. Alles liegt in
+   `~/.config/kairo/https` (`root.key` verschlüsselt). Den Ordner am besten zusätzlich sichern.
+2. **CA auf den Geräten als vertrauenswürdig eintragen** (`~/.config/kairo/https/root.crt`):
+   - Mac:
+     ```sh
+     security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db ~/.config/kairo/https/root.crt
+     ```
+   - iPhone: `root.crt` per AirDrop schicken → Einstellungen → „Profil geladen“ → Installieren.
+     Danach Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen →
+     „Kairo CA <wg-ip>“ einschalten.
+3. **Pi vorbereiten** (einmalig): Caddy installieren und Port 443 für deine Geräte öffnen
+   (die Regel für 8742 bleibt vorerst, falls der Deploy scheitert):
+   ```sh
+   sudo apt install caddy
+   sudo ufw allow in on wg0 from <wg-client-ip> to any port 443 proto tcp comment 'Kairo HTTPS'
+   ```
+4. **Deployen:** `make deploy`. Findet `deploy.sh` ein passendes Zertifikat, richtet es Caddy ein
+   (`/etc/caddy/Caddyfile` aus `scripts/Caddyfile`, ein vorhandener fremder Caddyfile bleibt als
+   `Caddyfile.vor-kairo` liegen), startet Caddy erst nach WireGuard und stellt Kairo auf
+   `127.0.0.1` mit `KAIRO_AUTH=true` und `KAIRO_COOKIE_SECURE=true` um. Scheitert Caddy, bleibt
+   Kairo wie vorher erreichbar.
+5. `https://<wg-ip>` öffnen und einmal neu anmelden (neue Adresse, neues Cookie). Extension und
+   Menüleiste gehen erst wieder, wenn ihre Adresse auf `https://<wg-ip>` steht (siehe unten).
+6. Erst wenn das läuft, die alte Regel entfernen; Kairo lauscht ohnehin nur noch auf `127.0.0.1`:
+   ```sh
+   sudo ufw delete allow in on wg0 from <wg-client-ip> to any port 8742 proto tcp
+   ```
+
+**Erneuern:** Das Server-Zertifikat gilt 820 Tage (Apple erlaubt höchstens 825). `deploy.sh`
+warnt 30 Tage vorher und bricht mit einem abgelaufenen ab. Dann `scripts/https-cert.sh <wg-ip>`
+und `make deploy`; die CA bleibt, auf den Geräten ist nichts zu tun.
+
+**Zurück zu HTTP:** `~/.config/kairo/https/kairo.crt` wegnehmen, `make deploy`, auf dem Pi
+`sudo systemctl disable --now caddy` und die ufw-Regel für 8742 wieder anlegen.
+
 ## Extension und Menüleiste gegen den Pi
 
 Beide melden sich mit dem API-Token aus `~/.config/kairo/token` an, nicht
@@ -64,8 +118,10 @@ scp ~/.config/kairo/token <benutzer>@<pi-host>:.config/kairo/token
 ssh -t <benutzer>@<pi-host> sudo systemctl restart kairo
 ```
 
-- Extension: Einstellung `kairo.backendUrl` auf `http://<wg-ip>:8742`.
-- Menüleiste: `KAIRO_URL=http://<wg-ip>:8742`.
+- Extension: Einstellung `kairo.backendUrl` auf `http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>`.
+  VSCodium sollte dafür die Systemzertifikate nehmen (nicht geprüft); klappt das nicht, VSCodium mit
+  `NODE_EXTRA_CA_CERTS=~/.config/kairo/https/root.crt` starten.
+- Menüleiste: `KAIRO_URL=http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>` (das System-`curl` vertraut dem Schlüsselbund).
 
 ## Backup auf den Mac
 
@@ -112,7 +168,7 @@ ssh -t <benutzer>@<pi-host> sudo systemctl start kairo
 | `KAIRO_NTFY_WEEKLY` | `19:00` | Sonntags: Wochenbilanz (Stunden, Erledigtes, Gewohnheiten, Projekte) im Vergleich zur Vorwoche; `off` schaltet sie ab |
 | `KAIRO_NTFY_JOURNAL` | `21:00` | Abends: Frage nach „3 Dinge heute“, nur wenn es für heute noch keinen Journal-Eintrag gibt; `off` schaltet sie ab |
 | `KAIRO_ASSISTANT_KEY_FILE` | – | Datei mit dem Anthropic-API-Key für Jarvis, Standard `~/.config/kairo/anthropic_key`. Fehlt sie, ist Jarvis aus |
-| `KAIRO_ASSISTANT_MODEL` | – | Claude-Modell, Standard `claude-opus-5-5` |
+| `KAIRO_ASSISTANT_MODEL` | – | Claude-Modell, Standard `claude-haiku-5-5` (günstig); `claude-sonnet-5-5` für mehr Urteilsvermögen |
 | `KAIRO_ASSISTANT_DAILY_TOKENS` | – | Token-Budget pro Tag, Standard `300000`; `0` schaltet Jarvis ab |
 | `KAIRO_VOICE_KEY_FILE` | – | Datei mit dem ElevenLabs-Key für Sprache in Jarvis, Standard `~/.config/kairo/elevenlabs_key`. Fehlt sie, gibt es keine Sprache |
 | `KAIRO_VOICE_ID` | – | ElevenLabs-Stimme, Standard `JBFqnCBsd6RMkjVDRZzb` (George) |
@@ -155,10 +211,8 @@ Danach den Dienst neu starten. Den Key in ElevenLabs nur mit den Rechten für Te
 - Aufnahmen und vorgelesene Antworten gehen an ElevenLabs. Der Key bleibt auf dem Pi; der Browser spricht nur mit Kairo.
 - Erkennung mit `scribe_v3`, Vorlesen höchstens 3000 Zeichen pro Antwort, 20 Sprachanfragen pro Minute und das Tagesbudget
   `KAIRO_VOICE_DAILY_CHARS`. Der Zähler liegt im Speicher und beginnt nach einem Neustart von vorn.
-- **Das Mikrofon braucht HTTPS.** Browser geben es nur auf `https://` oder `localhost` frei. Über `http://<wg-ip>:8742`
-  ist der Mikrofon-Knopf ausgegraut; Vorlesen geht trotzdem. Dafür muss vor Kairo ein HTTPS-Reverse-Proxy mit einem
-  Zertifikat, dem deine Geräte vertrauen (eigene Domain mit Let's Encrypt per DNS-Prüfung oder eine eigene CA auf allen
-  Geräten), und dann `KAIRO_COOKIE_SECURE=true`.
+- **Das Mikrofon braucht HTTPS** (siehe [HTTPS](#https-für-mikrofon-und-sprache)). Über `http://<wg-ip>:8742`
+  ist der Mikrofon-Knopf ausgegraut und „Gespräch“ ausgeblendet; Vorlesen geht trotzdem.
 
 ## Erinnerungen (ntfy)
 
