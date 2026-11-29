@@ -90,9 +90,7 @@ async function onSubmit() {
   margin-bottom: 0.25rem;
 }
 .auth-logo {
-  font:
-    600 28px/1 'Cormorant Garamond',
-    serif;
+  font: 600 var(--fs-2xl)/1 var(--font-ui);
   letter-spacing: 0.1em;
   color: var(--tx-primary);
 }

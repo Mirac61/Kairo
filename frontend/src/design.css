@@ -48,7 +48,6 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
   --tx-on-accent: #fffaf6;
   --font-ui: 'Geist Variable', Inter, system-ui, -apple-system, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
   --r-s: 6px;
   --r-m: 10px;
@@ -57,6 +56,16 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fold: 300ms;
   --ease-fold: cubic-bezier(0, 0, 0.2, 1);
+  --dur-page: 160ms;
+  --r-pill: 999px;
+  /* Schriftgrößen: jede font-size nutzt eine dieser Stufen */
+  --fs-xs: 11px;
+  --fs-s: 12px;
+  --fs-m: 13px;
+  --fs-base: 14px;
+  --fs-l: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
