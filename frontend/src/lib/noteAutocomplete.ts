@@ -101,10 +101,4 @@ export function wikiCompletionSource(opts: WikiAutocomplete): CompletionSource {
   }
 }
 
-// Für Tests, die den Trigger nur als Text prüfen wollen (ohne CodeMirror).
-export const wikiTrigger = (before: string): { embed: boolean; inner: string } | null => {
-  const m = /(\[\[|!\[\[)([^[\]]*)$/.exec(before)
-  return m ? { embed: m[1] === '![[', inner: m[2]! } : null
-}
-
 export type { CompletionResult }

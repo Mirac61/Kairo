@@ -89,10 +89,6 @@ export function handleUnauthorized() {
   onUnauthorized?.()
 }
 
-export function setAuthUser(me: User | null) {
-  user.value = me
-}
-
 export async function initAuth() {
   loading.value = true
   try {

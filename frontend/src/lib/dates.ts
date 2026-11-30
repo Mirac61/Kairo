@@ -75,20 +75,6 @@ export function dateOf(dateString: string | null): Date | null {
   return new Date(`${dateString}T00:00:00`)
 }
 
-// Konvertiert "HH:MM" in ein heutiges Date-Objekt mit dieser Uhrzeit
-export function timeOf(timeString: string | null): Date | null {
-  if (!timeString) {
-    return null
-  }
-  const [hoursStr = '0', minutesStr = '0'] = timeString.split(':')
-  const hours = Number(hoursStr)
-  const minutes = Number(minutesStr)
-
-  const date = new Date()
-  date.setHours(hours, minutes, 0, 0)
-  return date
-}
-
 // Hilfsfunktion: Prüft, ob ein Wert ein Date-Objekt ist
 export function single(value: unknown): Date | null {
   return value instanceof Date ? value : null
