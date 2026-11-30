@@ -266,6 +266,7 @@ func (s *Store) Move(from, to string) error {
 	if err := s.root.Rename(from, to); err != nil {
 		return mapErr(err)
 	}
+	s.moveHistory(from, to)
 	if old == nil {
 		return nil
 	}
