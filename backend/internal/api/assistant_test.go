@@ -77,10 +77,11 @@ func lastToolResult(t *testing.T, f *fakeModel) (string, bool) {
 }
 
 type assistantFixture struct {
-	h     http.Handler
-	model *fakeModel
-	tasks *service.TaskService
-	log   *repository.AssistantLogRepository
+	h      http.Handler
+	model  *fakeModel
+	tasks  *service.TaskService
+	log    *repository.AssistantLogRepository
+	jarvis *Assistant
 }
 
 func newAssistantFixture(t *testing.T, budget int, script ...string) assistantFixture {
@@ -98,13 +99,13 @@ func newAssistantFixture(t *testing.T, budget int, script ...string) assistantFi
 	timeSvc := service.NewTimeTrackingService(repository.NewTimeEntryRepository(db), clock)
 	model := &fakeModel{script: script}
 	log := repository.NewAssistantLogRepository(db)
+	jarvis := &Assistant{Model: model, ModelID: "test", Log: log, DailyTokens: budget,
+		Tasks: tasks, Calendar: cal, Habits: habits, Today: service.NewTodayService(tasks, cal, habits, timeSvc, time.UTC, clock),
+		Location: time.UTC, Now: clock}
 	h := NewTestRouter(8742, testToken, "dev", http.NotFoundHandler(), Services{
-		Tasks: tasks, Calendar: cal, Habits: habits,
-		Assistant: &Assistant{Model: model, ModelID: "test", Log: log, DailyTokens: budget,
-			Tasks: tasks, Calendar: cal, Habits: habits, Today: service.NewTodayService(tasks, cal, habits, timeSvc, time.UTC, clock),
-			Location: time.UTC, Now: clock},
+		Tasks: tasks, Calendar: cal, Habits: habits, Assistant: jarvis,
 	})
-	return assistantFixture{h, model, tasks, log}
+	return assistantFixture{h, model, tasks, log, jarvis}
 }
 
 type chatResp struct {
@@ -347,5 +348,86 @@ func TestAssistantLogArgsValidUTF8(t *testing.T) {
 		if !utf8.ValidString(e.Args) {
 			t.Fatalf("ungültiges UTF-8 im Log: %q", e.Args[len(e.Args)-4:])
 		}
+	}
+}
+
+// proposeComplete lässt das Modell vorschlagen, die Aufgabe abzuhaken, und liefert den Pfad des Vorschlags.
+func (f assistantFixture) proposeComplete(t *testing.T, taskID string) string {
+	t.Helper()
+	f.model.script = []string{toolUse("update_task", `{"id":"`+taskID+`","status":"COMPLETED"}`), endTurn("ok")}
+	r := f.chat(t, "haken", 200)
+	if len(r.Proposals) != 1 {
+		t.Fatalf("Vorschläge = %+v", r.Proposals)
+	}
+	return "/api/assistant/actions/" + r.Proposals[0].ID
+}
+
+func (f assistantFixture) wantStatus(t *testing.T, taskID string, want domain.TaskStatus) {
+	t.Helper()
+	got, err := f.tasks.Get(context.Background(), taskID)
+	if err != nil || got.Status != want {
+		t.Fatalf("Status = %s (%v), erwartet %s", got.Status, err, want)
+	}
+}
+
+// Verworfen heißt verworfen: Ein späteres Bestätigen derselben ID führt nichts mehr aus.
+func TestAssistantReject(t *testing.T) {
+	f := newAssistantFixture(t, 1_000_000)
+	task := createTask(t, f.h, `{"title":"Klausur lernen"}`)
+	action := f.proposeComplete(t, task.ID)
+	if rec := call(f.h, "POST", action+"/reject", ""); rec.Code != 204 {
+		t.Fatalf("reject = %d %s", rec.Code, rec.Body)
+	}
+	if rec := call(f.h, "POST", action+"/confirm", ""); rec.Code != 404 {
+		t.Fatalf("confirm nach reject = %d %s", rec.Code, rec.Body)
+	}
+	f.wantStatus(t, task.ID, domain.TaskStatus(task.Status))
+}
+
+func TestAssistantConfirmExpired(t *testing.T) {
+	f := newAssistantFixture(t, 1_000_000)
+	task := createTask(t, f.h, `{"title":"Klausur lernen"}`)
+	action := f.proposeComplete(t, task.ID)
+	later := f.jarvis.Now().Add(assistantPendingTTL + time.Second)
+	f.jarvis.Now = func() time.Time { return later }
+	if rec := call(f.h, "POST", action+"/confirm", ""); rec.Code != 404 {
+		t.Fatalf("abgelaufenes confirm = %d %s", rec.Code, rec.Body)
+	}
+	f.wantStatus(t, task.ID, domain.TaskStatus(task.Status))
+}
+
+// Scheitert das Ausführen, ist die ID verbraucht. Erwartbare Fehler kommen durch, interne Details nicht.
+func TestAssistantConfirmRunError(t *testing.T) {
+	f := newAssistantFixture(t, 1_000_000)
+	task := createTask(t, f.h, `{"title":"Klausur lernen"}`)
+	action := f.proposeComplete(t, task.ID)
+	if err := f.tasks.Trash(context.Background(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := call(f.h, "POST", action+"/confirm", ""); rec.Code != 404 {
+		t.Fatalf("confirm auf gelöschte Aufgabe = %d %s", rec.Code, rec.Body)
+	}
+
+	id, err := f.jarvis.addPending("update_task", "{}", "x", func(context.Context) (any, error) {
+		return nil, errors.New("disk I/O error in /geheim/k.db")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := call(f.h, "POST", "/api/assistant/actions/"+id+"/confirm", "")
+	if rec.Code != 500 || strings.Contains(rec.Body.String(), "geheim") || !strings.Contains(rec.Body.String(), "verbraucht") {
+		t.Fatalf("interner Fehler = %d %s", rec.Code, rec.Body)
+	}
+	if rec := call(f.h, "POST", "/api/assistant/actions/"+id+"/confirm", ""); rec.Code != 404 {
+		t.Fatalf("zweiter Versuch = %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Fällt Claude aus, bekommt der Nutzer 503 mit einem verständlichen Text.
+func TestAssistantModelDown(t *testing.T) {
+	f := newAssistantFixture(t, 1_000_000) // leeres Drehbuch: jede Anfrage ans Modell scheitert
+	rec := call(f.h, "POST", "/api/assistant/chat", `{"messages":[{"role":"user","text":"a"}]}`)
+	if rec.Code != 503 || !strings.Contains(rec.Body.String(), "nicht erreichbar") {
+		t.Fatalf("chat bei Ausfall = %d %s", rec.Code, rec.Body)
 	}
 }
