@@ -51,7 +51,7 @@ const PARKED = new Set([
 
 test('keine verwaisten Übersetzungen', () => {
   const all = sources
-    .filter(([f]) => !f.endsWith('en.ts'))
+    .filter(([f]) => !f.endsWith('/lib/en.ts'))
     .map(([, src]) => src)
     .join('\n')
   // Als eigener String, nicht nur als Teil eines längeren Texts oder Kommentars.
