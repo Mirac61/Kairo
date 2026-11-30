@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { shiftDate } from '@/lib/dates'
@@ -341,6 +342,8 @@ async function handleBackfillSubmit(date: string) {
           {{ $t('Keine Treffer für „{q}“.', { q: pastSearch.trim() }) }}
         </p>
 
+        <Skeleton v-if="!pageDate && !errorMessageText" kind="text" :count="8" />
+
         <JournalBook
           v-if="pageDate"
           v-model="pageDate"
@@ -389,6 +392,7 @@ async function handleBackfillSubmit(date: string) {
         </div>
 
         <div class="jr-archive">
+          <Skeleton v-if="!pageDate && !errorMessageText" :count="5" />
           <div v-for="g in archiveGroups" :key="g.ym" class="jr-month-group">
             <div class="jr-month-head">
               <span>{{ g.label }}</span>
@@ -449,8 +453,7 @@ async function handleBackfillSubmit(date: string) {
   min-width: 0;
 }
 .jr-head-wrap {
-  padding: 8px 28px 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--br-subtle) 85%, transparent);
+  padding: 12px 32px 0;
 }
 .jr-head-wrap :deep(.page-head) {
   margin-bottom: 0;
@@ -460,12 +463,12 @@ async function handleBackfillSubmit(date: string) {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-base)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-crumb strong {
   font-weight: 500;
-  color: var(--tx-secondary);
+  color: var(--tx-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -476,36 +479,33 @@ async function handleBackfillSubmit(date: string) {
 .jr-today-btn {
   height: 26px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--a-blue-hi);
 }
 .jr-mode {
   display: inline-flex;
   align-items: center;
-  padding: 2px;
-  gap: 2px;
-  background: var(--bg-1);
-  border: 1px solid var(--br-subtle);
-  border-radius: 999px;
+  gap: 4px;
   margin-right: 4px;
 }
 .jr-mode-btn {
-  padding: 4px 10px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-m);
   background: transparent;
   color: var(--tx-muted);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-base)/1 var(--font-ui);
   cursor: pointer;
   transition:
-    background-color var(--dur) ease-out,
-    color var(--dur) ease-out;
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+  min-height: 32px;
 }
 .jr-mode-btn:hover {
   color: var(--tx-secondary);
 }
 .jr-mode-btn.on {
-  background: var(--bg-2);
+  background: var(--bg-hover);
   color: var(--tx-primary);
   font-weight: 500;
 }
@@ -529,14 +529,13 @@ async function handleBackfillSubmit(date: string) {
 .jr-timeline {
   position: sticky;
   top: 0;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: var(--view-h);
+  max-height: var(--view-h);
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
   padding: 18px 16px 20px;
-  background: var(--bg-1);
   border-left: 1px solid var(--br-subtle);
   box-sizing: border-box;
   overflow: hidden;
@@ -559,25 +558,24 @@ async function handleBackfillSubmit(date: string) {
 .jr-tl-title {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
-  font: 500 12px/1.2 var(--font-ui);
-  color: var(--tx-secondary);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
+  color: var(--tx-primary);
 }
 .jr-tl-cnt {
-  font: 400 11.5px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-base)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-month-select {
   max-width: 154px;
-  height: 26px;
+  height: 32px;
   padding: 0 8px;
-  border: 1px solid var(--br-subtle);
-  border-radius: 6px;
-  background: var(--bg-card);
-  color: var(--tx-secondary);
-  font: 400 11.5px/1 var(--font-ui);
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
+  background: transparent;
+  color: var(--tx-muted);
+  font: 400 var(--fs-base)/1 var(--font-ui);
   cursor: pointer;
 }
 .jr-month-select:hover {
@@ -610,12 +608,11 @@ async function handleBackfillSubmit(date: string) {
   align-items: baseline;
   justify-content: space-between;
   padding: 3px 4px;
-  background: var(--bg-1);
-  font: 500 11px/1.2 var(--font-ui);
+  background: var(--bg-0);
+  font: 400 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-month-head small {
-  font-variant-numeric: tabular-nums;
   color: var(--tx-disabled);
 }
 .jr-day-list {
@@ -630,27 +627,26 @@ async function handleBackfillSubmit(date: string) {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-m);
   background: transparent;
   text-align: left;
   cursor: pointer;
   transition:
-    background-color var(--dur) ease-out,
-    border-color var(--dur) ease-out;
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .jr-day-item:hover {
   background: var(--bg-hover);
 }
 .jr-day-item.active {
-  background: var(--bg-card);
-  border-color: var(--br-default);
+  background: var(--bg-hover);
 }
 .jr-day-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font: 400 13px/1.3 var(--font-ui);
+  font: 400 var(--fs-base)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .jr-day-item.active .jr-day-top {
@@ -665,15 +661,15 @@ async function handleBackfillSubmit(date: string) {
 }
 .jr-day-top small {
   flex: none;
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-day-top small.today {
-  color: var(--a-blue-hi);
+  color: var(--tx-secondary);
   font-weight: 500;
 }
 .jr-day-snip {
-  font: 400 12px/1.35 var(--font-ui);
+  font: 400 var(--fs-s)/1.35 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
   overflow: hidden;

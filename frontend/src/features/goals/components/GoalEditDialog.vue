@@ -340,7 +340,7 @@ function handleToggleArchive() {
   border-radius: 0;
   background: none;
   color: var(--tx-secondary);
-  font: 400 13.5px/1.5 var(--font-ui);
+  font: 400 var(--fs-base)/1.5 var(--font-ui);
   resize: vertical;
   min-height: 44px;
 }
@@ -373,7 +373,7 @@ function handleToggleArchive() {
   min-width: 0;
   height: auto;
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .gl-preview {
   display: block;
@@ -386,7 +386,7 @@ function handleToggleArchive() {
 }
 .sh-note {
   margin: 12px 0 0;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 var(--fs-s)/1.45 var(--font-ui);
   color: var(--tx-muted);
 }
 .spacer {

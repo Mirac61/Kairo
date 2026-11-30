@@ -128,9 +128,9 @@ const when = (iso: string) =>
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: none;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
   text-align: left;
   cursor: pointer;
@@ -145,8 +145,8 @@ const when = (iso: string) =>
   padding: 10px 12px;
   overflow: auto;
   border: 1px solid var(--br-subtle);
-  border-radius: 6px;
-  font: 400 12.5px/1.5 var(--font-mono, monospace);
+  border-radius: var(--r-s);
+  font: 400 var(--fs-m)/1.5 var(--font-mono, monospace);
   white-space: pre-wrap;
   word-break: break-word;
 }

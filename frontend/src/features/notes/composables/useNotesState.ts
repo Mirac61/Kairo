@@ -286,6 +286,10 @@ export function useNotesState() {
 
   watch(() => route.query.open, openFromRoute)
 
+  // Bis zum ersten Baum samt zuletzt offener Datei zeigen Baum und Editor Platzhalter.
+  const treeLoaded = ref(false)
+  const restored = ref(false)
+
   onMounted(async () => {
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('beforeunload', onUnload)
@@ -296,20 +300,24 @@ export function useNotesState() {
     } catch (e) {
       error.value = errorMessage(e)
     }
+    treeLoaded.value = true
+    const pending: Promise<void>[] = []
     const files = new Set(allFiles.value)
     const [lastNote, lastDoc] = [
       store.get('kairo-notes-file') ?? '',
       store.get('kairo-notes-doc') ?? '',
     ]
     const load = (pn: Pane, p: string) =>
-      void readNote(p).then(
-        (n) => {
-          if (!paths[pn]) {
-            paths[pn] = p
-            show(pn, n)
-          }
-        },
-        () => {},
+      pending.push(
+        readNote(p).then(
+          (n) => {
+            if (!paths[pn]) {
+              paths[pn] = p
+              show(pn, n)
+            }
+          },
+          () => {},
+        ),
       )
     const doc = [lastDoc, lastNote].find(
       (p) => p && files.has(p) && (p === lastDoc || fileKind(p) !== 'md'),
@@ -320,6 +328,7 @@ export function useNotesState() {
     focus.value = shown.value
     if (lastNote && lastNote !== doc && fileKind(lastNote) === 'md' && files.has(lastNote))
       load('note', lastNote)
+    void Promise.all(pending).then(() => (restored.value = true))
     openFromRoute()
   })
 
@@ -331,6 +340,8 @@ export function useNotesState() {
   })
 
   return {
+    treeLoaded,
+    restored,
     tree,
     allFiles,
     obsidianDrawings,

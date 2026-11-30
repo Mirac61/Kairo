@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, ref } from 'vue'
 import type { NoteNode } from '@/api/client'
 import CodeViewer from './CodeViewer.vue'
@@ -16,6 +17,7 @@ type Buf = { text: string; saved: string; mtime: string; external: boolean }
 
 const props = defineProps<{
   pane: Pane
+  restored: boolean
   path: string | null
   buf: Buf
   isDirty: boolean
@@ -86,6 +88,14 @@ const offerTemplates = computed(
     @focusin="emit('activatePane', pane)"
   >
     <header class="ed-head">
+      <button
+        type="button"
+        class="icon-btn ed-back"
+        :aria-label="$t('Notizen')"
+        @click="emit('toggleTree')"
+      >
+        <svg class="ic"><use href="#i-left" /></svg>
+      </button>
       <div class="ed-path">
         <template v-if="path">
           <span v-for="(c, i) in crumbs" :key="i" :class="{ last: i === crumbs.length - 1 }">{{
@@ -142,7 +152,7 @@ const offerTemplates = computed(
       <button
         v-if="pane === (split ? 'note' : shown)"
         type="button"
-        class="icon-btn"
+        class="icon-btn ed-split-btn"
         :class="{ on: split }"
         :aria-pressed="split"
         :aria-label="$t('Geteilte Ansicht')"
@@ -154,7 +164,7 @@ const offerTemplates = computed(
       <button
         v-if="pane === (split ? 'note' : shown)"
         type="button"
-        class="icon-btn"
+        class="icon-btn ed-tree-btn"
         aria-controls="nt-pane"
         :aria-expanded="treeOpen"
         :aria-label="treeOpen ? 'Dateibaum einklappen' : 'Dateibaum ausklappen'"
@@ -264,6 +274,7 @@ const offerTemplates = computed(
       @autosave="emit('save', false, 'doc')"
     />
     <CodeViewer v-else-if="pane === 'doc' && path && docKind === 'code'" :key="path" :path="path" />
+    <Skeleton v-else-if="!restored" class="sk-pad" kind="text" :count="8" />
     <div v-else class="ed-empty">
       {{
         pane === 'doc'

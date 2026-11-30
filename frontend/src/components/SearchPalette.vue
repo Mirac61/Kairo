@@ -299,7 +299,7 @@ watch(
   outline: 0;
   background: transparent;
   color: var(--tx-primary);
-  font: 400 15px/1.4 var(--font-ui);
+  font: 400 var(--fs-l)/1.4 var(--font-ui);
 }
 .sp-input::-webkit-search-cancel-button {
   display: none;
@@ -313,7 +313,7 @@ watch(
 }
 .sp-group {
   padding: 10px 10px 4px;
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .sp-item {
@@ -350,12 +350,12 @@ watch(
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .sp-empty {
   padding: 16px;
   color: var(--tx-muted);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
 }
 @media (max-width: 640px) {
   .sp-item {

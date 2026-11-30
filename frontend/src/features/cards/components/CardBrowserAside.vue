@@ -195,7 +195,7 @@ function save() {
   border-left: 1px solid var(--br-subtle);
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--view-h);
 }
 .aside-head {
   display: flex;
@@ -225,7 +225,7 @@ function save() {
 }
 .kb-sec-lbl {
   display: block;
-  font: 500 10.5px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx-muted);
@@ -237,17 +237,17 @@ function save() {
 }
 .kb-preview-front,
 .kb-ro-q {
-  font: 500 17px/1.45 var(--font-ui);
+  font: 500 var(--fs-l)/1.45 var(--font-ui);
   color: var(--tx-primary);
 }
 .kb-preview-back,
 .kb-ro-a {
-  font: 400 15px/1.6 var(--font-ui);
+  font: 400 var(--fs-l)/1.6 var(--font-ui);
   color: var(--tx-secondary);
 }
 .kb-hint {
   margin: 0;
-  font: 400 12px/1.5 var(--font-ui);
+  font: 400 var(--fs-s)/1.5 var(--font-ui);
   color: var(--tx-muted);
 }
 .kb-props {
@@ -259,7 +259,7 @@ function save() {
   gap: 8px;
   min-height: 40px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
 }
 .kb-prop-row > span {
   flex: none;
@@ -287,11 +287,11 @@ function save() {
   border-radius: 0;
   background: transparent;
   color: var(--tx-primary);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
 }
 .kb-prop-row .input:hover {
   background: var(--bg-2);
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .kb-prop-row .input:focus-visible {
   outline: none;
@@ -311,7 +311,7 @@ function save() {
 .btn-sm {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 @media (max-width: 760px) {
   .kb-aside {

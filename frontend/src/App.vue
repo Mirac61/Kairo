@@ -6,9 +6,12 @@ import { usePrimeVue } from 'primevue/config'
 import de from 'primelocale/de.json'
 import en from 'primelocale/en.json'
 import { lang } from '@/lib/i18n'
-import { navItems } from '@/router'
+import { jarvisOn, jarvisOpen } from '@/composables/useJarvis'
+import { navItems, routing } from '@/router'
 import UndoToast from '@/components/UndoToast.vue'
 import SearchPalette from '@/components/SearchPalette.vue'
+import AssistantPanel from '@/components/AssistantPanel.vue'
+import { getAssistantStatus } from '@/api/client'
 import { useBackendStatus } from '@/composables/useBackendStatus'
 import { useLiveEvents } from '@/composables/useLiveEvents'
 import { counts, loadSidebar } from '@/composables/useSidebar'
@@ -58,9 +61,11 @@ const trashItem = computed(() => navItems.find((n) => n.path === '/trash'))
 const newEntry = () => router.push({ path: '/tasks', query: { new: String(Date.now()) } })
 // ⌘K und „Suchen …“: Suche über alles; ohne Treffer legt sie eine Aufgabe an.
 const searchOpen = ref(false)
+// ⌘J: Jarvis, nur wenn das Backend ihn anbietet (API-Key eingerichtet). Zustand: composables/useJarvis.ts
 function onKey(e: KeyboardEvent) {
   if (!(e.metaKey || e.ctrlKey) || hideSidebar.value) return
   if (e.key === 'k') searchOpen.value = !searchOpen.value
+  else if (e.key === 'j' && jarvisOn.value) jarvisOpen.value = !jarvisOpen.value
   else if (e.key === 'b') toggleSidebar()
   else if (e.key === '[' && history.state?.back) router.back()
   else return
@@ -71,11 +76,29 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   void loadSidebar()
 })
-// Erster Start: Rundgang anbieten, sobald man eingeloggt in der App ist.
 watch(
   hideSidebar,
   (hide) => {
-    if (!hide && !tourSeen()) tourOpen.value = true
+    if (!hide)
+      getAssistantStatus().then(
+        () => (jarvisOn.value = true),
+        () => (jarvisOn.value = false),
+      )
+  },
+  { immediate: true },
+)
+// Erster Start: Rundgang anbieten, sobald man eingeloggt in der App ist.
+// Nicht über einem Erfassen-Link (?text=, nach Login-Umleitung in redirect), er würde das Feld verdecken.
+// Beim Laden gemerkt, weil die Route hier noch nicht aufgelöst ist.
+const loadQuery = new URLSearchParams(location.search)
+const loadRedirect = loadQuery.get('redirect')
+const captured = (
+  loadRedirect ? new URLSearchParams(loadRedirect.split('?')[1]) : loadQuery
+).has('text')
+watch(
+  hideSidebar,
+  (hide) => {
+    if (!hide && !captured && !tourSeen()) tourOpen.value = true
   },
   { immediate: true },
 )
@@ -171,9 +194,14 @@ function openSearchFromMore() {
   moreOpen.value = false
   searchOpen.value = true
 }
+function openJarvisFromMore() {
+  moreOpen.value = false
+  jarvisOpen.value = true
+}
 </script>
 
 <template>
+  <div v-if="routing" class="route-bar" role="progressbar" :aria-label="$t('Lädt …')"></div>
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <defs>
       <symbol id="i-cal" viewBox="0 0 24 24">
@@ -225,6 +253,19 @@ function openSearchFromMore() {
       </symbol>
       <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" /></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path
+          d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"
+        />
+      </symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24">
+        <rect x="9" y="3.5" width="6" height="11" rx="3" />
+        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+      </symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24">
+        <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+        <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+      </symbol>
       <symbol id="i-search" viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="6.5" />
         <path d="m16 16 4.5 4.5" />
@@ -518,6 +559,18 @@ function openSearchFromMore() {
           <svg class="ic"><use href="#i-search" /></svg><span class="nav-l">{{ $t('Suche') }}</span
           ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘K') }}</kbd>
         </button>
+        <button
+          v-if="jarvisOn"
+          type="button"
+          class="nav-item nav-search"
+          aria-keyshortcuts="Meta+J Control+J"
+          :aria-label="mini ? 'Jarvis' : undefined"
+          :data-tip="mini ? `Jarvis (${keys('⌘J')})` : undefined"
+          @click="jarvisOpen = true"
+        >
+          <svg class="ic"><use href="#i-chat" /></svg><span class="nav-l">Jarvis</span
+          ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘J') }}</kbd>
+        </button>
         <div v-for="items in [focusItems, projectItems]" :key="items[0]?.path" class="nav-group">
           <RouterLink
             v-for="item in items"
@@ -587,7 +640,11 @@ function openSearchFromMore() {
       </div>
     </aside>
     <main class="content" :class="{ 'content-full': hideSidebar }">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <Transition name="page">
+          <component :is="Component" />
+        </Transition>
+      </RouterView>
     </main>
     <template v-if="!hideSidebar">
       <button
@@ -609,6 +666,16 @@ function openSearchFromMore() {
           <button type="button" class="more-search" @click="openSearchFromMore">
             <svg class="ic"><use href="#i-search" /></svg>
             <span>{{ $t('Suchen …') }}</span>
+          </button>
+          <button
+            v-if="jarvisOn"
+            type="button"
+            class="more-act"
+            title="Jarvis"
+            aria-label="Jarvis"
+            @click="openJarvisFromMore"
+          >
+            <svg class="ic"><use href="#i-chat" /></svg>
           </button>
           <div class="more-acts">
             <button
@@ -701,6 +768,7 @@ function openSearchFromMore() {
       </button>
     </template>
     <SearchPalette v-if="searchOpen" @close="searchOpen = false" />
+    <AssistantPanel v-if="jarvisOpen" @close="jarvisOpen = false" />
     <ShortcutHelp v-if="helpOpen" @close="helpOpen = false" />
     <Transition name="tour-fade">
       <TourGuide v-if="tourOpen && !hideSidebar" @close="tourOpen = false" />

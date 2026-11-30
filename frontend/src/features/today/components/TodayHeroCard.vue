@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { updateTask, type Task } from '@/api/client'
+import { updateTask, type Goal, type Task } from '@/api/client'
 import { useHome } from '@/composables/useHome'
 import { findSlot, stopwatch } from '@/lib/dayPlan'
 import { dur, hm, shiftDate } from '@/lib/dates'
-import { locale, t, tn } from '@/lib/i18n'
+import { t, tn } from '@/lib/i18n'
 import { prefs } from '@/lib/prefs'
-import { store } from '@/lib/storage'
+import type { HeroKind } from '@/lib/startPage'
 
 const props = defineProps<{
+  kind: HeroKind
   heroTask: Task | null
-  overdue: Task[]
-  todays: Task[]
+  goal: Goal | null
+  candidates: Task[]
   upcoming: Task[]
   doneToday: Task[]
   openToday: Task[]
@@ -48,42 +49,13 @@ const current = computed(
     pausedTask.value,
 )
 
-const planSkip = ref(store.get('kairo-plan-skip'))
-const candidates = computed(() =>
-  [...props.overdue, ...props.todays, ...props.upcoming]
-    .filter((x) => !x.planned_start_at)
-    .slice(0, 4),
-)
-
 const estimate = (x: Task) => x.estimated_minutes || 30
 const estimateLabel = (x: Task) => (x.estimated_minutes ? dur(x.estimated_minutes) : '')
 const startOf = (x: Task) => blocks.value.find((b) => b.task?.id === x.id)?.start
 const fitGap = (x: Task) => freeGaps.value.find((g) => g.end - g.start >= estimate(x))
-const dayOf = (x: Task) => x.planned_date || x.due_at?.slice(0, 10) || null
-
-function overdueLabel(x: Task): string {
-  const d = dayOf(x)
-  if (!d) return t('Überfällig')
-  const wd = new Intl.DateTimeFormat(locale.value, { weekday: 'short' })
-    .format(new Date(`${d}T12:00:00`))
-    .replace(/\.$/, '')
-  return t('überfällig seit {day}', { day: wd })
-}
-
-const kind = computed(() => {
-  const day = today.value?.date
-  if (current.value || runEntry.value) return 'run'
-  if (nowMin.value >= 18 * 60) return 'review'
-  if (
-    nowMin.value < 12 * 60 &&
-    planSkip.value !== day &&
-    candidates.value.length &&
-    !blocks.value.some((b) => b.kind === 'task')
-  ) {
-    return 'plan'
-  }
-  return props.heroTask ? 'task' : 'done'
-})
+// Nur wenn die Aufgabe zum Projekt des Fokus-Ziels gehört.
+const goalFor = (x: Task) =>
+  props.goal?.project_id && props.goal.project_id === x.project_id ? props.goal.title : ''
 
 const heroFit = computed(() => {
   const x = props.heroTask
@@ -165,7 +137,7 @@ function planDay() {
   const busy = blocks.value.filter((b) => !b.done).map((b) => ({ start: b.start, end: b.end }))
   const from = Math.max(nowMin.value, prefs.dayStart * 60)
   const plan: { task: Task; at: number }[] = []
-  for (const x of candidates.value.filter((c) => picks.value.has(c.id))) {
+  for (const x of props.candidates.filter((c) => picks.value.has(c.id))) {
     const slot = findSlot(
       busy.sort((a, b) => a.start - b.start),
       from,
@@ -180,42 +152,27 @@ function planDay() {
   plan.forEach((p) => scheduleAt(p.task, p.at))
   picks.value = new Set()
 }
-
-function skipPlan() {
-  planSkip.value = today.value?.date ?? ''
-  store.set('kairo-plan-skip', planSkip.value)
-  emit('skipPlan')
-}
-
-defineExpose({
-  kind,
-  current,
-})
 </script>
 
 <template>
   <section class="st-hero" :aria-label="$t('Jetzt')">
     <template v-if="kind === 'run'">
-      <div v-if="!runEntry || current?.project_id" class="st-eyebrow">
-        <template v-if="!runEntry">
-          <span class="st-dot off"></span>
-          <b>{{ $t('Pausiert') }}</b>
-          <template v-if="current?.project_id">
-            <span>·</span>
-            <span>{{ projectNames.get(current.project_id) }}</span>
-          </template>
+      <h2 class="st-title">{{ runTitle }}</h2>
+      <p class="st-line">
+        <b v-if="!runEntry">{{ $t('Pausiert') }}</b>
+        <template v-if="current?.project_id">
+          <span v-if="!runEntry">·</span>
+          <span>{{ projectNames.get(current.project_id) }}</span>
         </template>
-        <span v-else>{{ projectNames.get(current!.project_id!) }}</span>
-      </div>
-      <div class="st-title">{{ runTitle }}</div>
+      </p>
       <div class="st-clock">{{ stopwatch(runSecs) }}</div>
-      <p v-if="timerLong" class="st-text" role="status">
+      <p v-if="timerLong" class="st-line" role="status">
         {{ $t('Der Timer läuft seit über 4 Stunden. Brauchst du ihn noch?') }}
       </p>
       <template v-if="current">
         <div class="st-prog-wrap">
           <div class="st-prog" aria-hidden="true">
-            <i :class="{ running: Boolean(runEntry) }" :style="{ width: runPct + '%' }"></i>
+            <i :style="{ width: runPct + '%' }"></i>
           </div>
           <div class="st-progt">
             <span>{{
@@ -236,13 +193,8 @@ defineExpose({
     </template>
 
     <template v-else-if="kind === 'plan'">
-      <div class="st-eyebrow">
-        <b>{{ $t('Noch kein Plan') }}</b>
-      </div>
-      <div class="st-title">{{ $t('Was soll heute passieren?') }}</div>
-      <p class="st-text">
-        {{ $t('Wähle bis zu drei Aufgaben, Kairo legt sie in die Lücken.') }}
-      </p>
+      <h2 class="st-title">{{ $t('Was soll heute passieren?') }}</h2>
+      <p class="st-line">{{ $t('Wähle bis zu drei Aufgaben, Kairo legt sie in die Lücken.') }}</p>
       <div class="st-picks">
         <button
           v-for="x in candidates"
@@ -255,30 +207,27 @@ defineExpose({
         >
           <span class="cb" :aria-checked="picks.has(x.id)"></span>
           <span class="st-pick-t">{{ x.title }}</span>
-          <span v-if="x.project_id" class="st-pick-proj">
+          <span v-if="x.project_id" class="st-pick-meta">
             {{ projectNames.get(x.project_id) }}
           </span>
-          <span class="st-est">{{ estimateLabel(x) }}</span>
+          <span class="st-pick-meta">{{ estimateLabel(x) }}</span>
         </button>
       </div>
       <div class="st-acts">
         <button type="button" class="btn btn-primary" :disabled="!picks.size" @click="planDay">
           {{ picks.size ? $t('Tag planen · {n}', { n: picks.size }) : $t('Tag planen') }}
         </button>
-        <button type="button" class="btn btn-secondary" @click="skipPlan">
+        <button type="button" class="btn btn-secondary" @click="emit('skipPlan')">
           {{ $t('Ohne Plan beginnen') }}
         </button>
       </div>
     </template>
 
     <template v-else-if="kind === 'review'">
-      <div class="st-eyebrow">
-        <b>{{ $t('Tagesrückblick · {time}', { time: hm(nowMin) }) }}</b>
-      </div>
-      <div class="st-title">
+      <h2 class="st-title">
         {{ $t('{n} erledigt, {time} erfasst', { n: doneToday.length, time: dur(tracked) }) }}
-      </div>
-      <p class="st-text">{{ reviewText }}</p>
+      </h2>
+      <p class="st-line">{{ reviewText }}</p>
       <div class="st-acts">
         <RouterLink :to="{ name: 'journal', query: { date: today?.date } }" class="btn btn-primary">
           {{ $t('Journal schreiben') }}
@@ -290,31 +239,27 @@ defineExpose({
     </template>
 
     <template v-else-if="kind === 'task' && heroTask">
-      <div class="st-eyebrow">
-        <b>{{ $t('Als Nächstes') }}</b>
-        <template v-if="heroTask.project_id">
-          <span>·</span>
-          <span>{{ projectNames.get(heroTask.project_id) }}</span>
-        </template>
-        <template v-if="estimateLabel(heroTask)">
-          <span>·</span>
-          <span>{{ estimateLabel(heroTask) }}</span>
-        </template>
-        <span>·</span>
-        <span :class="{ 'st-od': overdue.includes(heroTask) }">
-          {{ overdue.includes(heroTask) ? overdueLabel(heroTask) : $t('Heute fällig') }}
-        </span>
-      </div>
-      <div class="st-title">{{ heroTask.title }}</div>
-      <p class="st-text">{{ heroFit }}</p>
+      <h2 class="st-title">{{ heroTask.title }}</h2>
+      <p class="st-line">
+        {{
+          [
+            estimateLabel(heroTask),
+            projectNames.get(heroTask.project_id ?? ''),
+            goalFor(heroTask) && $t('für dein Ziel: {goal}', { goal: goalFor(heroTask) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }}
+      </p>
+      <p class="st-line quiet">{{ heroFit }}</p>
       <div class="st-acts">
         <button type="button" class="btn btn-primary" @click="emit('toggleTimer', heroTask)">
-          <svg class="ic" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M3 1.8v8.4L10 6z" fill="currentColor" />
-          </svg>
           {{ $t('Starten') }}<kbd aria-hidden="true">S</kbd>
         </button>
-        <button type="button" class="btn btn-secondary" @click="emit('togglePlan', heroTask)">
+        <button type="button" class="btn btn-secondary" @click="emit('setDone', heroTask)">
+          {{ $t('Erledigt') }}
+        </button>
+        <button type="button" class="btn btn-ghost" @click="emit('togglePlan', heroTask)">
           {{
             startOf(heroTask) !== undefined
               ? $t('Geplant {time}', { time: hm(startOf(heroTask)!) })
@@ -326,11 +271,12 @@ defineExpose({
     </template>
 
     <template v-else>
-      <div class="st-eyebrow">
-        <b>{{ $t('Heute') }}</b>
-      </div>
-      <div class="st-title">{{ $t('Alles erledigt für heute.') }}</div>
-      <p class="st-text">
+      <h2 class="st-title">
+        {{
+          doneToday.length ? $t('Alles erledigt für heute.') : $t('Für heute ist nichts geplant.')
+        }}
+      </h2>
+      <p class="st-line">
         {{
           $t('{n} abgehakt, {time} erfasst, noch {free} frei.', {
             n: doneToday.length,
@@ -349,63 +295,40 @@ defineExpose({
 </template>
 
 <style scoped>
-kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: 5px;
-  background: color-mix(in oklab, currentColor 12%, transparent);
-  font: 500 11px/1 var(--font-ui);
-}
-.btn kbd {
-  margin-left: 4px;
-  opacity: 0.8;
-}
 .st-hero {
-  position: relative;
-  padding: 24px 28px;
-  border: 1px solid var(--br-subtle);
-  border-radius: var(--r-l);
-  background: var(--bg-card);
-}
-.st-eyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font: 500 12.5px/1 var(--font-ui);
-  color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
-}
-.st-eyebrow b {
-  font-weight: 500;
-  color: var(--tx-secondary);
-}
-.st-od {
-  color: var(--a-red);
-}
-.st-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--a-run);
-}
-.st-dot.off {
-  background: var(--tx-muted);
+  padding: 48px 0 8px;
 }
 .st-title {
-  margin: 12px 0 0;
-  font: 600 24px/1.2 var(--font-ui);
+  margin: 0;
+  font: 600 var(--fs-hero) / 1.2 var(--font-ui);
   letter-spacing: -0.02em;
   color: var(--tx-primary);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.st-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 8px 0 0;
+  font: 400 var(--fs-l) / 1.55 var(--font-ui);
+  color: var(--tx-secondary);
+}
+.st-line:empty {
+  display: none;
+}
+.st-line b {
+  font-weight: 500;
+  color: var(--tx-primary);
+}
+.st-line.quiet {
+  margin-top: 4px;
+  font-size: var(--fs-base);
+  color: var(--tx-muted);
 }
 .st-clock {
-  margin: 12px 0 0;
-  font: 600 40px/1 var(--font-ui);
-  letter-spacing: -0.025em;
+  margin: 16px 0 0;
+  font: 500 var(--fs-hero) / 1.2 var(--font-ui);
   color: var(--tx-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -413,87 +336,68 @@ kbd {
   margin-top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-@keyframes kairo-bar-sheen {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(260%);
-  }
+  gap: 8px;
 }
 .st-prog {
-  height: 8px;
-  border-radius: 9999px;
+  height: 4px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   overflow: hidden;
 }
 .st-prog i {
-  position: relative;
   display: block;
   height: 100%;
-  border-radius: 9999px;
+  border-radius: var(--r-pill);
   background: var(--a-run);
-  overflow: hidden;
-  transition: width 0.3s ease;
-}
-.st-prog i.running::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 232, 214, 0.36) 50%,
-    transparent 100%
-  );
-  animation: kairo-bar-sheen 2.8s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .st-prog i.running::after {
-    animation: none;
-    display: none;
-  }
-}
-:global(:root[data-motion='reduce']) .st-prog i.running::after {
-  animation: none;
-  display: none;
+  transition: width var(--dur-fold) var(--ease-fold);
 }
 .st-progt {
   display: flex;
   justify-content: space-between;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s) / 1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
-}
-.st-text {
-  margin: 8px 0 0;
-  font: 400 14px/1.5 var(--font-ui);
-  color: var(--tx-secondary);
 }
 .st-acts {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.st-acts .btn {
+  min-height: 40px;
+  padding-inline: 16px;
+  gap: 12px;
+}
+kbd {
+  font: 400 var(--fs-s) / 1 var(--font-ui);
+  opacity: 0.6;
+}
+/* Auf Touch-Geräten gibt es keine Tasten */
+@media (hover: none), (max-width: 699px) {
+  kbd {
+    display: none;
+  }
+  .st-acts .btn {
+    min-height: 44px;
+  }
 }
 .st-picks {
   display: grid;
   gap: 8px;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
 }
 .st-pick {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-m);
   background: var(--bg-2);
   color: var(--tx-primary);
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-base) / 1.4 var(--font-ui);
   cursor: pointer;
   text-align: left;
 }
@@ -502,14 +406,10 @@ kbd {
 }
 .st-pick-t {
   flex: 1;
+  min-width: 0;
 }
-.st-pick-proj {
-  font-size: 12px;
+.st-pick-meta {
   color: var(--tx-muted);
-}
-.st-est {
-  color: var(--tx-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-s);
 }
 </style>

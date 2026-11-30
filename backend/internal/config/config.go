@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -53,6 +54,18 @@ type Config struct {
 	// NtfyWeekly ist die Uhrzeit der Wochenbilanz am Sonntag, NtfyJournal die der abendlichen Journal-Frage; < 0 = aus.
 	NtfyWeekly  time.Duration
 	NtfyJournal time.Duration
+	// AssistantKeyPath ist die Datei mit dem Anthropic-API-Key für Jarvis. Fehlt sie, ist Jarvis aus.
+	// Die Datei darf nur für den Besitzer lesbar sein (chmod 600).
+	AssistantKeyPath string
+	// AssistantModel ist die Claude-Modell-ID, AssistantDailyTokens das Token-Budget pro Tag.
+	AssistantModel       string
+	AssistantDailyTokens int
+	// VoiceKeyPath ist die Datei mit dem ElevenLabs-Key für Sprache in Jarvis (chmod 600). Fehlt sie, gibt es keine Sprache.
+	VoiceKeyPath string
+	// VoiceID und VoiceModel wählen Stimme und Sprachmodell, VoiceDailyChars deckelt die vorgelesenen Zeichen pro Tag.
+	VoiceID         string
+	VoiceModel      string
+	VoiceDailyChars int
 }
 
 // Addr liefert die Listen-Adresse.
@@ -281,6 +294,44 @@ func resolve(getenv func(string) string) (Config, error) {
 	cfg.TokenPath = getenv("KAIRO_TOKEN_PATH")
 	if cfg.TokenPath == "" {
 		cfg.TokenPath = filepath.Join(home, ".config", "kairo", "token")
+	}
+	cfg.AssistantKeyPath = getenv("KAIRO_ASSISTANT_KEY_FILE")
+	if cfg.AssistantKeyPath == "" {
+		cfg.AssistantKeyPath = filepath.Join(home, ".config", "kairo", "anthropic_key")
+	}
+	cfg.AssistantModel = getenv("KAIRO_ASSISTANT_MODEL")
+	if cfg.AssistantModel == "" {
+		cfg.AssistantModel = "claude-haiku-5-5" // günstigstes Modell; Sonnet per KAIRO_ASSISTANT_MODEL=claude-sonnet-5-5
+	}
+	cfg.AssistantDailyTokens = 300_000
+	if v := getenv("KAIRO_ASSISTANT_DAILY_TOKENS"); v != "" {
+		if n, err := strconv.Atoi(v); err != nil || n < 0 {
+			errs = append(errs, &Error{"KAIRO_ASSISTANT_DAILY_TOKENS", v, "erwartet Zahl ≥ 0 (0 = Jarvis aus)"})
+		} else {
+			cfg.AssistantDailyTokens = n
+		}
+	}
+	cfg.VoiceKeyPath = getenv("KAIRO_VOICE_KEY_FILE")
+	if cfg.VoiceKeyPath == "" {
+		cfg.VoiceKeyPath = filepath.Join(home, ".config", "kairo", "elevenlabs_key")
+	}
+	cfg.VoiceID = getenv("KAIRO_VOICE_ID")
+	if cfg.VoiceID == "" {
+		cfg.VoiceID = "JBFqnCBsd6RMkjVDRZzb" // „George“, eine Standardstimme jedes ElevenLabs-Kontos
+	} else if !regexp.MustCompile(`^[A-Za-z0-9]{8,40}$`).MatchString(cfg.VoiceID) {
+		errs = append(errs, &Error{"KAIRO_VOICE_ID", cfg.VoiceID, "erwartet eine Voice-ID aus ElevenLabs (nur Buchstaben und Ziffern)"})
+	}
+	cfg.VoiceModel = getenv("KAIRO_VOICE_MODEL")
+	if cfg.VoiceModel == "" {
+		cfg.VoiceModel = "eleven_v4_turbo"
+	}
+	cfg.VoiceDailyChars = 30_000
+	if v := getenv("KAIRO_VOICE_DAILY_CHARS"); v != "" {
+		if n, err := strconv.Atoi(v); err != nil || n < 0 {
+			errs = append(errs, &Error{"KAIRO_VOICE_DAILY_CHARS", v, "erwartet Zahl ≥ 0 (0 = Sprache aus)"})
+		} else {
+			cfg.VoiceDailyChars = n
+		}
 	}
 	cfg.NotesDir = getenv("KAIRO_NOTES_DIR")
 	if cfg.NotesDir == "" {

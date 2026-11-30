@@ -47,29 +47,28 @@ defineProps<{
   gap: 12px;
 }
 .pr-sec-title {
-  font: 500 11.5px/1 var(--font-ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--tx-muted);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
+  color: var(--tx-primary);
 }
 .pr-muted {
   color: var(--tx-muted);
 }
 .pr-mono {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .pr-rhythm-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
 }
 .pr-rhythm-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font: 400 13px/1.2 var(--font-ui);
+  min-height: 40px;
+  border-top: 1px solid var(--br-subtle);
+  font: 400 var(--fs-base)/1.2 var(--font-ui);
 }
 .pr-rhythm-name {
   color: var(--tx-secondary);
@@ -96,12 +95,11 @@ defineProps<{
   background: var(--br-default);
 }
 .pr-rhythm-dashes i.on {
-  background: var(--a-blue-hi);
+  background: var(--tx-secondary);
 }
 .pr-rhythm-stat {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
   min-width: 24px;
   text-align: right;

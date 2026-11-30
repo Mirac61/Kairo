@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError, errorMessage, fetchFile, replaceFile } from '@/api/client'
 import {
@@ -655,7 +656,7 @@ onBeforeUnmount(() => {
       </nav>
       <div ref="scroller" class="fe-scroll" @scroll.passive="onScroll">
         <p v-if="failed" class="fe-msg" role="alert">{{ failed }}</p>
-        <p v-else-if="loading && !pages.length" class="fe-msg">{{ $t('Lädt …') }}</p>
+        <Skeleton v-else-if="loading && !pages.length" class="sk-pad" kind="text" :count="10" />
         <div class="fe-pages" :class="{ single: kind === 'image' }">
           <div
             v-for="(pg, i) in pages"
@@ -839,7 +840,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
   text-align: center;
 }

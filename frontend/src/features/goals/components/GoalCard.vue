@@ -231,7 +231,7 @@ function removeStep(e: Event, s: Goal) {
 
 <style scoped>
 .gl-muted {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .gl-ok {
@@ -276,7 +276,7 @@ function removeStep(e: Event, s: Goal) {
   background: none;
   cursor: pointer;
   text-align: left;
-  font: 600 15px/1.3 var(--font-ui);
+  font: 600 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -291,7 +291,7 @@ function removeStep(e: Event, s: Goal) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .gl-more {
@@ -323,7 +323,7 @@ function removeStep(e: Event, s: Goal) {
 }
 .gl-why {
   margin: 0;
-  font: 400 13px/1.45 var(--font-ui);
+  font: 400 var(--fs-m)/1.45 var(--font-ui);
   color: var(--tx-secondary);
 }
 
@@ -334,14 +334,13 @@ function removeStep(e: Event, s: Goal) {
   gap: 4px 10px;
 }
 .gl-num b {
-  font: 600 28px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 600 var(--fs-2xl)/1 var(--font-ui);
   letter-spacing: -0.02em;
   color: var(--tx-primary);
 }
 .gl-hint {
   margin: 0;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
 }
 .gl-bar {
@@ -371,7 +370,7 @@ function removeStep(e: Event, s: Goal) {
   padding: 10px 12px 6px;
   background: var(--bg-0);
   border: 1px solid var(--br-subtle);
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 .gl-chart svg {
   display: block;
@@ -406,7 +405,7 @@ function removeStep(e: Event, s: Goal) {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .gl-cap-now {
@@ -425,7 +424,7 @@ function removeStep(e: Event, s: Goal) {
 }
 .gl-steps summary {
   cursor: pointer;
-  font: 500 13px/1.3 var(--font-ui);
+  font: 500 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .gl-steps summary:hover {
@@ -451,7 +450,7 @@ function removeStep(e: Event, s: Goal) {
   width: 18px;
   height: 18px;
   padding: 0;
-  border-radius: 5px;
+  border-radius: var(--r-s);
   border: 1.5px solid var(--br-strong);
   background: none;
   cursor: pointer;
@@ -478,7 +477,7 @@ function removeStep(e: Event, s: Goal) {
   background: none;
   text-align: left;
   cursor: pointer;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-primary);
 }
 .gl-step-t small {
@@ -498,7 +497,7 @@ function removeStep(e: Event, s: Goal) {
   border: 0;
   background: none;
   cursor: pointer;
-  font: 400 16px/1 var(--font-ui);
+  font: 400 var(--fs-l)/1 var(--font-ui);
   color: var(--tx-muted);
   opacity: 0;
   transition:
@@ -519,7 +518,7 @@ function removeStep(e: Event, s: Goal) {
   border-radius: var(--r-s);
   background: var(--bg-2);
   outline: none;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
 }
 .gl-add:focus-visible {

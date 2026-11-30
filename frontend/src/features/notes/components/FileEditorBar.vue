@@ -223,7 +223,7 @@ defineEmits<{
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  transition: box-shadow var(--dur) ease-out;
+  transition: box-shadow var(--dur) var(--ease);
 }
 .fe-sw i {
   width: 12px;
@@ -245,7 +245,7 @@ defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .fe-scale select {
@@ -255,8 +255,7 @@ defineEmits<{
   border-radius: var(--r-s);
   background: var(--bg-1);
   color: var(--tx-primary);
-  font: 400 12px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-s)/1 var(--font-ui);
 }
 .fe-zoom {
   display: flex;
@@ -268,12 +267,10 @@ defineEmits<{
   min-width: 52px;
   height: 28px;
   border-radius: var(--r-s);
-  font: 400 12px/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-s)/1 var(--font-mono);
   color: var(--tx-secondary);
-  transition:
-    background var(--dur) ease-out,
-    color var(--dur) ease-out;
+  transition: background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .fe-pct:hover {
   background: var(--bg-2);

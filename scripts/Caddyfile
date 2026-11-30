@@ -1,0 +1,14 @@
+# Kairo per HTTPS, nur auf der WireGuard-Adresse. Von deploy.sh nach /etc/caddy/Caddyfile geschrieben,
+# sobald ein Zertifikat aus scripts/https-cert.sh vorliegt. Kairo selbst lauscht dann nur auf 127.0.0.1.
+{
+	# Kein Port 80, kein Let's Encrypt: das Zertifikat kommt vom Mac.
+	auto_https off
+	# Browser schicken bei IP-Adressen keinen Servernamen (SNI) mit.
+	default_sni PI_VPN
+}
+
+https://PI_VPN {
+	bind PI_VPN
+	tls /etc/caddy/kairo/kairo.crt /etc/caddy/kairo/kairo.key
+	reverse_proxy 127.0.0.1:8742
+}

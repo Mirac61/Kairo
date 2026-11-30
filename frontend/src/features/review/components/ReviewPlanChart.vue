@@ -83,12 +83,12 @@ const dayText = (d: ReviewDay) =>
 .rv-hero {
   margin-bottom: 40px;
   padding: 18px 20px 12px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--bg-card);
 }
 .rv-h {
   margin: 0;
-  font: 600 14.5px/1.3 var(--font-ui);
+  font: 600 var(--fs-base)/1.3 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
 }
@@ -97,7 +97,7 @@ const dayText = (d: ReviewDay) =>
   align-items: center;
   gap: 16px;
   margin-bottom: 14px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .rv-legend span {
@@ -141,8 +141,7 @@ const dayText = (d: ReviewDay) =>
   left: 0;
   right: 0;
   height: 0;
-  font: 400 10.5px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
   transform: translateY(-5px);
 }
@@ -171,7 +170,7 @@ const dayText = (d: ReviewDay) =>
   border-radius: var(--r-s);
   color: inherit;
   text-decoration: none;
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .rv-day:hover {
   background: color-mix(in oklab, var(--tx-primary) 4%, transparent);
@@ -195,15 +194,15 @@ const dayText = (d: ReviewDay) =>
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 5px 5px 2px 2px;
+  border-radius: var(--r-s) var(--r-s) 2px 2px;
   box-sizing: border-box;
-  transition: height var(--dur) ease-out;
+  transition: height var(--dur) var(--ease);
 }
 .rv-bars .k-soon {
   border-bottom: 0;
 }
 .rv-dl {
-  font: 500 12px/1.2 var(--font-ui);
+  font: 500 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .rv-dl b {
@@ -216,13 +215,12 @@ const dayText = (d: ReviewDay) =>
   min-width: 20px;
   height: 20px;
   padding: 0 3px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--a-blue-hi);
   color: var(--tx-on-accent);
 }
 .rv-n {
-  font: 400 12px/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
 }
@@ -232,7 +230,7 @@ const dayText = (d: ReviewDay) =>
 }
 .rv-done {
   min-height: 11px;
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 
@@ -253,11 +251,11 @@ const dayText = (d: ReviewDay) =>
     width: min(24px, 70%);
   }
   .rv-dl {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     white-space: nowrap;
   }
   .rv-n {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
   }
   .rv-of {
     display: none;

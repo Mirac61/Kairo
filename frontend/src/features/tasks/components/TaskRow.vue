@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { isOpen, type Task } from '@/api/client'
 import { hm, ruleText } from '@/lib/dates'
 import { t } from '@/lib/i18n'
+import { isChecking } from '@/composables/useUndo'
 
 const props = defineProps<{
   task: Task
@@ -69,8 +70,9 @@ const prioLevel = computed(() => PRIO_LEVEL[props.task.priority] ?? 2)
     <button
       type="button"
       class="cb sq"
+      :class="{ 'is-checking': isChecking(task.id) }"
       role="checkbox"
-      :aria-checked="task.status === 'COMPLETED'"
+      :aria-checked="task.status === 'COMPLETED' || isChecking(task.id)"
       :aria-label="$t('{title} erledigt', { title: task.title })"
       :disabled="task.status === 'CANCELLED'"
       @click="emit('toggleStatus', task)"
@@ -157,6 +159,6 @@ const prioLevel = computed(() => PRIO_LEVEL[props.task.priority] ?? 2)
 }
 .task-row.fresh {
   background: var(--bg-selected);
-  transition: background 1s;
+  transition: background var(--dur-fold);
 }
 </style>

@@ -88,6 +88,23 @@ test('Mehrere Zeilen einfügen legt mehrere Aufgaben an, Rückgängig löscht si
   assert.equal((await api('/tasks')).filter((t) => t.title.startsWith('Paste-')).length, 0)
 })
 
+test('Wiederholungen planen legt vier Aufgaben an, Rückgängig nimmt sie zurück', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Kapitel 3 lernen' }) })
+  await page.goto(`${base}/tasks`)
+  await page.locator('.task-row', { hasText: 'Kapitel 3 lernen' }).locator('.row-title').click()
+  const aside = page.locator('.task-aside')
+  await aside.getByRole('button', { name: 'Wiederholen planen' }).click()
+  await page.getByText('Wiederholungen nach 1, 3, 7 und 14 Tagen geplant').waitFor()
+  const reps = () =>
+    api('/tasks').then((ts) => ts.filter((t) => t.title === 'Wiederholen: Kapitel 3 lernen'))
+  assert.equal((await reps()).length, 4)
+  await page.locator('#toasts').getByRole('button', { name: 'Rückgängig' }).click()
+  await page.locator('#toasts .toast-item').waitFor({ state: 'detached' })
+  for (let i = 0; i < 20 && (await reps()).length; i++) await new Promise((r) => setTimeout(r, 100))
+  assert.equal((await reps()).length, 0)
+  await aside.getByRole('button', { name: 'Details schließen' }).click()
+})
+
 test('Timer starten und stoppen', async () => {
   // Die Karte oben bietet die nächste Aufgabe an; morgens (Planen) und abends (Rückblick) steht sie in der Liste.
   await page.goto(`${base}/today`)
@@ -278,7 +295,7 @@ test('Ziel mit Bild anlegen', async () => {
   await page
     .getByLabel('Bild')
     .setInputFiles({ name: 'bild.png', mimeType: 'image/png', buffer: png })
-  await page.getByRole('button', { name: 'Anlegen' }).click()
+  await page.getByRole('button', { name: 'Anlegen', exact: true }).click()
   await page.locator('.gl-card', { hasText: 'Smoke-Ziel' }).locator('img').waitFor()
   const [g] = (await api('/goals')).filter((x) => x.title === 'Smoke-Ziel')
   assert.equal(g.why, 'Weil es geht')
@@ -842,6 +859,19 @@ test('Handy: Fälligkeit sichtbar, Aufgabendetails über der Tab-Leiste', async 
     method: 'POST',
     body: JSON.stringify({ title: 'Handy-Aufgabe', due_at: due.toISOString() }),
   })
+  const tomorrow = new Date(Date.now() + 86400e3).toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Handy-Wiederholung',
+      planned_date: tomorrow,
+      recurrence_rule: 'FREQ=WEEKLY;INTERVAL=1',
+    }),
+  })
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Handy-ohne-Datum', estimated_minutes: 20 }),
+  })
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -854,7 +884,26 @@ test('Handy: Fälligkeit sichtbar, Aufgabendetails über der Tab-Leiste', async 
     await m.goto(`${base}/tasks`)
     const row = m.locator('.task-row', { hasText: 'Handy-Aufgabe' })
     await row.waitFor()
+    // Eingabefeld ist eingeklappt, bis „Neu“ es öffnet; leer verlassen klappt es wieder ein.
+    const quick = m.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+    assert.ok(!(await quick.isVisible()), 'Eingabefeld eingeklappt')
+    await m.locator('.fab').click()
+    await quick.waitFor()
+    assert.ok(await quick.evaluate((el) => el === document.activeElement), 'Eingabefeld hat Fokus')
+    await quick.blur()
+    await quick.waitFor({ state: 'hidden' })
     assert.ok(await row.locator('.due').isVisible(), 'Fälligkeit in der Zeile')
+    // Metazeile beginnt bündig unter dem Titel, auch mit ↻ oder ohne Datum.
+    for (const [title, meta] of [
+      ['Handy-Aufgabe', '.due'],
+      ['Handy-Wiederholung', '.due'],
+      ['Handy-ohne-Datum', '.dur'],
+    ]) {
+      const r = m.locator('.task-row', { hasText: title })
+      const tx = (await r.locator('.row-title').boundingBox()).x
+      const mx = (await r.locator(meta).boundingBox()).x
+      assert.ok(Math.abs(tx - mx) < 1, `${title}: Titel bei ${tx}, ${meta} bei ${mx}`)
+    }
     await row.locator('.row-title').click()
     const del = m.locator('.task-aside').getByRole('button', { name: 'Löschen' })
     await del.scrollIntoViewIfNeeded()
@@ -898,4 +947,427 @@ test('Rundgang: erster Start, durchklicken, merkt sich Ende', async () => {
   } finally {
     await ctx.close()
   }
+})
+
+// Abhaken: der Haken sitzt sofort, die Zeile klappt erst nach der Antwort weg. Die Antwort wird verzögert,
+// damit „sofort“ prüfbar ist.
+const slowComplete = (ms = 400) =>
+  page.route('**/api/tasks/*/complete', async (route) => {
+    await new Promise((r) => setTimeout(r, ms))
+    await route.continue()
+  })
+
+test('Abhaken: Haken sofort, Zeile klappt weg, Rückgängig bringt sie genau einmal zurück', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Abhak-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Abhak-Probe' })
+  await row.waitFor()
+  await slowComplete()
+  await row.getByRole('checkbox').click()
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'true')
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  await page.locator('#toasts').getByRole('button', { name: 'Rückgängig' }).click()
+  await row.waitFor()
+  await page.waitForTimeout(600)
+  assert.equal(await row.count(), 1)
+})
+
+test('Abhaken: Doppelklick schickt nur eine Statusänderung', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Doppel-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Doppel-Probe' })
+  await row.waitFor()
+  let calls = 0
+  const count = (req) => req.url().endsWith('/complete') && calls++
+  page.on('request', count)
+  await slowComplete()
+  await row.getByRole('checkbox').dblclick()
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  page.off('request', count)
+  assert.equal(calls, 1)
+})
+
+test('Abhaken: Server-Fehler stellt die Zeile wieder her', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Fehler-Probe' }) })
+  await page.goto(`${base}/tasks`)
+  const row = page.locator('.task-row', { hasText: 'Fehler-Probe' })
+  await row.waitFor()
+  await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500, body: '{}' }))
+  await row.getByRole('checkbox').click()
+  await page.waitForTimeout(1000)
+  await page.unroute('**/api/tasks/*/complete')
+  assert.equal(await row.count(), 1)
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'false')
+})
+
+test('Heute: abgehakte Aufgabe wandert nach „Erledigt heute“', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Heute-Probe', planned_date: today }),
+  })
+  await page.goto(`${base}/today`)
+  const row = page.locator('.st-row', { hasText: 'Heute-Probe' })
+  await row.waitFor()
+  await slowComplete()
+  await row.getByRole('checkbox').click()
+  assert.equal(await row.getByRole('checkbox').getAttribute('aria-checked'), 'true')
+  await row.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  await page.locator('.st-done-section').waitFor()
+})
+
+test('Seitenwechsel: neue Seite blendet ein, alte ist sofort weg', async () => {
+  await page.goto(`${base}/today`)
+  await page.locator('main.content > *').first().waitFor()
+  // Erst wenn die erste Seite fertig eingeblendet ist, misst der Test wirklich den Wechsel.
+  await page.waitForFunction(() => !document.querySelector('main.content > .page-enter-active'))
+  await page.locator('.sidebar a[href="/tasks"]').first().click()
+  await page.waitForFunction(
+    () => document.querySelector('main.content > .tk-view.page-enter-active'),
+    null,
+    { timeout: 2000, polling: 'raf' },
+  )
+  // Vue räumt die alte Seite binnen zwei Bildern ab; eine Ausblend-Animation hielte sie länger.
+  const pages = await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              done(document.querySelector('main.content').children.length),
+            ),
+          ),
+        ),
+      ),
+  )
+  assert.equal(pages, 1)
+})
+
+test('Handy 375 px: kein waagrechtes Scrollen mit langen Titeln', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Sehrlangeswort'.repeat(9), planned_date: today }),
+  })
+  await page.setViewportSize({ width: 375, height: 812 })
+  try {
+    for (const route of ['today', 'tasks', 'projects', 'habits', 'notes', 'settings']) {
+      await page.goto(`${base}/${route}`)
+      await page.locator('main.content > *').first().waitFor()
+      await page.waitForTimeout(400)
+      const over = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth)
+      assert.ok(over <= 0, `/${route}: ${over}px zu breit`)
+    }
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})
+
+test('Reduzierte Bewegung: Abhaken ohne Übergänge', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Ruhig-Probe' }) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  try {
+    await page.goto(`${base}/tasks`)
+    const cb = page.locator('.task-row', { hasText: 'Ruhig-Probe' }).getByRole('checkbox')
+    await cb.waitFor()
+    assert.equal(await cb.evaluate((e) => getComputedStyle(e).transitionDuration), '0s')
+  } finally {
+    await page.emulateMedia({ reducedMotion: null })
+  }
+})
+
+test('Heute: das Kästchen füllt sich beim Abhaken sichtbar', async () => {
+  const today = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Füll-Probe', planned_date: today }),
+  })
+  await page.goto(`${base}/today`)
+  const cb = page.locator('.st-row', { hasText: 'Füll-Probe' }).getByRole('checkbox')
+  await cb.waitFor()
+  await slowComplete(900)
+  await cb.click()
+  await page.waitForTimeout(400)
+  const bg = await cb.evaluate((e) => getComputedStyle(e).backgroundColor)
+  await cb.waitFor({ state: 'detached' })
+  await page.unroute('**/api/tasks/*/complete')
+  assert.notEqual(bg, 'rgba(0, 0, 0, 0)')
+})
+
+test('Journal: nach einem Server-Fehler lässt sich sofort erneut abhaken', async () => {
+  await page.goto(`${base}/journal`)
+  const item = page.locator('.jr-open-item', { hasText: 'Abgabe einreichen' })
+  await item.waitFor()
+  await page.route('**/api/tasks/*/complete', (route) => route.fulfill({ status: 500, body: '{}' }))
+  await item.getByRole('checkbox').click()
+  await page.waitForTimeout(200)
+  await page.unroute('**/api/tasks/*/complete')
+  await item.getByRole('checkbox').click()
+  await item.waitFor({ state: 'detached', timeout: 4000 })
+})
+
+test('Handy: eine lange Zeile bleibt beim Abhaken ganz, bis sie wegklappt', async () => {
+  const title = 'Eine ziemlich lange Aufgabe mit vielen Wörtern '.repeat(3).trim()
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title }) })
+  await page.setViewportSize({ width: 375, height: 812 })
+  try {
+    await page.goto(`${base}/tasks`)
+    const row = page.locator('.task-row', { hasText: title })
+    await row.waitFor()
+    const before = (await row.boundingBox()).height
+    await row.getByRole('checkbox').click()
+    await page.waitForFunction(() => document.querySelector('.task-row.row-leave-active'))
+    await page.waitForTimeout(120)
+    const held = (await row.boundingBox()).height
+    await row.waitFor({ state: 'detached' })
+    assert.ok(held >= before - 2, `Zeile springt von ${before} auf ${held}px`)
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})
+
+test('Kalender: die Tageszahl-Markierung ist rund', async () => {
+  await page.goto(`${base}/calendar`)
+  await page.getByText('5 Tage', { exact: true }).click()
+  const day = page.locator('.fc .kt-dh b').first()
+  await day.waitFor({ timeout: 4000 })
+  assert.equal(await day.evaluate((e) => getComputedStyle(e).borderRadius), '50%')
+})
+
+// Zweiter Server mit Anmeldung, eigener Ordner; startet beim ersten Bedarf.
+const authBase = 'http://127.0.0.1:8814'
+const account = { email: 'e2e@example.test', password: 'e2e-passwort-123' }
+let authServer
+async function startAuthServer() {
+  if (authServer) return
+  const own = mkdtempSync(join(tmpdir(), 'kairo-e2e-auth-'))
+  authServer = spawn(
+    process.env.KAIRO_BIN ?? new URL('../../backend/bin/kairo', import.meta.url).pathname,
+    {
+      env: {
+        ...env,
+        KAIRO_AUTH: 'true',
+        KAIRO_PORT: '8814',
+        KAIRO_DB_PATH: join(own, 'kairo.db'),
+        KAIRO_TOKEN_PATH: join(own, 'token'),
+        KAIRO_CONFIG_PATH: join(own, 'config.json'),
+        KAIRO_NOTES_DIR: join(own, 'notes'),
+      },
+      stdio: 'inherit',
+    },
+  )
+  for (let i = 0; ; i++) {
+    try {
+      if ((await fetch(`${authBase}/api/health`)).ok) break
+    } catch {
+      /* startet noch */
+    }
+    if (i > 50) throw new Error('Backend mit Anmeldung startet nicht')
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  const res = await fetch(`${authBase}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(account),
+  })
+  assert.ok(res.ok, `register: ${res.status}`)
+}
+after(() => authServer?.kill())
+
+async function logIn(p) {
+  await p.locator('input[type=email]').fill(account.email)
+  await p.locator('input[type=password]').fill(account.password)
+  await p.getByRole('button', { name: 'Anmelden', exact: true }).click()
+}
+
+test('Erfassen: Link übersteht die Anmeldung, ohne Rundgang darüber', async () => {
+  await startAuthServer()
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })
+  try {
+    const p = await ctx.newPage()
+    const text = 'Heizung & Bad #1 +2 100% über'
+    await p.goto(`${authBase}/tasks?new=1&text=${encodeURIComponent(text)}`)
+    await p.locator('input[type=email]').waitFor()
+    assert.equal(new URL(p.url()).pathname, '/login')
+    await logIn(p)
+    const box = p.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+    await box.waitFor({ timeout: 5000 })
+    await p.waitForURL('**/tasks', { timeout: 5000 })
+    assert.equal(await box.inputValue(), text)
+    assert.equal(await p.locator('.tour').count(), 0, 'Rundgang verdeckt das Feld nicht')
+  } finally {
+    await ctx.close()
+  }
+})
+
+const quickBox = (p) => p.getByRole('combobox', { name: 'Neue Aufgabe hinzufügen' })
+const ideaButton = (p) => p.getByRole('button', { name: 'Als Idee', exact: true })
+const taskButton = (p) => p.getByRole('button', { name: 'Als Aufgabe' })
+const capture = (text) => page.goto(`${base}/tasks?new=1&text=${encodeURIComponent(text)}`)
+const ideas = async () => (await api('/notes/Ideen.md')).content
+const times = (haystack, needle) => haystack.split(needle).length - 1
+const tasksNamed = async (title) => (await api('/tasks')).filter((t) => t.title === title).length
+
+test('Erfassen: Idee speichern, neueste oben, Anzeigen öffnet die Notiz', async () => {
+  await capture('Idee eins')
+  await ideaButton(page).click()
+  const toast = page.locator('#toasts')
+  await toast.getByText('Idee gespeichert').waitFor({ timeout: 5000 })
+  assert.equal(await toast.getByRole('button', { name: 'Rückgängig' }).count(), 0)
+  assert.equal(await quickBox(page).inputValue(), '')
+  assert.match(await ideas(), /Idee eins/)
+  assert.equal(await tasksNamed('Idee eins'), 0)
+  await quickBox(page).fill('Idee zwei')
+  await ideaButton(page).click()
+  await page.waitForFunction(() => document.querySelector('[role=combobox]').value === '')
+  assert.match(await ideas(), /Idee zwei\n- .* Idee eins/)
+  await toast.getByRole('button', { name: 'Anzeigen' }).click()
+  await page.waitForURL('**/notes**')
+})
+
+test('Erfassen: nur Kürzel geht als Idee, nicht als Aufgabe', async () => {
+  await capture('@morgen !hoch') // ein unbekanntes #Wort bliebe Teil des Titels
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  assert.ok(await ideaButton(page).isEnabled())
+  assert.ok(await taskButton(page).isDisabled())
+})
+
+test('Erfassen: Aufgabe per Knopf, Doppeltipp speichert einmal', async () => {
+  await capture('Knopf-Aufgabe')
+  await taskButton(page).dblclick({ timeout: 5000 })
+  await page.locator('.task-row', { hasText: 'Knopf-Aufgabe' }).first().waitFor()
+  await page.waitForTimeout(400)
+  assert.equal(await tasksNamed('Knopf-Aufgabe'), 1)
+  await capture('Doppelt-Idee')
+  await ideaButton(page).dblclick()
+  await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+  await page.waitForTimeout(400)
+  assert.equal(times(await ideas(), 'Doppelt-Idee'), 1)
+})
+
+test('Erfassen: Server-Fehler behält den Text', async () => {
+  await page.route('**/api/notes/Ideen.md', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 500, body: '{}' })
+      : route.continue(),
+  )
+  try {
+    await capture('Bleibt stehen')
+    await ideaButton(page).click({ timeout: 5000 })
+    await page.getByRole('alert').first().waitFor()
+    assert.equal(await quickBox(page).inputValue(), 'Bleibt stehen')
+  } finally {
+    await page.unroute('**/api/notes/Ideen.md')
+  }
+})
+
+test('Erfassen: mehrzeiliger Link und Weitertippen während des Speicherns', async () => {
+  await capture('erste\nzweite')
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  assert.equal(await quickBox(page).inputValue(), 'erste zweite')
+  await page.route('**/api/notes/Ideen.md', async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((r) => setTimeout(r, 500))
+    await route.continue()
+  })
+  try {
+    await ideaButton(page).click()
+    await quickBox(page).fill('schon der nächste')
+    await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+    assert.equal(await quickBox(page).inputValue(), 'schon der nächste')
+  } finally {
+    await page.unroute('**/api/notes/Ideen.md')
+  }
+})
+
+test('Erfassen: abgelaufene Sitzung behält den Text bei beiden Knöpfen', async () => {
+  await startAuthServer()
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })
+  await ctx.addInitScript(skipTour)
+  try {
+    const p = await ctx.newPage()
+    await p.goto(`${authBase}/tasks`)
+    await logIn(p)
+    for (const [button, text] of [
+      [ideaButton, 'Später-Idee'],
+      [taskButton, 'Später-Aufgabe'],
+    ]) {
+      await quickBox(p).waitFor({ timeout: 5000 })
+      await p.waitForTimeout(700) // das Nachladen nach der Anmeldung abwarten (gebündelt, 100 ms)
+      await ctx.clearCookies()
+      await quickBox(p).fill(text)
+      await p.waitForTimeout(500) // der Zeitvorschlag darf jetzt nicht abmelden
+      assert.equal(new URL(p.url()).pathname, '/tasks')
+      await button(p).click({ timeout: 5000 })
+      await p.locator('input[type=email]').waitFor({ timeout: 5000 })
+      await logIn(p)
+      await p.waitForURL('**/tasks', { timeout: 5000 })
+      await p.waitForFunction((v) => document.querySelector('[role=combobox]')?.value === v, text, {
+        timeout: 5000,
+      })
+    }
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('Erfassen: Neuladen vor dem Tipp behält den Text, nach dem Speichern bleibt das Feld leer', async () => {
+  await capture('Übersteht das Neuladen')
+  await ideaButton(page).waitFor({ timeout: 5000 })
+  await page.waitForURL((u) => !u.search, { timeout: 5000 })
+  await page.setViewportSize({ width: 375, height: 812 }) // Handy: das Feld muss auch aufgeklappt sein
+  try {
+    await page.reload()
+    await ideaButton(page).waitFor({ timeout: 5000 })
+    assert.equal(await quickBox(page).inputValue(), 'Übersteht das Neuladen')
+    await ideaButton(page).click()
+    await page.locator('#toasts').getByText('Idee gespeichert').waitFor()
+    await page.reload()
+    // Leer ist das Feld am Handy eingeklappt, deshalb ohne Rolle gesucht.
+    assert.equal(await page.locator('.tk-comp [role=combobox]').inputValue(), '')
+  } finally {
+    await page.setViewportSize({ width: 1400, height: 900 })
+  }
+})
+
+test('Langsames Netz: Skeleton statt Leer-Anzeige, bei Fehler die Meldung', async () => {
+  let release
+  const gate = new Promise((r) => (release = r))
+  const slow = async (route) => {
+    await gate
+    await route.fulfill({ json: [] })
+  }
+  await page.route('**/api/goals*', slow)
+  await page.goto(`${base}/goals`)
+  await page.locator('.sk-wrap.gl-grid').waitFor()
+  assert.equal(await page.locator('.gl-empty').count(), 0)
+  assert.equal(await page.locator('.gl .count').count(), 0) // keine „0“, solange nichts da ist
+  release()
+  await page.locator('.gl-empty').waitFor()
+  assert.equal(await page.locator('.sk-wrap').count(), 0)
+  await page.unroute('**/api/goals*', slow)
+
+  await page.route('**/api/goals*', (route) => route.abort())
+  await page.goto(`${base}/goals`)
+  await page.getByRole('alert').waitFor()
+  assert.equal(await page.locator('.sk-wrap').count(), 0)
+  await page.unroute('**/api/goals*')
+})
+
+test('Langsames Netz: Kalender-Platzhalter verschwinden mit den Daten', async () => {
+  let release
+  const gate = new Promise((r) => (release = r))
+  const slow = async (route) => {
+    await gate
+    await route.continue()
+  }
+  await page.route('**/api/tasks*', slow)
+  await page.goto(`${base}/calendar`)
+  await page.locator('.fc-event.kt-sk').first().waitFor()
+  release()
+  await page.locator('.fc-event.kt-sk').first().waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.fc-event.kt-sk').count(), 0)
+  await page.unroute('**/api/tasks*', slow)
 })

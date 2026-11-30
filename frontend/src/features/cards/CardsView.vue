@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   cardLog,
@@ -118,8 +119,9 @@ function onDeckChanged(name: string | null) {
 
     <template v-else>
       <div v-if="error" class="badge" role="alert">{{ error }}</div>
+      <Skeleton v-if="!loaded" :count="10" />
       <CardBrowser
-        v-if="loaded"
+        v-else
         :key="deckName ?? ''"
         :cards="cards"
         :decks="decks"
@@ -145,7 +147,7 @@ function onDeckChanged(name: string | null) {
 <style scoped>
 .cv-page {
   max-width: none;
-  min-height: 100dvh;
+  min-height: var(--view-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

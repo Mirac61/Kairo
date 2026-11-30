@@ -31,7 +31,7 @@ defineEmits<{ go: [number] }>()
   width: 100%;
   padding: 4px 8px;
   border-radius: var(--r-s);
-  font: 400 12px/1.35 var(--font-ui);
+  font: 400 var(--fs-s)/1.35 var(--font-ui);
   color: var(--tx-secondary);
   text-align: left;
   overflow-wrap: anywhere;

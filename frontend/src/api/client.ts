@@ -91,6 +91,7 @@ export interface Task {
   parent_task_id: string | null
   recurrence_rule?: string | null
   source_journal_date?: string | null
+  source_key?: string | null
 }
 
 // Offen = weder erledigt noch abgebrochen.
@@ -129,6 +130,11 @@ export function restoreTask(id: string): Promise<unknown> {
   return api<unknown>(`/tasks/${id}/restore`, {
     method: 'POST',
   })
+}
+
+// Legt Wiederholungen nach 1, 3, 7 und 14 Tagen an; liefert nur die neu angelegten (leer = heute schon geplant).
+export function planRepetitions(id: string): Promise<Task[]> {
+  return api<Task[]>(`/tasks/${id}/repetitions`, { method: 'POST' })
 }
 
 export function taskAction(id: string, action: 'start' | 'pause' | 'complete'): Promise<unknown> {
@@ -399,6 +405,7 @@ export interface CalendarEvent extends TodayEvent {
   end_at: string
   recurrence_rule: string | null
   project_id: string | null
+  explain_check: boolean
 }
 
 export interface EventBody {
@@ -409,6 +416,7 @@ export interface EventBody {
   recurrence_rule?: string // "" entfernt die Wiederholung
   recurrence_exdates?: string[] // ersetzt die ganze Liste ("YYYY-MM-DD")
   project_id?: string // "" entfernt die Verknüpfung
+  explain_check?: boolean // nach jedem Termin eine Task „5 Min erklären“
 }
 
 export function createEvent(body: EventBody): Promise<unknown> {
@@ -504,9 +512,9 @@ export interface Today {
   unestimated_tasks: number
 }
 
-export function getToday(date?: string): Promise<Today> {
+export function getToday(date?: string, init?: ApiOptions): Promise<Today> {
   const queryParam = date ? `?date=${encodeURIComponent(date)}` : ''
-  return api<Today>(`/today${queryParam}`)
+  return api<Today>(`/today${queryParam}`, init)
 }
 
 // ============================================================================
@@ -982,4 +990,69 @@ export function checkUpdate(): Promise<UpdateStatus> {
 // Ersetzt das Binary; das Backend startet danach neu (202).
 export function applyUpdate(): Promise<void> {
   return api<void>('/update', { method: 'POST' })
+}
+
+// ============================================================================
+// Jarvis (Assistent)
+// ============================================================================
+
+export interface AssistantMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+export interface AssistantProposal {
+  id: string
+  tool: string
+  summary: string
+}
+export interface AssistantStatus {
+  model: string
+  tokens_today: number
+  daily_tokens: number
+  voice?: boolean // Sprache über ElevenLabs eingerichtet
+}
+
+export const getAssistantStatus = () => api<AssistantStatus>('/assistant/status')
+export const assistantChat = (messages: AssistantMessage[], signal?: AbortSignal) =>
+  api<{ reply: string; proposals: AssistantProposal[] }>('/assistant/chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages }),
+    signal,
+  })
+// result: das angelegte oder geänderte Objekt (Aufgabe, Termin, Gewohnheitseintrag).
+export const confirmAssistantAction = (id: string) =>
+  api<{ summary: string; result: unknown }>(
+    `/assistant/actions/${encodeURIComponent(id)}/confirm`,
+    {
+      method: 'POST',
+    },
+  )
+export const rejectAssistantAction = (id: string) =>
+  api<void>(`/assistant/actions/${encodeURIComponent(id)}/reject`, { method: 'POST' })
+
+// Sprache: Aufnahme → Text, Text → MP3. Ohne api(), weil FormData bzw. Audio statt JSON.
+export async function transcribeAudio(audio: Blob, lang: string): Promise<string> {
+  const form = new FormData()
+  form.append('audio', audio)
+  form.append('lang', lang)
+  const res = await fetch('/api/assistant/transcribe', {
+    method: 'POST',
+    body: form,
+    credentials: 'include',
+  })
+  const body = await res.json().catch(() => undefined)
+  if (!res.ok) throw new ApiError(res.status, res.statusText, body)
+  return (body as { text: string }).text
+}
+export async function speakText(text: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch('/api/assistant/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    credentials: 'include',
+    signal,
+  })
+  if (!res.ok)
+    throw new ApiError(res.status, res.statusText, await res.json().catch(() => undefined))
+  return res.blob()
 }

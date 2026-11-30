@@ -171,7 +171,7 @@ function submit() {
   border-radius: 0;
   background: none;
   color: var(--tx-secondary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 .sh-sub-in::placeholder {
   color: var(--tx-muted);
@@ -206,7 +206,7 @@ function submit() {
   height: 20px;
   border-radius: 50%;
   border: 2px solid transparent;
-  transition: transform 0.1s;
+  transition: transform var(--dur);
 }
 .swatch input:checked + span {
   border-color: var(--tx-primary);

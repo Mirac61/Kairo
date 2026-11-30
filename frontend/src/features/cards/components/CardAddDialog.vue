@@ -275,12 +275,11 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   margin-left: -8px;
   border: 0;
   border-bottom: 1.5px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: transparent;
   color: var(--tx-primary);
-  font: 500 13.5px/1 var(--font-ui);
-  transition:
-    background var(--dur) var(--ease),
+  font: 500 var(--fs-base)/1 var(--font-ui);
+  transition: background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .ca-deck-in::placeholder {
@@ -322,7 +321,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
 }
 .ca-list-lbl {
   margin: 0;
-  font: 400 12.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .ca-list {
@@ -333,7 +332,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   border-radius: 0;
   background: transparent;
   color: var(--tx-primary);
-  font: 400 13px/1.6 var(--font-mono);
+  font: 400 var(--fs-m)/1.6 var(--font-mono);
   resize: vertical;
   transition: border-color var(--dur) var(--ease);
 }
@@ -345,7 +344,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
 .ca-count {
   display: flex;
   gap: 12px;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
 }
 .ca-count .ok {
   color: var(--tx-secondary);
@@ -367,7 +366,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   gap: 12px;
   padding: 7px 10px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 12.5px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .ca-prow:first-child {
@@ -399,7 +398,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 400 12.5px/1.3 var(--font-ui);
+  font: 400 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-secondary);
   cursor: pointer;
 }
@@ -409,12 +408,11 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   height: 17px;
   padding: 0;
   border: 1px solid var(--br-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   cursor: pointer;
   flex: none;
-  transition:
-    background var(--dur) var(--ease),
+  transition: background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .ca-switch i {
@@ -425,8 +423,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   height: 11px;
   border-radius: 50%;
   background: var(--tx-muted);
-  transition:
-    transform var(--dur) var(--ease),
+  transition: transform var(--dur) var(--ease),
     background var(--dur) var(--ease);
 }
 .ca-switch[aria-checked='true'] {
@@ -445,7 +442,7 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   margin-left: auto;
 }
 .ca-hint {
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
   margin-right: 4px;
 }

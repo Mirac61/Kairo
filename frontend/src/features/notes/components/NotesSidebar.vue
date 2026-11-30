@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import type { NoteNode } from '@/api/client'
 import { t } from '@/lib/i18n'
@@ -10,6 +11,7 @@ const props = defineProps<{
   treeOpen: boolean
   tree: NoteNode[]
   ctx: TreeCtx
+  loaded: boolean
 }>()
 
 const emit = defineEmits<{
@@ -254,7 +256,8 @@ function onPick(e: Event) {
       @drop.prevent="ctx.drop('', $event.dataTransfer)"
     >
       <NoteTree :nodes="tree" :ctx="ctx" />
-      <p v-if="!tree.length && !ctx.adding" class="nt-empty">
+      <Skeleton v-if="!loaded" :count="8" />
+      <p v-else-if="!tree.length && !ctx.adding" class="nt-empty">
         {{ $t('Noch keine Notizen. Lege oben eine an oder zieh PDFs und Bilder hierher.') }}
       </p>
     </div>

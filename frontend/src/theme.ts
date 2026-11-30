@@ -27,7 +27,7 @@ const highlight = {
 export default definePreset(Aura, {
   semantic: {
     primary: ramp,
-    formField: { borderRadius: '6px' },
+    formField: { borderRadius: 'var(--r-s)' },
     colorScheme: {
       dark: {
         surface: {

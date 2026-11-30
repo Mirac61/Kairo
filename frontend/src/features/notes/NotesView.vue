@@ -44,6 +44,8 @@ const {
   useTemplate,
   save,
   reload,
+  treeLoaded,
+  restored,
 } = useNotesState()
 
 function onActivatePane(pane: Pane) {
@@ -53,7 +55,13 @@ function onActivatePane(pane: Pane) {
 
 <template>
   <div class="notes" :class="{ shut: !treeOpen }">
-    <NotesSidebar :tree-open="treeOpen" :tree="tree" :ctx="ctx" @pick="onPickUploads" />
+    <NotesSidebar
+      :tree-open="treeOpen"
+      :tree="tree"
+      :loaded="treeLoaded"
+      :ctx="ctx"
+      @pick="onPickUploads"
+    />
 
     <div
       class="eds"
@@ -68,6 +76,7 @@ function onActivatePane(pane: Pane) {
         v-for="pn in PANES"
         :key="pn"
         :pane="pn"
+        :restored="restored"
         :path="paths[pn]"
         :buf="bufs[pn]"
         :is-dirty="isDirty(pn)"

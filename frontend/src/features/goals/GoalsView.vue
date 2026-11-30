@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   ApiError,
@@ -36,7 +37,7 @@ const stepsOf = (id: string) =>
     .filter((g) => g.parent_id === id)
     .sort((a, b) => Number(a.archived) - Number(b.archived))
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const [gs, ps, hs] = await Promise.all([listGoals(), listProjects(), listHabits()])
   goals.value = gs
   projects.value = ps.filter((p) => p.status !== 'ARCHIVED')
@@ -138,11 +139,11 @@ function handleToggleArchiveGoal(g: Goal, value: boolean) {
         v-model="tab"
         :label="$t('Filter')"
         :options="[
-          { value: 'active', label: $t('Aktiv'), count: longTerm.length },
+          { value: 'active', label: $t('Aktiv'), count: loaded ? longTerm.length : undefined },
           {
             value: 'reached',
             label: $t('Erreicht'),
-            count: reached.length,
+            count: loaded ? reached.length : undefined,
             disabled: !reached.length,
           },
         ]"
@@ -153,13 +154,17 @@ function handleToggleArchiveGoal(g: Goal, value: boolean) {
     </PageHeader>
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
 
-    <p v-if="!goals.length" class="v-sub gl-empty">
-      {{
-        $t(
-          'Noch keine Ziele. Leg ein großes an, gib ihm eine Frist und verknüpfe Schritte, ein Projekt oder eine Gewohnheit. Dann zeigt Kairo, ob du im Plan bist.',
-        )
-      }}
-    </p>
+    <Skeleton v-if="!loaded" kind="cards" class="gl-grid" :count="4" />
+    <div v-else-if="!goals.length" class="empty-cta gl-empty">
+      <p class="v-sub">
+        {{
+          $t(
+            'Noch keine Ziele. Leg ein großes an, gib ihm eine Frist und verknüpfe Schritte, ein Projekt oder eine Gewohnheit. Dann zeigt Kairo, ob du im Plan bist.',
+          )
+        }}
+      </p>
+      <button class="btn" type="button" @click="openNew()">{{ $t('Erstes Ziel anlegen') }}</button>
+    </div>
 
     <div class="gl-grid">
       <GoalCard

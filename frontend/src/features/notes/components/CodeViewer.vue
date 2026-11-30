@@ -94,7 +94,7 @@ onBeforeUnmount(() => view?.destroy())
 .cv :deep(.cm-editor) {
   flex: 1;
   min-width: 0;
-  font: 400 13px/1.55 var(--font-mono);
+  font: 400 var(--fs-m)/1.55 var(--font-mono);
   color: var(--tx-primary);
 }
 .cv :deep(.cm-editor.cm-focused) {

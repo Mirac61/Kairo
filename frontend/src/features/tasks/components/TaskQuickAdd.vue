@@ -1,6 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { createResource, createTask, isOpen, type Project, type Task } from '@/api/client'
+import { useRouter } from 'vue-router'
+import {
+  ApiError,
+  createNote,
+  createResource,
+  createTask,
+  errorMessage,
+  isOpen,
+  readNote,
+  saveNote,
+  type Project,
+  type Task,
+} from '@/api/client'
+import { saveIdea } from '@/lib/ideas'
+import { captureLink } from '@/lib/redirect'
 import { useFreeSlot } from '@/composables/useFreeSlot'
 import { dayLabel, hm, ruleText } from '@/lib/dates'
 import { t, tn } from '@/lib/i18n'
@@ -18,9 +32,18 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'created', tasks: Task[], notificationText: string): void
   (e: 'error', message: string): void
+  (e: 'idea-saved'): void
 }>()
 
-const quick = ref('')
+const router = useRouter()
+
+// Entwurf je Tab: übersteht Neuladen (iOS verwirft Tabs im Hintergrund) und jede Login-Umleitung.
+const DRAFT = 'kairo-quick-draft'
+const quick = ref(sessionStorage.getItem(DRAFT) ?? '')
+watch(quick, (text) => {
+  if (text) sessionStorage.setItem(DRAFT, text)
+  else sessionStorage.removeItem(DRAFT)
+})
 const quickEl = ref<HTMLInputElement>()
 const mirror = ref<HTMLElement>()
 
@@ -263,9 +286,40 @@ function computeSpan(startMin: number, endMin: number) {
   return { left: `${leftPercent}%`, width: `${widthPercent}%` }
 }
 
+const busy = ref(false)
+
+// Direkt auch im Speicher löschen: ist die Ansicht schon verlassen, läuft der Beobachter nicht mehr.
+function clearSaved(sent: string) {
+  if (sessionStorage.getItem(DRAFT) === sent) sessionStorage.removeItem(DRAFT)
+  if (quick.value === sent) quick.value = ''
+}
+
+// Abgelaufene Sitzung: den Text im Login-Ziel mitnehmen (ersetzt die allgemeine Umleitung, die ihn nicht kennt).
+function keepOnLogout(err: unknown) {
+  if (!(err instanceof ApiError) || err.status !== 401) return false
+  void router.replace({ path: '/login', query: { redirect: captureLink(quick.value) } })
+  return true
+}
+
+async function addAsIdea() {
+  const sent = quick.value
+  if (busy.value || !sent.trim()) return
+  busy.value = true
+  try {
+    await saveIdea(sent, props.todayString, { read: readNote, create: createNote, save: saveNote })
+    clearSaved(sent)
+    emit('idea-saved')
+  } catch (err) {
+    if (!keepOnLogout(err)) emit('error', errorMessage(err))
+  } finally {
+    busy.value = false
+  }
+}
+
 async function addTask(planWithFreeSlot = false) {
   const q = quickParsed.value
-  if (!q.title) return
+  const sent = quick.value
+  if (busy.value || !q.title) return
 
   const issue = parseIssueReference(issueRef.value)
   if (issue === null) {
@@ -281,6 +335,7 @@ async function addTask(planWithFreeSlot = false) {
     .map((x) => x.trim())
     .filter(Boolean)
 
+  busy.value = true
   try {
     const taskPayload = {
       project_id: props.defaultProjectId ?? null,
@@ -306,7 +361,7 @@ async function addTask(planWithFreeSlot = false) {
       })
     }
 
-    quick.value = ''
+    clearSaved(sent)
     noteText.value = ''
     subsText.value = ''
     issueRef.value = ''
@@ -314,7 +369,9 @@ async function addTask(planWithFreeSlot = false) {
 
     emit('created', [createdTask], t('„{title}“ angelegt', { title: createdTask.title }))
   } catch (err) {
-    emit('error', err instanceof Error ? err.message : String(err))
+    if (!keepOnLogout(err)) emit('error', err instanceof Error ? err.message : String(err))
+  } finally {
+    busy.value = false
   }
 }
 
@@ -388,7 +445,8 @@ function onQuickKeyDown(event: KeyboardEvent) {
 defineExpose({
   focus: () => quickEl.value?.focus(),
   setQuick: (val: string) => {
-    quick.value = val
+    // Das einzeilige Feld würde Zeilenumbrüche sonst ersatzlos streichen.
+    quick.value = val.replace(/\s*[\r\n]+\s*/g, ' ')
     quickEl.value?.focus()
   },
   quickEl,
@@ -509,8 +567,20 @@ defineExpose({
     </div>
 
     <div class="tk-foot">
-      <template v-if="quickParsed.title">
-        <span><kbd class="key">↵</kbd>{{ $t('Anlegen') }}</span>
+      <template v-if="quick.trim()">
+        <span class="tk-save">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            :disabled="busy || !quickParsed.title"
+            @mousedown.prevent
+          >
+            {{ $t('Als Aufgabe') }}<kbd class="key" aria-hidden="true">↵</kbd>
+          </button>
+          <button type="button" class="btn btn-secondary" :disabled="busy" @mousedown.prevent @click="addAsIdea">
+            {{ $t('Als Idee') }}
+          </button>
+        </span>
         <button
           v-if="slotHint?.time"
           type="button"
@@ -551,10 +621,12 @@ defineExpose({
   position: relative;
   margin-bottom: 16px;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg-card);
   border: 1px solid var(--br-subtle);
-  transition: box-shadow var(--dur), border-color var(--dur);
+  transition:
+    box-shadow var(--dur),
+    border-color var(--dur);
 }
 .tk-comp.focus .tk-tip {
   display: block;
@@ -587,7 +659,7 @@ defineExpose({
 }
 .tk-field input,
 .tk-mirror {
-  font: 400 15px/24px var(--font-ui);
+  font: 400 var(--fs-l)/1.5 var(--font-ui);
   letter-spacing: 0;
   padding: 0;
   border: 0;
@@ -621,7 +693,7 @@ defineExpose({
 .tk-mirror span {
   --tc: var(--tx-primary);
   color: var(--tc);
-  border-radius: 4px;
+  border-radius: var(--r-s);
 }
 .tk-mirror [class^='k-'] {
   background: color-mix(in srgb, var(--tc) 16%, transparent);
@@ -656,7 +728,7 @@ defineExpose({
   margin: 0;
   padding: 4px;
   list-style: none;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--bg-2);
   box-shadow:
     0 0 0 1px var(--br-default),
@@ -667,8 +739,8 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 6px;
-  font: 400 13px/1 var(--font-ui);
+  border-radius: var(--r-s);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
 }
 .tk-sugg li[aria-selected='true'] {
@@ -687,7 +759,7 @@ defineExpose({
 }
 .tk-sugg-help {
   padding: 6px 10px 4px;
-  font: 400 11px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .tk-chips {
@@ -704,10 +776,10 @@ defineExpose({
   height: 24px;
   padding: 0 9px;
   border: 1px dashed var(--br-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--tx-muted);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
 }
 .tk-chip b {
@@ -725,7 +797,7 @@ defineExpose({
 }
 .tk-chip .key {
   padding: 1px 4px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 .tk-details {
   display: grid;
@@ -736,7 +808,7 @@ defineExpose({
 .tk-details .field {
   display: grid;
   gap: 4px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-secondary);
 }
 .tk-foot {
@@ -745,7 +817,7 @@ defineExpose({
   flex-wrap: wrap;
   gap: 6px 16px;
   margin: 12px 0 0 26px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .tk-foot > span,
@@ -767,11 +839,10 @@ defineExpose({
 }
 .tk-foot .key {
   padding: 2px 5px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .tk-day {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
 }
 .tk-day-bar {
   position: relative;
@@ -792,7 +863,15 @@ defineExpose({
   background: var(--a-blue);
 }
 .tk-tip {
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
+}
+.tk-foot > .tk-save {
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .tk-save .btn {
+    min-height: 44px;
+  }
 }
 </style>

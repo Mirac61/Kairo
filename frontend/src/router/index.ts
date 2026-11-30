@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { prefs } from '@/lib/prefs'
 import { setViewTitle } from '@/lib/pageTitle'
@@ -108,11 +109,15 @@ let authReady: Promise<void> | null = null
 setUnauthorizedHandler(() => {
   // Auf /setup laufen schon Sidebar-Requests mit 401; nicht von dort wegspringen.
   if (!publicRoutes.has(router.currentRoute.value.path)) {
-    router.push('/login')
+    router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
   }
 })
 
+// Läuft ein Seitenwechsel (Anmeldeprüfung, Nachladen der Ansicht)? App.vue zeigt dann den Balken oben.
+export const routing = ref(false)
+
 router.beforeEach(async (to) => {
+  routing.value = true
   // Gemeinsames Promise: parallele Navigationen (z. B. 401-Umleitung beim Start) warten mit.
   await (authReady ??= initAuth())
   const { isAuthenticated, authEnabled } = useAuth()
@@ -121,10 +126,12 @@ router.beforeEach(async (to) => {
   }
   // Nicht angemeldet: Ohne Konto geht es nur zum Setup, sonst nur zum Login.
   const target = (await setupRequired()) ? '/setup' : '/login'
-  if (to.path !== target) return target
+  if (to.path !== target)
+    return target === '/login' ? { path: target, query: { redirect: to.fullPath } } : target
 })
 
 router.afterEach((to, from) => {
+  routing.value = false
   if (to.name === from.name) return
   const label = navItems.find((n) => n.name === to.name)?.label
   setViewTitle(label && t(label))
@@ -133,6 +140,7 @@ router.afterEach((to, from) => {
 // Ein Tab von vor dem letzten Build kennt nur alte Chunk-Namen; ohne Neuladen lässt sich die Ansicht nicht öffnen.
 // Einmal pro Ziel, damit ein wirklich kaputter Build nicht endlos neu lädt.
 router.onError((err, to) => {
+  routing.value = false
   if (!/dynamically imported module|module script|Unable to preload/i.test(String(err?.message)))
     return
   const key = 'kairo-chunk-reload'

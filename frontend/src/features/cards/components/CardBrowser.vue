@@ -397,7 +397,7 @@ useShortcuts((e) => {
   flex: 1;
   display: flex;
   margin: -8px -32px -64px;
-  min-height: 100dvh;
+  min-height: var(--view-h);
 }
 .kb-main {
   flex: 1;
@@ -439,8 +439,7 @@ useShortcuts((e) => {
   color: var(--tx-primary);
 }
 .kb-tabs .count {
-  font: 500 11.5px/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font: 500 var(--fs-s)/1 var(--font-mono);
   color: var(--a-blue-tx);
 }
 .kb-fname {
@@ -455,7 +454,7 @@ useShortcuts((e) => {
   border-radius: var(--r-s);
   background: none;
   color: var(--tx-muted);
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -471,7 +470,7 @@ useShortcuts((e) => {
 .kb-newdeck-in {
   height: 30px;
   width: 190px;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .kb-spacer {
   flex: 1;
@@ -490,14 +489,14 @@ useShortcuts((e) => {
   height: 32px;
   width: auto;
   max-width: 210px;
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .kb-sub {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .kb-stats {
@@ -524,7 +523,7 @@ useShortcuts((e) => {
   border-radius: 0;
   background: none;
   color: var(--tx-primary);
-  font: 400 13.5px/1.35 var(--font-ui);
+  font: 400 var(--fs-base)/1.35 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -547,7 +546,7 @@ useShortcuts((e) => {
   border: 0;
   background: none;
   color: var(--tx-muted);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -566,12 +565,11 @@ useShortcuts((e) => {
 }
 .kb-d {
   color: var(--tx-secondary);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .kb-due {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .kb-due.due {
   color: var(--a-blue-tx);
@@ -596,7 +594,7 @@ useShortcuts((e) => {
 .kb-empty {
   margin: 0;
   padding: 40px 12px;
-  font: 400 13.5px/1.5 var(--font-ui);
+  font: 400 var(--fs-base)/1.5 var(--font-ui);
   color: var(--tx-muted);
 }
 .kb-empty button {
@@ -608,7 +606,7 @@ useShortcuts((e) => {
 .btn-sm {
   height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 
 @media (max-width: 1200px) {

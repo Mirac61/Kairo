@@ -55,8 +55,7 @@ defineProps<{
   min-width: 0;
 }
 .rv-stat b {
-  font: 500 22px/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 500 var(--fs-xl)/1.2 var(--font-ui);
   letter-spacing: -0.01em;
   color: var(--tx-primary);
 }
@@ -67,7 +66,7 @@ defineProps<{
   color: var(--a-red);
 }
 .rv-l {
-  font: 400 13px/1.2 var(--font-ui);
+  font: 400 var(--fs-m)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .rv-ell {

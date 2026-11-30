@@ -403,7 +403,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
   width: 100%;
   height: 75vh;
   border: 1px solid var(--br-subtle);
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .nd :deep(.md-editor-preview img) {
   cursor: zoom-in;
@@ -455,7 +455,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
 @media (hover: hover) {
   .nd :deep(.md-editor .md-editor-toolbar-wrapper) {
     border-bottom-color: transparent;
-    transition: opacity var(--dur) ease-out;
+    transition: opacity var(--dur) var(--ease);
   }
   .nd :deep(.md-editor .md-editor-toolbar-wrapper:not(:hover, :focus-within)) {
     opacity: 0.24;
@@ -466,12 +466,22 @@ onBeforeUnmount(() => themeObserver.disconnect())
     padding: 4px 8px;
     overflow-x: auto;
   }
+  /* Handy: keine Zeilennummern, die volle Breite gehört dem Text */
+  .nd :deep(.md-editor .cm-editor .cm-line) {
+    padding-left: 0;
+  }
+  .nd :deep(.md-editor .cm-editor .cm-line::before) {
+    display: none;
+  }
+  .nd :deep(.md-editor .cm-editor .cm-content) {
+    padding-top: 16px;
+  }
 }
 /* auf .cm-scroller, weil md-editor dort Menlo und 20px Zeilenhöhe setzt */
 .nd :deep(.md-editor .cm-scroller) {
   padding: 0 8px;
   font-family: var(--font-ui);
-  font-size: 15.5px;
+  font-size: var(--fs-l);
   line-height: 1.8;
   color: var(--nd-ink);
 }
@@ -496,14 +506,14 @@ onBeforeUnmount(() => themeObserver.disconnect())
   border-right: 1px solid color-mix(in oklab, var(--br-subtle) 85%, transparent);
   text-align: right;
   white-space: nowrap;
-  font: 400 11px/1.8 var(--font-mono);
+  font: 400 var(--fs-xs)/1.8 var(--font-mono);
   color: color-mix(in oklab, var(--tx-muted) 45%, transparent);
   user-select: none;
   pointer-events: none;
 }
 .nd :deep(.md-editor .cm-activeLine) {
   background: color-mix(in oklab, var(--tx-primary) 2.5%, transparent);
-  border-radius: 4px;
+  border-radius: var(--r-s);
 }
 .nd :deep(.md-editor .cm-activeLine::before) {
   color: var(--a-blue-hi);
@@ -530,8 +540,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
   letter-spacing: -0.01em;
 }
 .nd :deep(.tk-mark) {
-  color: var(--a-blue-hi);
-  opacity: 0.8;
+  color: var(--br-strong);
   font-family: var(--font-mono);
   font-weight: 400;
 }
@@ -542,7 +551,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
   background: var(--bg-2);
   border: 1px solid var(--br-default);
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-s);
 }
 .nd :deep(.tk-quote) {
   color: var(--tx-secondary);
@@ -595,7 +604,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
   --md-theme-table-stripe-color: var(--bg-1);
   --md-theme-table-border-color: var(--br-subtle);
   --md-theme-table-td-border-color: var(--br-subtle);
-  font: 400 16px/1.8 var(--font-ui);
+  font: 400 var(--fs-l)/1.8 var(--font-ui);
   word-break: normal;
   overflow-wrap: anywhere; /* Standard ist break-all: bricht mitten im Wort */
 }
@@ -620,7 +629,7 @@ onBeforeUnmount(() => themeObserver.disconnect())
 }
 .nd :deep(.md-editor .md-editor-preview :not(pre) > code) {
   border: 1px solid var(--br-default);
-  border-radius: 5px;
+  border-radius: var(--r-s);
   padding: 1px 6px;
   font-family: var(--font-mono);
   font-size: 0.85em;

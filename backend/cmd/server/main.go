@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -13,9 +14,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
 	"kairo/internal/api"
 	"kairo/internal/auth"
@@ -381,6 +386,34 @@ func run() error {
 		GitHub:    github.New(),
 	}
 
+	// Jarvis: nur mit API-Key-Datei (chmod 600) und Budget > 0.
+	if key, err := readAssistantKey(cfg.AssistantKeyPath); err != nil {
+		log.Warn("Jarvis aus", "err", err)
+	} else if key != "" && cfg.AssistantDailyTokens > 0 {
+		// Ohne Umgebungs-Defaults: kein ANTHROPIC_BASE_URL, keine Zusatz-Header, keine ant-Profile;
+		// der Key aus der Datei geht nur an die offizielle API.
+		client := anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(key))
+		jarvisLog := repository.NewAssistantLogRepository(db)
+		// Das Audit-Log wächst sonst unbegrenzt; das Budget braucht nur den heutigen Tag.
+		if err := jarvisLog.Prune(ctx, time.Now().AddDate(0, 0, -90)); err != nil {
+			log.Warn("Jarvis-Log aufräumen", "err", err)
+		}
+		services.Assistant = &api.Assistant{
+			Model: &client.Messages, ModelID: cfg.AssistantModel, Log: jarvisLog,
+			DailyTokens: cfg.AssistantDailyTokens, Tasks: tasks, Calendar: calendar, Habits: habits,
+			Today: services.Today, Location: cfg.Location,
+		}
+		// Sprache nur mit eigener ElevenLabs-Key-Datei (chmod 600) und Budget > 0.
+		if vkey, err := readAssistantKey(cfg.VoiceKeyPath); err != nil {
+			log.Warn("Sprache für Jarvis aus", "err", err)
+		} else if vkey != "" && cfg.VoiceDailyChars > 0 {
+			services.Assistant.Voice = &api.Voice{
+				Key: vkey, VoiceID: cfg.VoiceID, STTModel: "scribe_v3", TTSModel: cfg.VoiceModel,
+				DailyChars: cfg.VoiceDailyChars, Location: cfg.Location,
+			}
+		}
+	}
+
 	// Erinnerungen per ntfy: nur wenn URL und Topic gesetzt sind.
 	if cfg.NtfyURL != "" && cfg.NtfyTopic != "" {
 		rem := reminder.New(reminderStore{taskRepo, calendar}, cfg.NtfyURL, cfg.NtfyTopic, cfg.NtfyLead, 0, cfg.Location, log).
@@ -420,6 +453,8 @@ func run() error {
 	} else {
 		log.Info("Erinnerungen aus (KAIRO_NTFY_URL und KAIRO_NTFY_TOPIC nicht gesetzt)")
 	}
+	// Erklär-Checks nach Vorlesungen, unabhängig von ntfy.
+	go service.NewExplainChecks(calendar, tasks, cfg.Location, nil).Run(ctx, 5*time.Minute, log)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr(),
@@ -450,4 +485,24 @@ func run() error {
 		return errRestart
 	}
 	return nil
+}
+
+// readAssistantKey liest den Anthropic-API-Key. Fehlt die Datei, ist Jarvis aus ("" ohne Fehler).
+// Eine Datei, die Gruppe oder andere lesen dürfen, wird abgelehnt.
+func readAssistantKey(path string) (string, error) {
+	st, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if st.Mode().Perm()&0o077 != 0 {
+		return "", fmt.Errorf("%s ist für andere lesbar; bitte chmod 600", path)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
 }

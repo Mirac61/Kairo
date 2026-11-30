@@ -12,7 +12,7 @@ const { pending, undo, show } = useUndo()
       <button v-if="pending.show" type="button" class="btn btn-ghost" @click="show">
         {{ $t('Anzeigen') }}
       </button>
-      <button type="button" class="btn btn-ghost" @click="undo">{{ $t('Rückgängig') }}</button>
+      <button v-if="pending.revert" type="button" class="btn btn-ghost" @click="undo">{{ $t('Rückgängig') }}</button>
     </div>
   </div>
 </template>
