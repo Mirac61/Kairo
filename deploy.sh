@@ -59,7 +59,7 @@ if [ -z "$VPN_IP" ]; then
 fi
 
 # HTTPS: Liegt ein Zertifikat aus scripts/https-cert.sh für diese Adresse vor, läuft Kairo
-# hinter Caddy (https://$VPN_IP) und selbst nur auf 127.0.0.1.
+# hinter Caddy (https://$VPN_IP:8742) und selbst nur auf 127.0.0.1.
 CERT_DIR="${KAIRO_HTTPS_DIR:-$HOME/.config/kairo/https}"
 HTTPS=0
 if [ -f "$CERT_DIR/kairo.crt" ]; then
@@ -81,7 +81,7 @@ if [ -f "$CERT_DIR/kairo.crt" ]; then
   HTTPS=1
 fi
 if [ "$HTTPS" = 1 ]; then
-  KAIRO_HOST=127.0.0.1 KAIRO_AUTH=true KAIRO_SECURE=true URL="https://$VPN_IP"
+  KAIRO_HOST=127.0.0.1 KAIRO_AUTH=true KAIRO_SECURE=true URL="https://$VPN_IP:8742"
 else
   KAIRO_HOST=$VPN_IP KAIRO_AUTH= KAIRO_SECURE= URL="http://$VPN_IP:8742"
 fi
@@ -121,12 +121,13 @@ if [ "$HTTPS" = 1 ]; then
     && printf '[Unit]\\nAfter=wg-quick@wg0.service\\nWants=wg-quick@wg0.service\\n[Service]\\nRestart=on-failure\\n' | sudo tee /etc/systemd/system/caddy.service.d/kairo.conf >/dev/null \
     && sudo systemctl daemon-reload \
     && sudo systemctl enable caddy >/dev/null 2>&1 \
+    && { sudo systemctl stop kairo 2>/dev/null || true; } \
     && sudo systemctl restart caddy"
 fi
 
 echo "→ Aktiviere Dienst (sudo-Passwort des Pi) ..."
 # Caddy zuerst: Scheitert dort etwas, bleibt Kairo wie bisher erreichbar.
-ssh -t "$PI" "{ $CADDY_STEP || { sudo journalctl -u caddy -n 20 --no-pager; exit 1; }; } \
+ssh -t "$PI" "{ $CADDY_STEP || { sudo systemctl start kairo; sudo journalctl -u caddy -n 20 --no-pager; exit 1; }; } \
   && mv '$ZIEL/kairo.neu' '$ZIEL/kairo' \
   && sudo mv /tmp/kairo.service /etc/systemd/system/kairo.service \
   && sudo systemctl daemon-reload \

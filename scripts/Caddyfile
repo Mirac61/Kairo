@@ -7,7 +7,7 @@
 	default_sni PI_VPN
 }
 
-https://PI_VPN {
+https://PI_VPN:8742 {
 	bind PI_VPN
 	tls /etc/caddy/kairo/kairo.crt /etc/caddy/kairo/kairo.key
 	reverse_proxy 127.0.0.1:8742

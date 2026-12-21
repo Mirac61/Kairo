@@ -31,6 +31,17 @@ var ProjectColors = []string{"violet", "blue", "orange", "aqua", "pink", "yellow
 // ValidProjectColor meldet, ob c in der Palette steht.
 func ValidProjectColor(c string) bool { return slices.Contains(ProjectColors, c) }
 
+// ProjectKind unterscheidet echte Projekte von Uni-Modulen.
+type ProjectKind string
+
+const (
+	KindProject ProjectKind = "PROJECT"
+	KindModule  ProjectKind = "MODULE"
+)
+
+// Valid meldet, ob k eine bekannte Art ist.
+func (k ProjectKind) Valid() bool { return k == KindProject || k == KindModule }
+
 // Project bündelt Tasks und Ressourcen und kann mit einem lokalen Ordner
 // (VSCodium-Workspace) verbunden sein.
 type Project struct {
@@ -42,6 +53,10 @@ type Project struct {
 	Status      ProjectStatus
 	Color       string // aus ProjectColors
 	Icon        string // Name aus dem Frontend-Icon-Satz oder leer
+	Kind        ProjectKind
+	Semester    string  // nur Module, Freitext
+	Credits     int     // nur Module, ECTS
+	ExamDate    *string // nur Module, „YYYY-MM-DD“
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

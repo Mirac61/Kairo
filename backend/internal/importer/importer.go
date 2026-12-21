@@ -166,7 +166,7 @@ func Import(ctx context.Context, db *sql.DB, r io.Reader) (Result, error) {
 		}
 		if err := projects.Create(ctx, domain.Project{
 			ID: p.ID, Name: p.Name, Description: p.Description, LocalPath: p.LocalPath, GitHubRepo: p.GitHubRepo,
-			Status: domain.ProjectStatus(p.Status), Color: p.Color, CreatedAt: created, UpdatedAt: updated,
+			Status: domain.ProjectStatus(p.Status), Color: p.Color, Kind: domain.KindProject, CreatedAt: created, UpdatedAt: updated,
 		}); err != nil {
 			return out, fmt.Errorf("Projekt %s: %w", p.ID, err)
 		}

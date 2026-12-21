@@ -18,6 +18,10 @@ const emit = defineEmits<{
       description: string
       local_path: string | null
       github_repo: string | null
+      kind: 'PROJECT' | 'MODULE'
+      semester?: string
+      credits?: number
+      exam_date?: string
       color?: string
       icon?: string
     },
@@ -29,6 +33,10 @@ const emptyForm = () => ({
   description: '',
   local_path: '',
   github_repo: '',
+  kind: 'PROJECT' as 'PROJECT' | 'MODULE',
+  semester: '',
+  credits: 0,
+  exam_date: '',
   color: '',
   icon: '',
 })
@@ -51,6 +59,12 @@ function submit() {
     description: form.value.description.trim(),
     local_path: form.value.local_path.trim() || null,
     github_repo: form.value.github_repo.trim() || null,
+    kind: form.value.kind,
+    ...(form.value.kind === 'MODULE' && {
+      semester: form.value.semester.trim(),
+      credits: Number(form.value.credits) || 0,
+      exam_date: form.value.exam_date,
+    }),
     color: form.value.color || undefined,
     icon: form.value.icon || undefined,
   })
@@ -94,6 +108,41 @@ function submit() {
         <div v-if="error" class="badge sh-err" role="alert">{{ error }}</div>
 
         <div class="sheet-props">
+          <label class="sheet-row">
+            <span>{{ $t('Art') }}</span>
+            <select id="p-kind" v-model="form.kind" class="input">
+              <option value="PROJECT">{{ $t('Projekt') }}</option>
+              <option value="MODULE">{{ $t('Uni-Modul') }}</option>
+            </select>
+          </label>
+
+          <template v-if="form.kind === 'MODULE'">
+            <label class="sheet-row">
+              <span>{{ $t('Semester') }}</span>
+              <input
+                id="p-sem"
+                v-model="form.semester"
+                class="input"
+                :placeholder="$t('z. B. WS 26/27')"
+              />
+            </label>
+            <label class="sheet-row">
+              <span>{{ $t('Credits') }}</span>
+              <input
+                id="p-cr"
+                v-model.number="form.credits"
+                class="input"
+                type="number"
+                min="0"
+                max="60"
+              />
+            </label>
+            <label class="sheet-row">
+              <span>{{ $t('Prüfung') }}</span>
+              <input id="p-exam" v-model="form.exam_date" class="input" type="date" />
+            </label>
+          </template>
+
           <label class="sheet-row">
             <span>{{ $t('Ordner') }}</span>
             <input

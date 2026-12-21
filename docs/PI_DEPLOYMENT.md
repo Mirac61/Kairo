@@ -59,7 +59,7 @@ Browser geben das Mikrofon nur über HTTPS frei. Kairo bekommt dafür ein eigene
 ohne Domain und ohne dass Name oder IP irgendwo öffentlich werden:
 
 ```text
-Handy/Mac ──WireGuard──▶ Pi <wg-ip>:443 (Caddy, HTTPS) ──▶ 127.0.0.1:8742 (Kairo)
+Handy/Mac ──WireGuard──▶ Pi <wg-ip>:8742 (Caddy, HTTPS) ──▶ 127.0.0.1:8742 (Kairo)
 ```
 
 Die eigene Zertifizierungsstelle (CA) entsteht auf dem Mac und gilt nur für `<wg-ip>`
@@ -82,30 +82,26 @@ den Mac nie. Auf den Pi kommen nur das Server-Zertifikat und sein Schlüssel. Wi
    - iPhone: `root.crt` per AirDrop schicken → Einstellungen → „Profil geladen“ → Installieren.
      Danach Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen →
      „Kairo CA <wg-ip>“ einschalten.
-3. **Pi vorbereiten** (einmalig): Caddy installieren und Port 443 für deine Geräte öffnen
-   (die Regel für 8742 bleibt vorerst, falls der Deploy scheitert):
+3. **Pi vorbereiten** (einmalig): Caddy installieren. Port 8742 muss für deine Geräte
+   offen sein (dieselbe Regel wie bei HTTP):
    ```sh
    sudo apt install caddy
-   sudo ufw allow in on wg0 from <wg-client-ip> to any port 443 proto tcp comment 'Kairo HTTPS'
+   sudo ufw allow in on wg0 from <wg-client-ip> to any port 8742 proto tcp comment 'Kairo'
    ```
 4. **Deployen:** `make deploy`. Findet `deploy.sh` ein passendes Zertifikat, richtet es Caddy ein
    (`/etc/caddy/Caddyfile` aus `scripts/Caddyfile`, ein vorhandener fremder Caddyfile bleibt als
    `Caddyfile.vor-kairo` liegen), startet Caddy erst nach WireGuard und stellt Kairo auf
    `127.0.0.1` mit `KAIRO_AUTH=true` und `KAIRO_COOKIE_SECURE=true` um. Scheitert Caddy, bleibt
    Kairo wie vorher erreichbar.
-5. `https://<wg-ip>` öffnen und einmal neu anmelden (neue Adresse, neues Cookie). Extension und
-   Menüleiste gehen erst wieder, wenn ihre Adresse auf `https://<wg-ip>` steht (siehe unten).
-6. Erst wenn das läuft, die alte Regel entfernen; Kairo lauscht ohnehin nur noch auf `127.0.0.1`:
-   ```sh
-   sudo ufw delete allow in on wg0 from <wg-client-ip> to any port 8742 proto tcp
-   ```
+5. `https://<wg-ip>:8742` öffnen und einmal neu anmelden (neue Adresse, neues Cookie). Extension und
+   Menüleiste gehen erst wieder, wenn ihre Adresse auf `https://<wg-ip>:8742` steht (siehe unten).
 
 **Erneuern:** Das Server-Zertifikat gilt 820 Tage (Apple erlaubt höchstens 825). `deploy.sh`
 warnt 30 Tage vorher und bricht mit einem abgelaufenen ab. Dann `scripts/https-cert.sh <wg-ip>`
 und `make deploy`; die CA bleibt, auf den Geräten ist nichts zu tun.
 
 **Zurück zu HTTP:** `~/.config/kairo/https/kairo.crt` wegnehmen, `make deploy`, auf dem Pi
-`sudo systemctl disable --now caddy` und die ufw-Regel für 8742 wieder anlegen.
+`sudo systemctl disable --now caddy`.
 
 ## Extension und Menüleiste gegen den Pi
 
@@ -118,10 +114,10 @@ scp ~/.config/kairo/token <benutzer>@<pi-host>:.config/kairo/token
 ssh -t <benutzer>@<pi-host> sudo systemctl restart kairo
 ```
 
-- Extension: Einstellung `kairo.backendUrl` auf `http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>`.
+- Extension: Einstellung `kairo.backendUrl` auf `http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>:8742`.
   VSCodium sollte dafür die Systemzertifikate nehmen (nicht geprüft); klappt das nicht, VSCodium mit
   `NODE_EXTRA_CA_CERTS=~/.config/kairo/https/root.crt` starten.
-- Menüleiste: `KAIRO_URL=http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>` (das System-`curl` vertraut dem Schlüsselbund).
+- Menüleiste: `KAIRO_URL=http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>:8742` (das System-`curl` vertraut dem Schlüsselbund).
 
 ## Backup auf den Mac
 
