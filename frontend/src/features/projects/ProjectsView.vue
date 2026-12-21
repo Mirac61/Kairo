@@ -319,7 +319,10 @@ useShortcuts((e) => {
           <div class="proj-head">
             <svg class="ic proj-ic" aria-hidden="true"><use :href="`#${projectIconOf(p)}`" /></svg>
             <div class="proj-title-wrap">
-              <div class="proj-name">{{ p.name }}</div>
+              <div class="proj-name">
+                {{ p.name }}
+                <span v-if="p.kind === 'MODULE'" class="proj-kind">{{ $t('Modul') }}</span>
+              </div>
             </div>
             <button
               v-if="p.local_path"
@@ -387,6 +390,11 @@ useShortcuts((e) => {
 </template>
 
 <style scoped>
+.proj-kind {
+  margin-left: 6px;
+  color: var(--tx-muted);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
+}
 .spacer {
   flex: 1;
 }

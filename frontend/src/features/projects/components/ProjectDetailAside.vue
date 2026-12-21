@@ -195,6 +195,48 @@ function handleAddTask() {
       <!-- EIGENSCHAFTEN -->
       <div class="td-props">
         <label class="td-row">
+          <span>{{ $t('Art') }}</span>
+          <select
+            class="input"
+            :value="project.kind ?? 'PROJECT'"
+            @change="(e) => emit('setField', { kind: valueOf(e) as Project['kind'] })"
+          >
+            <option value="PROJECT">{{ $t('Projekt') }}</option>
+            <option value="MODULE">{{ $t('Uni-Modul') }}</option>
+          </select>
+        </label>
+        <template v-if="project.kind === 'MODULE'">
+          <label class="td-row">
+            <span>{{ $t('Semester') }}</span>
+            <input
+              class="input"
+              :value="project.semester ?? ''"
+              :placeholder="$t('z. B. WS 26/27')"
+              @change="(e) => emit('setField', { semester: valueOf(e).trim() })"
+            />
+          </label>
+          <label class="td-row">
+            <span>{{ $t('Credits') }}</span>
+            <input
+              class="input"
+              type="number"
+              min="0"
+              max="60"
+              :value="project.credits ?? 0"
+              @change="(e) => emit('setField', { credits: Number(valueOf(e)) || 0 })"
+            />
+          </label>
+          <label class="td-row">
+            <span>{{ $t('Prüfung') }}</span>
+            <input
+              class="input"
+              type="date"
+              :value="project.exam_date ?? ''"
+              @change="(e) => emit('setField', { exam_date: valueOf(e) })"
+            />
+          </label>
+        </template>
+        <label class="td-row">
           <span>{{ $t('Symbol') }}</span>
           <select
             class="input"

@@ -16,7 +16,7 @@ type ProjectRepository struct{ db *sql.DB }
 // NewProjectRepository erzeugt ein ProjectRepository.
 func NewProjectRepository(db *sql.DB) *ProjectRepository { return &ProjectRepository{db: db} }
 
-const projectColumns = `id, name, description, local_path, github_repo, status, color, icon, created_at, updated_at`
+const projectColumns = `id, name, description, local_path, github_repo, status, color, icon, kind, semester, credits, exam_date, created_at, updated_at`
 
 // formatTime speichert Zeitpunkte in UTC als RFC 3339.
 func formatTime(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
@@ -27,11 +27,11 @@ type scanner interface{ Scan(dest ...any) error }
 
 func scanProject(s scanner) (domain.Project, error) {
 	var (
-		p                    domain.Project
-		path, repo           sql.NullString
-		status, created, upd string
+		p                          domain.Project
+		path, repo, exam           sql.NullString
+		status, kind, created, upd string
 	)
-	if err := s.Scan(&p.ID, &p.Name, &p.Description, &path, &repo, &status, &p.Color, &p.Icon, &created, &upd); err != nil {
+	if err := s.Scan(&p.ID, &p.Name, &p.Description, &path, &repo, &status, &p.Color, &p.Icon, &kind, &p.Semester, &p.Credits, &exam, &created, &upd); err != nil {
 		return domain.Project{}, err
 	}
 	if path.Valid {
@@ -40,7 +40,11 @@ func scanProject(s scanner) (domain.Project, error) {
 	if repo.Valid {
 		p.GitHubRepo = &repo.String
 	}
+	if exam.Valid {
+		p.ExamDate = &exam.String
+	}
 	p.Status = domain.ProjectStatus(status)
+	p.Kind = domain.ProjectKind(kind)
 	var err error
 	if p.CreatedAt, err = parseTime(created); err != nil {
 		return domain.Project{}, fmt.Errorf("created_at: %w", err)
@@ -54,8 +58,8 @@ func scanProject(s scanner) (domain.Project, error) {
 // Create legt ein Projekt an.
 func (r *ProjectRepository) Create(ctx context.Context, p domain.Project) error {
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO projects (`+projectColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.ID, p.Name, p.Description, p.LocalPath, p.GitHubRepo, string(p.Status), p.Color, p.Icon, formatTime(p.CreatedAt), formatTime(p.UpdatedAt))
+		`INSERT INTO projects (`+projectColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.ID, p.Name, p.Description, p.LocalPath, p.GitHubRepo, string(p.Status), p.Color, p.Icon, string(p.Kind), p.Semester, p.Credits, p.ExamDate, formatTime(p.CreatedAt), formatTime(p.UpdatedAt))
 	if err != nil {
 		return fmt.Errorf("repository: Projekt anlegen: %w", err)
 	}
@@ -95,8 +99,8 @@ func (r *ProjectRepository) List(ctx context.Context) ([]domain.Project, error) 
 // Update überschreibt die veränderlichen Felder eines Projekts.
 func (r *ProjectRepository) Update(ctx context.Context, p domain.Project) error {
 	res, err := r.db.ExecContext(ctx,
-		`UPDATE projects SET name = ?, description = ?, local_path = ?, github_repo = ?, status = ?, color = ?, icon = ?, updated_at = ? WHERE id = ?`,
-		p.Name, p.Description, p.LocalPath, p.GitHubRepo, string(p.Status), p.Color, p.Icon, formatTime(p.UpdatedAt), p.ID)
+		`UPDATE projects SET name = ?, description = ?, local_path = ?, github_repo = ?, status = ?, color = ?, icon = ?, kind = ?, semester = ?, credits = ?, exam_date = ?, updated_at = ? WHERE id = ?`,
+		p.Name, p.Description, p.LocalPath, p.GitHubRepo, string(p.Status), p.Color, p.Icon, string(p.Kind), p.Semester, p.Credits, p.ExamDate, formatTime(p.UpdatedAt), p.ID)
 	if err != nil {
 		return fmt.Errorf("repository: Projekt ändern: %w", err)
 	}

@@ -27,6 +27,10 @@ type projectDTO struct {
 	Status      string  `json:"status"`
 	Color       string  `json:"color"`
 	Icon        string  `json:"icon"`
+	Kind        string  `json:"kind"`
+	Semester    string  `json:"semester"`
+	Credits     int     `json:"credits"`
+	ExamDate    *string `json:"exam_date"`
 	CreatedAt   string  `json:"created_at"`
 	UpdatedAt   string  `json:"updated_at"`
 }
@@ -41,6 +45,10 @@ func toProjectDTO(p domain.Project) projectDTO {
 		Status:      string(p.Status),
 		Color:       p.Color,
 		Icon:        p.Icon,
+		Kind:        string(p.Kind),
+		Semester:    p.Semester,
+		Credits:     p.Credits,
+		ExamDate:    p.ExamDate,
 		CreatedAt:   p.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:   p.UpdatedAt.UTC().Format(time.RFC3339),
 	}
@@ -74,6 +82,10 @@ func (h projectHandlers) create(w http.ResponseWriter, r *http.Request) {
 		Status      string  `json:"status"`
 		Color       string  `json:"color"`
 		Icon        string  `json:"icon"`
+		Kind        string  `json:"kind"`
+		Semester    string  `json:"semester"`
+		Credits     int     `json:"credits"`
+		ExamDate    *string `json:"exam_date"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
@@ -86,6 +98,10 @@ func (h projectHandlers) create(w http.ResponseWriter, r *http.Request) {
 		Status:      domain.ProjectStatus(in.Status),
 		Color:       in.Color,
 		Icon:        in.Icon,
+		Kind:        domain.ProjectKind(in.Kind),
+		Semester:    in.Semester,
+		Credits:     in.Credits,
+		ExamDate:    in.ExamDate,
 	})
 	if err != nil {
 		writeError(w, err)
@@ -114,11 +130,19 @@ func (h projectHandlers) update(w http.ResponseWriter, r *http.Request) {
 		Status      *string `json:"status"`
 		Color       *string `json:"color"`
 		Icon        *string `json:"icon"`
+		Kind        *string `json:"kind"`
+		Semester    *string `json:"semester"`
+		Credits     *int    `json:"credits"`
+		ExamDate    *string `json:"exam_date"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	upd := service.UpdateProjectInput{Name: in.Name, Description: in.Description, LocalPath: in.LocalPath, GitHubRepo: in.GitHubRepo, Color: in.Color, Icon: in.Icon}
+	upd := service.UpdateProjectInput{Name: in.Name, Description: in.Description, LocalPath: in.LocalPath, GitHubRepo: in.GitHubRepo, Color: in.Color, Icon: in.Icon, Semester: in.Semester, Credits: in.Credits, ExamDate: in.ExamDate}
+	if in.Kind != nil {
+		k := domain.ProjectKind(*in.Kind)
+		upd.Kind = &k
+	}
 	if in.Status != nil {
 		s := domain.ProjectStatus(*in.Status)
 		upd.Status = &s

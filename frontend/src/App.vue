@@ -43,7 +43,7 @@ const countOf: Record<string, () => string | number> = {
   habits: () => counts.value.habits,
 }
 
-const focusPaths = ['/today', '/calendar', '/tasks', '/review']
+const focusPaths = ['/today', '/overview', '/calendar', '/tasks', '/review']
 const projectPaths = ['/projects', '/notes', '/journal', '/cards']
 const focusItems = computed(() =>
   focusPaths

@@ -166,6 +166,10 @@ export interface Project {
   status: string
   color: string
   icon?: string
+  kind?: 'PROJECT' | 'MODULE'
+  semester?: string
+  credits?: number
+  exam_date?: string | null
 }
 
 export function listProjects(): Promise<Project[]> {

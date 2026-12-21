@@ -47,6 +47,10 @@ type CreateProjectInput struct {
 	Status      domain.ProjectStatus
 	Color       string
 	Icon        string
+	Kind        domain.ProjectKind
+	Semester    string
+	Credits     int
+	ExamDate    *string
 }
 
 // UpdateProjectInput ändert nur die gesetzten (non-nil) Felder.
@@ -59,11 +63,19 @@ type UpdateProjectInput struct {
 	Status      *domain.ProjectStatus
 	Color       *string
 	Icon        *string
+	Kind        *domain.ProjectKind
+	Semester    *string
+	Credits     *int
+	// ExamDate: leer entfernt den Termin.
+	ExamDate *string
 }
 
 func (s *ProjectService) Create(ctx context.Context, in CreateProjectInput) (domain.Project, error) {
 	if in.Status == "" {
 		in.Status = domain.ProjectActive
+	}
+	if in.Kind == "" {
+		in.Kind = domain.KindProject
 	}
 	now := s.now().UTC()
 	p := domain.Project{
@@ -75,6 +87,10 @@ func (s *ProjectService) Create(ctx context.Context, in CreateProjectInput) (dom
 		Status:      in.Status,
 		Color:       in.Color,
 		Icon:        strings.TrimSpace(in.Icon),
+		Kind:        in.Kind,
+		Semester:    strings.TrimSpace(in.Semester),
+		Credits:     in.Credits,
+		ExamDate:    trimOrNil(in.ExamDate),
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
@@ -143,6 +159,18 @@ func (s *ProjectService) Update(ctx context.Context, id string, in UpdateProject
 	}
 	if in.Icon != nil {
 		p.Icon = strings.TrimSpace(*in.Icon)
+	}
+	if in.Kind != nil {
+		p.Kind = *in.Kind
+	}
+	if in.Semester != nil {
+		p.Semester = strings.TrimSpace(*in.Semester)
+	}
+	if in.Credits != nil {
+		p.Credits = *in.Credits
+	}
+	if in.ExamDate != nil {
+		p.ExamDate = trimOrNil(in.ExamDate)
 	}
 	if err := validateProject(p); err != nil {
 		return domain.Project{}, err
@@ -226,6 +254,17 @@ func validateProject(p domain.Project) error {
 	}
 	if !p.Status.Valid() {
 		return fmt.Errorf("%w: unbekannter Status %q", domain.ErrInvalid, p.Status)
+	}
+	if !p.Kind.Valid() {
+		return fmt.Errorf("%w: unbekannte Art %q", domain.ErrInvalid, p.Kind)
+	}
+	if p.Credits < 0 || p.Credits > 60 {
+		return fmt.Errorf("%w: credits muss zwischen 0 und 60 liegen", domain.ErrInvalid)
+	}
+	if p.ExamDate != nil {
+		if _, err := time.Parse("2006-01-02", *p.ExamDate); err != nil {
+			return fmt.Errorf("%w: exam_date muss YYYY-MM-DD sein", domain.ErrInvalid)
+		}
 	}
 	if !domain.ValidProjectColor(p.Color) {
 		return fmt.Errorf("%w: unbekannte Farbe %q (erlaubt: %s)", domain.ErrInvalid, p.Color, strings.Join(domain.ProjectColors, ", "))
