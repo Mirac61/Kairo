@@ -26,9 +26,8 @@ import Skeleton from '@/components/Skeleton.vue'
 import { useLiveEvents } from '@/composables/useLiveEvents'
 import { useLoader } from '@/composables/useLoader'
 import { stageOf } from '@/lib/cards'
-import { addDays, dur, entryMinutes, ymd } from '@/lib/dates'
+import { addDays, dur, entryMinutes, examText, ymd } from '@/lib/dates'
 import { t } from '@/lib/i18n'
-import { examIn } from '@/lib/overview'
 import { store } from '@/lib/storage'
 import { folders, nextTopic, roundQuestions, shortName } from '@/lib/study'
 
@@ -99,12 +98,7 @@ const allFolders = computed(() => {
   return cur && !list.includes(cur) ? [cur, ...list] : list
 })
 
-const exam = computed(() => {
-  const d = examIn(study.value?.project.exam_date, today)
-  if (d === null) return ''
-  if (d < 0) return t('Prüfung vorbei')
-  return d === 0 ? t('Prüfung heute') : t('Prüfung in {n} Tagen', { n: d })
-})
+const exam = computed(() => examText(study.value?.project.exam_date, today))
 
 const next = computed(() => study.value && nextTopic(study.value, today))
 const hasRound = computed(() => !!study.value && roundQuestions(study.value.topics).length > 0)
@@ -197,9 +191,9 @@ const fileName = (p: string) => p.slice((study.value?.project.notes_folder?.leng
     <Skeleton v-if="!loaded || (moduleId && !study && !error)" :count="6" />
     <div v-else-if="!modules.length" class="empty-cta">
       <p class="v-sub">
-        {{ $t('Noch keine Uni-Module. Leg eins unter Projekte an (Art: Uni-Modul).') }}
+        {{ $t('Noch keine Uni-Module. Leg eins unter „Bereiche“ an (Art: Uni-Modul).') }}
       </p>
-      <RouterLink class="btn btn-secondary" to="/projects">{{ $t('Zu den Projekten') }}</RouterLink>
+      <RouterLink class="btn btn-secondary" to="/projects">{{ $t('Bereiche') }}</RouterLink>
     </div>
 
     <template v-else-if="study">

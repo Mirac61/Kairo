@@ -16,13 +16,6 @@ export const navItems = [
     component: () => import('@/views/TodayView.vue'),
   },
   {
-    path: '/overview',
-    name: 'overview',
-    label: 'Übersicht',
-    icon: 'grid',
-    component: () => import('@/views/OverviewView.vue'),
-  },
-  {
     path: '/calendar',
     name: 'calendar',
     label: 'Kalender',
@@ -46,7 +39,7 @@ export const navItems = [
   {
     path: '/projects',
     name: 'projects',
-    label: 'Projekte',
+    label: 'Bereiche',
     icon: 'proj',
     component: () => import('@/views/ProjectsView.vue'),
   },

@@ -54,6 +54,8 @@ const projects = [
   status: 'ACTIVE',
   ...({
     p1: {
+      kind: 'MODULE',
+      exam_date: day(27),
       description: 'Vorlesungen, Übungen und Abgaben im dritten Semester.',
       local_path: '~/code/beispiel-studium',
     },

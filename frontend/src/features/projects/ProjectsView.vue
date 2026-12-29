@@ -23,7 +23,7 @@ import { useShortcuts } from '@/composables/useShortcuts'
 import { projectColor } from '@/lib/projectColor'
 import { projectIconOf } from '@/lib/projectIcons'
 import { locale, t } from '@/lib/i18n'
-import { daysAgo, hm, ymd } from '@/lib/dates'
+import { daysAgo, examText, hm, ymd } from '@/lib/dates'
 import { store } from '@/lib/storage'
 import SearchField from '@/components/SearchField.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -179,6 +179,8 @@ const lastActive = (id: string) => {
   return t ? daysAgo(ymd(new Date(t)), ymd(new Date())) : ''
 }
 
+const exam = (p: Project) => (p.kind === 'MODULE' ? examText(p.exam_date, ymd(new Date())) : '')
+
 const fractionText = (id: string) => {
   const p = progress.value[id]
   return p?.total_tasks ? `${p.done_tasks}/${p.total_tasks}` : ''
@@ -259,7 +261,7 @@ useShortcuts((e) => {
 <template>
   <div class="view-inner" :class="{ 'proj-split': !!openProject }">
     <div class="proj-left">
-      <PageHeader :title="$t('Projekte')">
+      <PageHeader :title="$t('Bereiche')">
         <SegTabs
           v-model="tab"
           :label="$t('Filter')"
@@ -339,6 +341,9 @@ useShortcuts((e) => {
           <div v-if="p.description" class="proj-desc">{{ p.description }}</div>
 
           <div class="proj-foot">
+            <span v-if="exam(p)" class="proj-stat"
+              ><b>{{ exam(p) }}</b></span
+            >
             <span v-if="issueCount[p.id]" class="proj-stat issues">
               <b class="mono">{{ issueCount[p.id] }}</b> {{ $t('GitHub-Issues') }}
             </span>
@@ -596,6 +601,11 @@ useShortcuts((e) => {
 @media (min-width: 1001px) and (max-width: 1240px) {
   .view-inner.proj-split {
     grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  /* Neben dem Detailbereich bleibt sonst kein Platz für den Namen. */
+  .proj-split .proj-list.list .proj-stat.time,
+  .proj-split .proj-list.list .proj-last {
+    display: none;
   }
 }
 </style>

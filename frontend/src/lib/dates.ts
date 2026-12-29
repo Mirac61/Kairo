@@ -1,4 +1,4 @@
-import { locale, t } from './i18n.ts'
+import { locale, t, tn } from './i18n.ts'
 import { prefs } from './prefs.ts'
 import { ruleLabel } from './quickAdd.ts'
 
@@ -65,6 +65,14 @@ export function daysAgo(day: string, today: string): string {
   const diffDays = Math.round((Date.parse(today) - Date.parse(day)) / MILLISECONDS_PER_DAY)
   const formatter = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
   return formatter.format(-diffDays, 'day')
+}
+
+// Countdown zur Prüfung, leer ohne Termin
+export function examText(exam: string | null | undefined, today: string): string {
+  if (!exam) return ''
+  const days = Math.round((Date.parse(exam) - Date.parse(today)) / MILLISECONDS_PER_DAY)
+  if (days < 0) return t('Prüfung vorbei')
+  return days === 0 ? t('Prüfung heute') : tn(days, 'Prüfung in {n} Tag', 'Prüfung in {n} Tagen')
 }
 
 // Konvertiert "YYYY-MM-DD" in ein lokales Date um 00:00:00 Uhr
