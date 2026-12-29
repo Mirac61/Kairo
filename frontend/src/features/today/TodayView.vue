@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Skeleton from '@/components/Skeleton.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   api,
   completeHabit,
@@ -26,7 +27,14 @@ import { journalPath, parseEntry } from '@/lib/journal'
 import { prefs } from '@/lib/prefs'
 import { dayWindow, dormantProjects, heroKind, timeLeft } from '@/lib/startPage'
 import { store } from '@/lib/storage'
-import { nextTopic, roundQuestions, shortName, studyModules } from '@/lib/study'
+import {
+  newRun,
+  nextTopic,
+  roundQuestions,
+  shortName,
+  studyModules,
+  type QuizRun,
+} from '@/lib/study'
 import TodayAskBar from './components/TodayAskBar.vue'
 import TodayHeroCard from './components/TodayHeroCard.vue'
 import TodayLeftovers from './components/TodayLeftovers.vue'
@@ -245,8 +253,15 @@ onMounted(() => {
   )
 })
 
-// Lernen: im ersten Modul, in dem noch etwas dran ist, das nächste Thema.
-const study = ref<{ module: Project; name: string; path: string; round: boolean } | null>(null)
+// Lernen: im ersten Modul, in dem noch etwas dran ist, das nächste Thema. Darüber steht schon die erste Frage einer
+// kurzen Runde; wer sie beantwortet, ist mittendrin.
+const TodayQuestion = defineAsyncComponent(() => import('./components/TodayQuestion.vue'))
+const router = useRouter()
+const study = ref<{ module: Project; name: string; path: string; run: QuizRun | null } | null>(null)
+function answer(module: Project, run: QuizRun, option: string) {
+  const state = { run: JSON.stringify({ ...run, answers: [option] }) }
+  void router.push({ path: '/study', query: { module: module.id, round: '1' }, state })
+}
 async function loadStudy() {
   const day = today.value?.date
   if (!day) return
@@ -260,11 +275,12 @@ async function loadStudy() {
     const s = await getStudy(module.id)
     const next = nextTopic(s, day)
     if (!next) continue
+    const questions = roundQuestions(s.topics)
     study.value = {
       module,
       name: shortName(next, s.topics),
       path: next.path,
-      round: roundQuestions(s.topics).length > 0,
+      run: questions.length ? newRun(questions) : null,
     }
     return
   }
@@ -402,24 +418,21 @@ watch(
             </h2>
             <span class="start-count">{{ study.module.name }}</span>
           </div>
+          <TodayQuestion
+            v-if="study.run"
+            :item="study.run.items[0]!"
+            @answer="(o) => answer(study!.module, study!.run!, o)"
+          />
           <ul class="start-rows">
             <li class="st-row st-study">
               <span class="st-row-t"
                 ><span class="t">{{ study.name }}</span></span
               >
-              <span class="st-study-acts">
-                <RouterLink
-                  v-if="study.round"
-                  class="btn btn-ghost"
-                  :to="{ path: '/study', query: { module: study.module.id, round: '1' } }"
-                  >{{ $t('Kurze Runde') }}</RouterLink
-                >
-                <RouterLink
-                  class="btn btn-secondary"
-                  :to="{ path: '/notes', query: { open: study.path, quiz: '1' } }"
-                  >{{ $t('Weiterlernen') }}</RouterLink
-                >
-              </span>
+              <RouterLink
+                class="btn btn-secondary"
+                :to="{ path: '/notes', query: { open: study.path, quiz: '1' } }"
+                >{{ $t('Weiterlernen') }}</RouterLink
+              >
             </li>
           </ul>
         </section>

@@ -1506,6 +1506,12 @@ test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async (
     JSON.stringify({ summary: 'S', overview: 'Das große Ganze', questions: [q(1), q(2), q(3)] }),
   )
   db.close()
+  const module = (await api('/projects')).find((p) => p.name === 'Lernfach')
+  const topics = async () => (await api(`/study/${module.id}`)).topics
+  const [k1, k2] = (await topics()).sort((a, b) => a.name.localeCompare(b.name))
+  const require = (requires) =>
+    api(`/study/topics/${k2.id}/requires`, { method: 'PUT', body: JSON.stringify({ requires }) })
+  await require([k1.id])
   await page.reload()
   await page.getByRole('button', { name: 'Quiz starten' }).click()
   // Das Quiz ist eine eigene Seite, ohne die Datei daneben.
@@ -1543,6 +1549,11 @@ test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async (
   await page.reload() // das Ergebnis samt Fehlern bleibt stehen
   await page.getByText('2 von 3 richtig').waitFor()
   await page.getByText('Bestanden mit 66 %.').waitFor()
+  // Das bestandene Quiz öffnet das Thema, das darauf aufbaut, und zeigt eine Frage daraus.
+  await page.getByText('Stufe 2 von 4: Bestanden').waitFor()
+  await page.locator('.st-unlocked').getByRole('link', { name: 'K2 Folien' }).waitFor()
+  await page.getByText('Eine der nächsten Fragen, aus K2 Folien:').waitFor()
+  await require([])
   assert.equal(await page.locator('.st-steps .right').count(), 2)
   assert.equal(await page.locator('.st-steps .wrong').count(), 1)
   await page.getByRole('button', { name: 'Als Lernkarte', exact: true }).click()
@@ -1564,22 +1575,24 @@ test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async (
   await page.getByText('1 von 2 Themen gelernt').waitFor()
   await page.getByRole('link', { name: 'Weiterlernen: K2 Folien' }).waitFor()
   await page.getByRole('link', { name: 'Lernkarten: 3 fällig, 0 von 3 sitzen' }).waitFor()
-  // Kurze Runde von der Startseite: nur Fragen aus gelernten Themen, der Lernstand bleibt.
-  const module = (await api('/projects')).find((p) => p.name === 'Lernfach')
-  const state = async () =>
-    (await api(`/study/${module.id}`)).topics.map((x) => [x.due, x.last_score])
+  // Kurze Runde: Ihre erste Frage steht schon auf der Startseite. Der Lernstand bleibt.
+  const state = async () => (await topics()).map((x) => [x.due, x.last_score])
   const before = await state()
   await page.goto(`${base}/today`)
   const learn = page.locator('.st-study')
   await learn.getByText('K2 Folien').waitFor()
   const learnHref = await learn.getByRole('link', { name: 'Weiterlernen' }).getAttribute('href')
   assert.equal(new URL(learnHref, base).searchParams.get('open'), 'Lernfach/K2 Folien.pdf')
-  await learn.getByRole('link', { name: 'Kurze Runde' }).click()
+  const onStart = (await page.locator('.tq-q').innerText()).match(/Lernfrage (\d)/)[1]
+  await page.locator('.st-option', { hasText: `Stimmt ${onStart}` }).click()
+  await page.waitForURL(/round=1/)
   for (let round = 0; round < 2; round++) {
     for (const n of [1, 2, 3]) {
       await page.getByText(`Frage ${n} von 3`).waitFor()
-      await reveal.click()
-      await page.locator('.st-option', { hasText: `Stimmt ${await nr()}` }).click()
+      if (round || n > 1) {
+        await reveal.click()
+        await page.locator('.st-option', { hasText: `Stimmt ${await nr()}` }).click()
+      } else assert.equal(await nr(), onStart)
       await page.getByRole('button', { name: /Nächste Frage|Quiz beenden/ }).click()
     }
     await page.getByText('3 von 3 richtig').waitFor()
@@ -1613,6 +1626,34 @@ test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async (
     return area > 0 && Math.abs(area - 48 - w) <= 1
   })
   await page.setViewportSize(size)
+
+  // Langes Quiz: Nach der ersten Etappe kann man aufhören und macht später genau dort weiter.
+  const db3 = new DatabaseSync(env.KAIRO_DB_PATH)
+  db3
+    .prepare('UPDATE study_topics SET content = ? WHERE id = ?')
+    .run(
+      JSON.stringify({ summary: 'S', overview: 'O', questions: [1, 2, 3, 4, 5, 6, 7, 8].map(q) }),
+      k1.id,
+    )
+  db3.close()
+  const k1Url = `${base}/notes?open=${encodeURIComponent(k1.path)}&quiz=1`
+  await page.goto(k1Url)
+  await page.getByRole('button', { name: 'Quiz starten' }).click()
+  for (const n of [1, 2, 3, 4]) {
+    await page.getByText(`Etappe 1 von 2 · Frage ${n} von 8`).waitFor()
+    await reveal.click()
+    await page.locator('.st-option', { hasText: `Stimmt ${await nr()}` }).click()
+    await page.getByRole('button', { name: 'Nächste Frage' }).click()
+  }
+  await page.getByText('Etappe 1 von 2 geschafft').waitFor()
+  await page.getByText('4 von 4 richtig').waitFor()
+  await page.reload()
+  await page.getByRole('button', { name: 'Weiter mit Etappe 2' }).waitFor()
+  await page.getByRole('link', { name: 'Später weitermachen' }).click()
+  await page.locator('.sv-open').first().waitFor()
+  await page.goto(k1Url)
+  await page.getByRole('button', { name: 'Quiz fortsetzen' }).click()
+  await page.getByText('Etappe 2 von 2 · Frage 5 von 8').waitFor()
 
   // Aufgabe zum Eintippen, ohne Jarvis: Mit der Musterlösung vergleichen und selbst bewerten.
   const db2 = new DatabaseSync(env.KAIRO_DB_PATH)

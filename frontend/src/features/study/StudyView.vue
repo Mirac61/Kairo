@@ -29,7 +29,15 @@ import { stageOf } from '@/lib/cards'
 import { addDays, dur, entryMinutes, examText, ymd } from '@/lib/dates'
 import { t } from '@/lib/i18n'
 import { store } from '@/lib/storage'
-import { folders, nextTopic, roundQuestions, shortName } from '@/lib/study'
+import {
+  folders,
+  isTask,
+  nextTopic,
+  roundQuestions,
+  shortName,
+  unlockedBy,
+  type QuizRun,
+} from '@/lib/study'
 
 // Lernseite: ein Modul mit Prüfung, Themen (Dateien aus dem Notizordner). ?module= in der URL.
 const route = useRoute()
@@ -105,22 +113,39 @@ const hasRound = computed(() => !!study.value && roundQuestions(study.value.topi
 
 // ?quiz=<Thema> zeigt nur das Quiz, ?round=<Nummer> eine kurze Runde; eine neue Nummer mischt neue Fragen.
 const again = () =>
-  router.replace({ query: { ...route.query, round: Number(route.query.round) + 1 } })
+  router.replace({
+    query: { ...route.query, round: Number(route.query.round) + 1 },
+    state: { run: '' }, // sonst bliebe die Runde von der Startseite hängen
+  })
 const quiz = computed(() => {
   const s = study.value
   const x = s?.topics.find((o) => o.id === route.query.quiz)
-  const questions = x ? x.content?.questions : route.query.round && s && roundQuestions(s.topics)
+  // Von der Startseite kommt eine Runde mit, deren erste Frage schon beantwortet ist.
+  const started: QuizRun | undefined =
+    !x && route.query.round && history.state?.run ? JSON.parse(history.state.run) : undefined
+  const questions = x
+    ? x.content?.questions
+    : (started?.items.map((o) => o.q) ?? (route.query.round && s && roundQuestions(s.topics)))
   if (!s || !questions || !questions.length) return null
   const after = nextTopic(s, today, x?.path)
   return {
     topic: x,
     questions,
+    started,
     name: x ? shortName(x, s.topics) : t('Kurze Runde'),
     module: { id: s.project.id, name: s.project.name },
     jarvis: s.jarvis,
     deck: s.deck,
     cards: allCards.value,
-    next: after && { path: after.path, name: shortName(after, s.topics) },
+    next: after && {
+      path: after.path,
+      name: shortName(after, s.topics),
+      question: after.content?.questions.find((q) => !isTask(q))?.question,
+    },
+    unlocked: (x ? unlockedBy(x, s.topics, today) : []).map((o) => ({
+      path: o.path,
+      name: shortName(o, s.topics),
+    })),
   }
 })
 const mastered = computed(() => study.value?.topics.filter((x) => x.mastered_on).length ?? 0)

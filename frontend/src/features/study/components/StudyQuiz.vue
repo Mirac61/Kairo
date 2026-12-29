@@ -16,15 +16,19 @@ import { daysAgo, ymd } from '@/lib/dates'
 import { hasMath } from '@/lib/math'
 import { store } from '@/lib/storage'
 import StudyFigure from './StudyFigure.vue'
+import StudyOptions from './StudyOptions.vue'
 import {
   advance,
   explainPrompt,
   isRight,
   isTask,
+  legEnds,
   newRun,
   parseRun,
   plain,
   quizKey,
+  STAGES,
+  topicStage,
   wrongFirst,
   type QuizItem,
   type QuizRun,
@@ -35,12 +39,14 @@ import {
 const props = defineProps<{
   topic?: StudyTopic // fehlt bei der kurzen Runde: Die wird weder gewertet noch gemerkt
   questions: StudyQuestion[]
+  started?: QuizRun // kurze Runde, deren erste Frage schon auf der Startseite beantwortet ist
   name: string // kurzer Name ohne den Anfang, den alle Dateien teilen
   module: { id: string; name: string }
   jarvis: boolean
   deck: string
   cards: Card[]
-  next?: { path: string; name: string } // damit geht es nach dem Quiz weiter
+  next?: { path: string; name: string; question?: string } // damit geht es nach dem Quiz weiter
+  unlocked: { path: string; name: string }[] // steht seit diesem Quiz offen
 }>()
 const emit = defineEmits<{ changed: []; again: [] }>()
 
@@ -48,7 +54,7 @@ const busy = ref(false)
 const error = ref('')
 const key = props.topic && quizKey(props.topic.id)
 const run = ref<QuizRun>(
-  parseRun(key ? store.get(key) : null, props.questions) ?? newRun(props.questions),
+  (key ? parseRun(store.get(key), props.questions) : props.started) ?? newRun(props.questions),
 )
 const shown = ref(run.value.answers[run.value.at] !== undefined) // Antworten aufgedeckt
 const root = ref<HTMLElement>()
@@ -136,6 +142,22 @@ const score = computed(() => {
     tasks: count(true),
   }
 })
+const passed = computed(() => !!props.topic && score.value.percent >= 60)
+const stage = computed(() => (props.topic ? topicStage(props.topic) : 0))
+
+// Etappen: Zwischenstand nach etwa fünf Fragen, damit ein langes Quiz ein nahes Ende hat.
+const ends = legEnds(run.value.first)
+const leg = computed(() => ends.filter((n) => n <= at.value).length) // geschaffte Etappen
+const legScore = computed(() => {
+  const from = ends[leg.value - 2] ?? 0
+  const xs = steps.value.slice(from, at.value)
+  return { n: xs.filter((x) => x.state === 'right').length, m: xs.length }
+})
+function nextLeg() {
+  run.value.rest = false
+  void focusStep()
+}
+
 const file = computed(
   () => props.topic && { path: '/notes', query: { open: props.topic.path, quiz: '1' } },
 )
@@ -238,8 +260,31 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
     </div>
     <p v-if="error" class="st-err" role="alert">{{ error }}</p>
 
-    <section v-if="!run.done && item" class="st-body">
+    <section v-if="run.rest" class="st-body">
+      <p class="st-score" tabindex="-1" data-focus>
+        {{ $t('Etappe {n} von {m} geschafft', { n: leg, m: ends.length }) }}
+      </p>
+      <p class="st-hint">
+        {{ $t('{n} von {m} richtig', legScore) }} · {{ $t('Dein Stand ist gespeichert.') }}
+      </p>
+      <div class="st-actions">
+        <button type="button" class="btn btn-primary" @click="nextLeg">
+          {{ $t('Weiter mit Etappe {n}', { n: leg + 1 }) }}
+        </button>
+        <RouterLink
+          class="btn btn-ghost"
+          :to="{ path: '/study', query: { module: module.id } }"
+          @click="run.rest = false"
+          >{{ $t('Später weitermachen') }}</RouterLink
+        >
+      </div>
+    </section>
+
+    <section v-else-if="!run.done && item" class="st-body">
       <p class="st-count" tabindex="-1" data-focus>
+        <template v-if="ends.length > 1 && at < run.first"
+          >{{ $t('Etappe {n} von {m}', { n: leg + 1, m: ends.length }) }} ·
+        </template>
         {{
           at >= run.first
             ? $t('Fehler wiederholen · noch {n}', { n: run.items.length - at })
@@ -310,26 +355,13 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
           {{ $t('Antworten zeigen') }}
         </button>
       </template>
-      <div v-else class="st-options" role="group" :aria-label="$t('Antworten')" tabindex="-1">
-        <button
-          v-for="o in item.options"
-          :key="`${at}-${o}`"
-          type="button"
-          class="st-option"
-          :class="{
-            right: chosen !== undefined && o === item.q.correct,
-            wrong: chosen === o && o !== item.q.correct,
-          }"
-          :disabled="chosen !== undefined"
-          @click="run.answers[at] = o"
-        >
-          <CardText :text="o" />
-          <svg v-if="chosen !== undefined && o === item.q.correct" class="ic">
-            <use href="#i-check" />
-          </svg>
-          <svg v-else-if="chosen === o" class="ic"><use href="#i-x" /></svg>
-        </button>
-      </div>
+      <StudyOptions
+        v-else
+        :key="`o${at}`"
+        :item="item"
+        :chosen="chosen"
+        @choose="(o) => (run.answers[at] = o)"
+      />
       <div v-if="chosen !== undefined" class="st-explain" role="status" tabindex="-1">
         <b v-if="settled">{{ right ? $t('Richtig.') : $t('Nicht ganz.') }}</b>
         <b v-else>{{ $t('Vergleich selbst: Stimmt deine Lösung?') }}</b>
@@ -372,7 +404,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
       </p>
       <p v-if="topic" class="st-hint">
         <b>{{
-          score.percent >= 60
+          passed
             ? $t('Bestanden mit {n} %.', { n: score.percent })
             : $t('{n} %. Zum Bestehen brauchst du 60 %.', { n: score.percent })
         }}</b>
@@ -387,6 +419,30 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
         {{ $t('Fragen: {n} von {m}', score.questions) }} ·
         {{ $t('Aufgaben: {n} von {m}', score.tasks) }}
       </p>
+      <template v-if="passed && run.due">
+        <div v-if="stage > 1" class="st-level">
+          <span class="st-level-bar" aria-hidden="true"
+            ><i v-for="n in 4" :key="n" :class="{ on: n <= stage }"
+          /></span>
+          {{ $t('Stufe {n} von 4', { n: stage }) }}: <b>{{ $t(STAGES[stage]!) }}</b>
+        </div>
+        <p v-if="unlocked.length" class="st-unlocked">
+          {{ $t('Freigeschaltet:') }}
+          <RouterLink
+            v-for="x in unlocked"
+            :key="x.path"
+            class="btn btn-secondary"
+            :to="{ path: '/notes', query: { open: x.path, quiz: '1' } }"
+            >{{ x.name }}</RouterLink
+          >
+        </p>
+      </template>
+      <div v-if="next?.question" class="st-explain">
+        <p class="st-hint">
+          {{ $t('Eine der nächsten Fragen, aus {name}:', { name: next.name }) }}
+        </p>
+        <CardText class="st-tease" :text="next.question" />
+      </div>
       <button v-if="topic && !run.due && !busy" type="button" class="btn btn-primary" @click="save">
         {{ $t('Ergebnis speichern') }}
       </button>
@@ -611,35 +667,6 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
   margin-bottom: 12px;
   font-size: var(--fs-base);
 }
-.st-options {
-  display: grid;
-  gap: 8px;
-}
-.st-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 10px 14px;
-  text-align: left;
-  color: var(--tx-primary);
-  border: 1px solid var(--br-default);
-  border-radius: var(--r-m);
-  transition:
-    border-color var(--dur) var(--ease),
-    background var(--dur) var(--ease);
-}
-.st-option:hover:enabled {
-  border-color: var(--a-blue-hi);
-  background: color-mix(in srgb, var(--a-blue-hi) 10%, var(--bg-card));
-}
-.st-option.right {
-  border-color: var(--p-green);
-}
-.st-option.wrong {
-  border-color: var(--p-red);
-}
 .st-explain {
   margin-top: 16px;
   padding: 14px;
@@ -649,6 +676,50 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
 .st-score {
   font: 600 var(--fs-2xl)/1.3 var(--font-ui);
   margin: 0 0 8px;
+}
+.st-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.st-level-bar {
+  display: flex;
+  gap: 3px;
+  margin-right: 4px;
+}
+.st-level-bar i {
+  width: 22px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--bg-3);
+}
+.st-level-bar .on {
+  background: var(--p-green);
+}
+.st-unlocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.st-unlocked a {
+  height: auto;
+  min-height: 34px;
+  padding-block: 6px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.st-explain .st-hint:first-child {
+  margin: 0 0 8px;
+}
+.st-tease {
+  color: var(--tx-primary);
+  font-weight: 500;
 }
 .st-h {
   font: 600 var(--fs-base)/1.3 var(--font-ui);

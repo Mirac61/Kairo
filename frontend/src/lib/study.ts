@@ -24,6 +24,7 @@ export interface QuizRun {
   first: number
   due: string // nächster Termin, sobald das Ergebnis gespeichert ist
   done: boolean
+  rest?: boolean // eine Etappe ist geschafft, die nächste noch nicht begonnen
 }
 
 export const newRun = (qs: StudyQuestion[]): QuizRun => ({
@@ -41,12 +42,19 @@ export const newRun = (qs: StudyQuestion[]): QuizRun => ({
 export const isRight = (r: QuizRun, i: number) =>
   isTask(r.items[i]!.q) ? !!r.marks[i]?.right : r.answers[i] === r.items[i]!.q.correct
 
+// Ein langes Quiz läuft in Etappen von etwa fünf Fragen: nach wie vielen Fragen jede endet.
+export function legEnds(first: number): number[] {
+  const n = Math.max(1, Math.round(first / 5))
+  return Array.from({ length: n }, (_, i) => Math.round(((i + 1) * first) / n))
+}
+
 // Nach der Antwort auf die aktuelle Frage: zur nächsten, sonst ist das Quiz fertig.
 export function advance(r: QuizRun) {
   if (!isRight(r, r.at)) r.items.push(...quizItems([r.items[r.at]!.q]))
   r.draft = ''
   if (r.at < r.items.length - 1) r.at++
   else r.done = true
+  r.rest = !r.done && r.at < r.first && legEnds(r.first).includes(r.at)
 }
 
 export const wrongFirst = (r: QuizRun) =>
@@ -81,6 +89,15 @@ export function parseRun(raw: string | null, qs: StudyQuestion[]): QuizRun | nul
 export const unmet = (x: StudyTopic, topics: StudyTopic[]) =>
   topics.filter((o) => x.requires.includes(o.id) && !o.missing && !o.mastered_on)
 
+// Themen, die mit dem heute zum ersten Mal bestandenen x offen stehen.
+export const unlockedBy = (x: StudyTopic, topics: StudyTopic[], today: string) =>
+  x.mastered_on !== today
+    ? []
+    : topics.filter(
+        (o) =>
+          o.requires.includes(x.id) && !o.mastered_on && !o.missing && !unmet(o, topics).length,
+      )
+
 // Die Sperre ist weich: 'later' heißt nur „erst etwas anderes“, öffnen geht trotzdem.
 export type NodeState = 'mastered' | 'open' | 'later'
 export const nodeState = (x: StudyTopic, topics: StudyTopic[]): NodeState =>
@@ -88,6 +105,7 @@ export const nodeState = (x: StudyTopic, topics: StudyTopic[]): NodeState =>
 
 // Wie fest ein Thema sitzt, mit denselben Grenzen wie bei den Lernkarten: 0 neu, 1 angefangen (letztes Quiz
 // nicht bestanden), 2 bestanden, 3 sitzt (7 Tage Abstand), 4 sitzt sicher (30 Tage).
+export const STAGES = ['Neu', 'Angefangen', 'Bestanden', 'Sitzt', 'Sitzt sicher']
 export const topicStage = (x: StudyTopic) =>
   !x.due
     ? 0

@@ -7,6 +7,7 @@ import {
   cellWidth,
   nodeState,
   shortName,
+  STAGES,
   splitName,
   topicStage,
   treeRows,
@@ -24,13 +25,6 @@ const STRETCH = 2.3 // die Karten selbst wachsen nur bis 200px, der Rest wird Ab
 
 const mastered = computed(() => props.topics.filter((x) => x.mastered_on).length)
 
-const STAGES = computed(() => [
-  t('Neu'),
-  t('Angefangen'),
-  t('Bestanden'),
-  t('Sitzt'),
-  t('Sitzt sicher'),
-])
 const legend = computed(() => [
   t('Angefangen'),
   t('Bestanden (ab 60 %)'),
@@ -50,7 +44,7 @@ const node = (topic: StudyTopic) => {
     : stage && topic.due <= props.today
       ? t('Heute dran')
       : stage
-        ? STAGES.value[stage]!
+        ? t(STAGES[stage]!)
         : state === 'later'
           ? t('Erst {names}', { names: first.join(', ') })
           : topic.id === props.next

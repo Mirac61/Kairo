@@ -179,12 +179,6 @@ a.st-row-t:hover {
   color: var(--a-blue-tx);
 }
 
-.st-study-acts {
-  flex: none;
-  display: flex;
-  gap: 8px;
-}
-
 /* Aktionen liegen über der Zeile und belegen keinen Platz, solange sie verborgen sind. */
 .st-row-acts {
   position: absolute;
@@ -249,22 +243,13 @@ a.st-row-t:hover {
   .start .st-col-p {
     display: none;
   }
-  .start .st-row.wrap,
-  .start .st-study {
+  .start .st-row.wrap {
     flex-wrap: wrap;
     row-gap: 0;
   }
   .start .st-row.wrap .st-row-acts {
     flex-basis: 100%;
     justify-content: flex-end;
-  }
-  .st-study .st-row-t,
-  .st-study-acts {
-    flex-basis: 100%;
-  }
-  .st-study-acts {
-    justify-content: flex-end;
-    padding-bottom: 12px;
   }
 }
 @media (hover: none), (max-width: 699px) {

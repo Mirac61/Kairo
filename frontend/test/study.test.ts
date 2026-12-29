@@ -6,6 +6,7 @@ import {
   explainPrompt,
   folders,
   labelBoxes,
+  legEnds,
   newRun,
   nextTopic,
   nodeState,
@@ -16,6 +17,7 @@ import {
   cellWidth,
   splitName,
   topicStage,
+  unlockedBy,
   sharedPrefix,
   treeRows,
   wrongFirst,
@@ -47,6 +49,37 @@ test('Quiz: Fehler kommen wieder, bis sie sitzen; es zählt die erste Antwort', 
     wrongFirst(run).map((x) => [x.q.question, x.chosen]),
     [[first, 'B']],
   )
+})
+
+test('Etappen: etwa fünf Fragen, Pause dazwischen, aber nicht am Ende oder bei Wiederholungen', () => {
+  assert.deepEqual(legEnds(5), [5])
+  assert.deepEqual(legEnds(8), [4, 8])
+  assert.deepEqual(legEnds(18), [5, 9, 14, 18])
+  assert.deepEqual(legEnds(24), [5, 10, 14, 19, 24])
+  const run = newRun(Array.from({ length: 8 }, (_, i) => ({ ...q, question: `Q${i}` })))
+  const rests: number[] = []
+  for (let i = 0; !run.done; i++) {
+    run.answers[run.at] = i ? 'A' : 'B' // die erste falsch, sie kommt am Ende wieder
+    advance(run)
+    if (run.rest) rests.push(run.at)
+  }
+  assert.equal(run.items.length, 9)
+  assert.deepEqual(rests, [4])
+})
+
+test('unlockedBy: nur was seit heute ganz offen steht', () => {
+  const topic = (id: string, requires: string[], mastered_on = '') =>
+    ({ id, requires, mastered_on, missing: false }) as unknown as StudyTopic
+  const all = [
+    topic('a', [], '2027-01-10'),
+    topic('b', ['a']),
+    topic('c', ['a', 'b']), // b fehlt noch
+    topic('d', ['a'], '2027-01-02'),
+    topic('e', []),
+  ]
+  const ids = (today: string) => unlockedBy(all[0]!, all, today).map((x) => x.id)
+  assert.deepEqual(ids('2027-01-10'), ['b'])
+  assert.deepEqual(ids('2027-01-11'), []) // eine Wiederholung schaltet nichts neu frei
 })
 
 test('parseRun: setzt fort, aber nicht mit einem neu erstellten Quiz', () => {

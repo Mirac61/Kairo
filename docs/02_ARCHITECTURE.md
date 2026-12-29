@@ -387,6 +387,9 @@ gewertet wird die erste Antwort. Ein angefangenes Quiz liegt im Browser
 Die Startseite zeigt das nächste Thema: aus dem Modul mit dem nächsten Lernblock von heute, sonst
 aus dem mit der nächsten Prüfung. Die „Kurze Runde“ (`/study?module=…&round=1`) fragt fünf gespeicherte
 Ankreuzfragen aus schon abgefragten Themen ab; sie braucht kein Claude und ändert den Lernstand nicht.
+Ihre erste Frage steht schon auf der Startseite: Die Antwort startet die Runde (Zwischenstand in `history.state`).
+Ein langes Quiz läuft in Etappen von etwa fünf Fragen. Am Ende stehen die Lernstufe, die neu
+offenen Themen und eine Frage aus dem nächsten Thema, falls dessen Quiz schon erstellt ist.
 `study_priority` wird zurzeit nicht ausgewertet.
 
 **Aufgaben:** Fragen ohne falsche Antworten (`wrong` leer) sind Aufgaben mit eingetippter
