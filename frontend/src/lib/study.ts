@@ -1,5 +1,5 @@
 // Reine Logik der Lernseite, ohne Vue und DOM (test/study.test.ts).
-import type { NoteNode, Study, StudyQuestion, StudyTopic } from '@/api/client'
+import type { NoteNode, Project, Study, StudyQuestion, StudyTopic } from '@/api/client'
 import { SETTLED_DAYS, shuffled } from './cards.ts'
 
 export interface QuizItem {
@@ -54,6 +54,13 @@ export const wrongFirst = (r: QuizRun) =>
     .slice(0, r.first)
     .map((x, i) => ({ q: x.q, chosen: r.answers[i]! }))
     .filter((_, i) => !isRight(r, i))
+
+// Kurze Runde: ein paar gespeicherte Fragen aus Themen, deren Quiz schon gemacht ist. Neue Themen fehlen, sonst wären
+// ihre Antworten vor dem ersten Quiz verraten. Nur Ankreuzfragen: Aufgaben dauern länger und kosten Jarvis-Budget.
+export const roundQuestions = (topics: StudyTopic[]): StudyQuestion[] =>
+  shuffled(
+    topics.flatMap((x) => (x.due && x.content?.questions.filter((q) => !isTask(q))) || []),
+  ).slice(0, 5)
 
 // Hier liegt der Stand eines Quiz im Browser, samt Ergebnis, bis es neu gestartet wird.
 export const quizKey = (topicId: string) => `kairo-quiz-${topicId}`
@@ -218,6 +225,18 @@ export function nextTopic(s: Study, today: string, current = ''): StudyTopic | u
     open.find((x) => !x.due && !unmet(x, s.topics).length) ??
     open.find((x) => !x.due)
   )
+}
+
+// Module für „Lernen“ auf der Startseite: erst das mit dem nächsten Lernblock, dann nach Prüfung, danach keins mehr.
+// blocks sind die Titel der restlichen Termine von heute; Lernblöcke heißen „Modul: Themen“.
+export function studyModules(projects: Project[], blocks: string[], today: string): Project[] {
+  const block = (p: Project) => {
+    const i = blocks.findIndex((title) => title.startsWith(`${p.name}: `))
+    return i < 0 ? blocks.length : i
+  }
+  return projects
+    .filter((p) => p.kind === 'MODULE' && p.status === 'ACTIVE' && (p.exam_date || '9') >= today)
+    .sort((a, b) => block(a) - block(b) || (a.exam_date || '9').localeCompare(b.exam_date || '9'))
 }
 
 // Alle Ordner des Notizbaums als Pfade.

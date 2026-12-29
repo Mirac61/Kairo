@@ -384,6 +384,9 @@ erst auf Knopfdruck. Falsche Fragen kommen in derselben Runde wieder,
 gewertet wird die erste Antwort. Ein angefangenes Quiz liegt im Browser
 (`localStorage`), nicht auf dem Server. Der Überblick steht neben der Datei
 (`/notes?open=…&quiz=1`), das Quiz läuft auf einer eigenen Seite (`/study?module=…&quiz=<Thema>`).
+Die Startseite zeigt das nächste Thema: aus dem Modul mit dem nächsten Lernblock von heute, sonst
+aus dem mit der nächsten Prüfung. Die „Kurze Runde“ (`/study?module=…&round=1`) fragt fünf gespeicherte
+Ankreuzfragen aus schon abgefragten Themen ab; sie braucht kein Claude und ändert den Lernstand nicht.
 `study_priority` wird zurzeit nicht ausgewertet.
 
 **Aufgaben:** Fragen ohne falsche Antworten (`wrong` leer) sind Aufgaben mit eingetippter

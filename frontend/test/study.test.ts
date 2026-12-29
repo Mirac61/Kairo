@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Study, StudyTopic } from '../src/api/client.ts'
+import type { Project, Study, StudyTopic } from '../src/api/client.ts'
 import {
   advance,
   explainPrompt,
@@ -11,6 +11,8 @@ import {
   nodeState,
   parseRun,
   quizItems,
+  roundQuestions,
+  studyModules,
   cellWidth,
   splitName,
   topicStage,
@@ -88,6 +90,37 @@ test('nextTopic: Wiederholungen vor neuem Stoff', () => {
   assert.equal(next(true, all.slice(2)), 'neu')
   assert.equal(next(true, all.slice(4)), undefined)
   assert.equal(next(false, all), undefined) // ohne Jarvis und ohne Quiz geht nichts weiter
+})
+
+test('roundQuestions: fünf Ankreuzfragen, nur aus schon abgefragten Themen', () => {
+  const qs = (id: string) => Array.from({ length: 4 }, (_, i) => ({ ...q, question: `${id}${i}` }))
+  const topic = (id: string, due: string, extra: object[] = []) =>
+    ({ due, content: { questions: [...qs(id), ...extra] } }) as unknown as StudyTopic
+  const task = { ...q, question: 'Aufgabe', wrong: [] }
+  const all = [topic('a', '2027-01-09', [task]), topic('b', '2027-02-01'), topic('neu', '')]
+  const round = roundQuestions(all).map((x) => x.question)
+  assert.equal(new Set(round).size, 5)
+  assert.ok(round.every((x) => /^[ab]\d$/.test(x)))
+  assert.deepEqual(
+    roundQuestions([topic('neu', ''), { due: 'x', content: null } as StudyTopic]),
+    [],
+  )
+})
+
+test('studyModules: Lernblock von heute, dann nächste Prüfung, nichts nach der Prüfung', () => {
+  const module = (name: string, exam_date: string | null, x: Partial<Project> = {}) =>
+    ({ name, exam_date, kind: 'MODULE', status: 'ACTIVE', ...x }) as Project
+  const all = [
+    module('Ohne Termin', null),
+    module('Spät', '2027-02-01'),
+    module('Bald', '2027-01-10'),
+    module('Vorbei', '2027-01-09'),
+    module('Projekt', '2027-01-11', { kind: 'PROJECT' }),
+    module('Alt', '2027-01-12', { status: 'COMPLETED' }),
+  ]
+  const names = (blocks: string[]) => studyModules(all, blocks, '2027-01-10').map((p) => p.name)
+  assert.deepEqual(names([]), ['Bald', 'Spät', 'Ohne Termin'])
+  assert.deepEqual(names(['Zahnarzt', 'Spät: K1, K2']), ['Spät', 'Bald', 'Ohne Termin'])
 })
 
 test('folders: verschachtelt, ohne Dateien', () => {

@@ -7,7 +7,6 @@ import {
   errorMessage,
   finishStudyQuiz,
   type Card,
-  type StudyContent,
   type StudyQuestion,
   type StudyTopic,
 } from '@/api/client'
@@ -34,7 +33,8 @@ import {
 // Das Quiz als eigene Seite unter „Lernen“, ohne die Unterlagen daneben: Fragen, Aufgaben, dann Ergebnis und Fehler.
 // Es arbeitet auf einer Kopie der Fragen, damit ein Neuladen im Hintergrund es nicht unterbricht.
 const props = defineProps<{
-  topic: StudyTopic & { content: StudyContent }
+  topic?: StudyTopic // fehlt bei der kurzen Runde: Die wird weder gewertet noch gemerkt
+  questions: StudyQuestion[]
   name: string // kurzer Name ohne den Anfang, den alle Dateien teilen
   module: { id: string; name: string }
   jarvis: boolean
@@ -42,13 +42,14 @@ const props = defineProps<{
   cards: Card[]
   next?: { path: string; name: string } // damit geht es nach dem Quiz weiter
 }>()
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ changed: []; again: [] }>()
 
 const busy = ref(false)
 const error = ref('')
-const key = quizKey(props.topic.id)
-const questions = props.topic.content.questions
-const run = ref<QuizRun>(parseRun(store.get(key), questions) ?? newRun(questions))
+const key = props.topic && quizKey(props.topic.id)
+const run = ref<QuizRun>(
+  parseRun(key ? store.get(key) : null, props.questions) ?? newRun(props.questions),
+)
 const shown = ref(run.value.answers[run.value.at] !== undefined) // Antworten aufgedeckt
 const root = ref<HTMLElement>()
 
@@ -64,7 +65,7 @@ const settled = computed(() => chosen.value !== undefined && (!task.value || !!m
 const last = computed(() => at.value === run.value.items.length - 1 && right.value)
 
 // Der Stand liegt im Browser, auch das Ergebnis: Es bleibt nach Neuladen oder Zurück stehen, bis man neu startet.
-watch(run, (r) => store.set(key, JSON.stringify(r)), { deep: true })
+if (key) watch(run, (r) => store.set(key, JSON.stringify(r)), { deep: true })
 
 async function act(fn: () => Promise<unknown>) {
   if (busy.value) return
@@ -135,7 +136,9 @@ const score = computed(() => {
     tasks: count(true),
   }
 })
-const file = computed(() => ({ path: '/notes', query: { open: props.topic.path, quiz: '1' } }))
+const file = computed(
+  () => props.topic && { path: '/notes', query: { open: props.topic.path, quiz: '1' } },
+)
 
 const checking = ref(false)
 // Jarvis bewertet. Geht das nicht, steht die Musterlösung trotzdem da und man bewertet selbst.
@@ -147,7 +150,7 @@ async function submit() {
   const q = r.items[i]!.q
   // Ein genau getroffener Begriff braucht Jarvis nicht.
   if (q.page && plain(answer) === plain(q.correct)) r.marks[i] = { right: true, feedback: '' }
-  else if (props.jarvis) {
+  else if (props.jarvis && props.topic) {
     checking.value = true
     try {
       r.marks[i] = await checkStudyAnswer(props.topic.id, r.items[i]!.q.question, answer)
@@ -175,12 +178,15 @@ function goOn() {
   if (!run.value.due && (run.value.at === run.value.first || run.value.done)) void save()
 }
 
-const save = () =>
-  act(async () => {
+async function save() {
+  const topic = props.topic
+  if (!topic) return
+  await act(async () => {
     const r = run.value
-    r.due = (await finishStudyQuiz(props.topic.id, r.first - wrong.value.length, r.first)).due
+    r.due = (await finishStudyQuiz(topic.id, r.first - wrong.value.length, r.first)).due
     emit('changed')
   })
+}
 
 // Gleiche Frage = gleiche Karte, darum entsteht sie nur einmal.
 const added = ref(new Set<string>())
@@ -204,7 +210,7 @@ const addCards = (qs: StudyQuestion[]) =>
   })
 
 const explain = (x: { q: QuizItem['q']; chosen: string }) =>
-  askJarvis(explainPrompt(props.name, x.q, x.chosen))
+  askJarvis(explainPrompt(props.topic ? props.name : props.module.name, x.q, x.chosen))
 </script>
 
 <template>
@@ -244,7 +250,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
       </p>
       <CardText :key="at" class="st-q" :class="{ task }" :text="item.q.question" />
       <StudyFigure
-        v-if="item.q.page"
+        v-if="topic && item.q.page"
         :key="`p${at}`"
         :path="topic.path"
         :page="item.q.page"
@@ -364,7 +370,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
       <p class="st-score" tabindex="-1" data-focus>
         {{ $t('{n} von {m} richtig', { n: score.n, m: run.first }) }}
       </p>
-      <p class="st-hint">
+      <p v-if="topic" class="st-hint">
         <b>{{
           score.percent >= 60
             ? $t('Bestanden mit {n} %.', { n: score.percent })
@@ -381,7 +387,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
         {{ $t('Fragen: {n} von {m}', score.questions) }} ·
         {{ $t('Aufgaben: {n} von {m}', score.tasks) }}
       </p>
-      <button v-if="!run.due && !busy" type="button" class="btn btn-primary" @click="save">
+      <button v-if="topic && !run.due && !busy" type="button" class="btn btn-primary" @click="save">
         {{ $t('Ergebnis speichern') }}
       </button>
       <div class="st-actions">
@@ -397,9 +403,12 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
           :to="{ path: '/study', query: { module: module.id } }"
           >{{ $t('Zurück zu den Themen') }}</RouterLink
         >
-        <RouterLink class="btn btn-ghost" :to="file">{{
+        <RouterLink v-if="file" class="btn btn-ghost" :to="file">{{
           $t('Überblick nochmal lesen')
         }}</RouterLink>
+        <button v-else type="button" class="btn btn-secondary" @click="emit('again')">
+          {{ $t('Noch eine Runde') }}
+        </button>
         <button
           v-if="newCards.length"
           type="button"

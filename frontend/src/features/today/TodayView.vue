@@ -5,6 +5,7 @@ import {
   api,
   completeHabit,
   dueCards,
+  getStudy,
   goalToday,
   isOpen,
   readNote,
@@ -25,6 +26,7 @@ import { journalPath, parseEntry } from '@/lib/journal'
 import { prefs } from '@/lib/prefs'
 import { dayWindow, dormantProjects, heroKind, timeLeft } from '@/lib/startPage'
 import { store } from '@/lib/storage'
+import { nextTopic, roundQuestions, shortName, studyModules } from '@/lib/study'
 import TodayAskBar from './components/TodayAskBar.vue'
 import TodayHeroCard from './components/TodayHeroCard.vue'
 import TodayLeftovers from './components/TodayLeftovers.vue'
@@ -243,6 +245,32 @@ onMounted(() => {
   )
 })
 
+// Lernen: im ersten Modul, in dem noch etwas dran ist, das nächste Thema.
+const study = ref<{ module: Project; name: string; path: string; round: boolean } | null>(null)
+async function loadStudy() {
+  const day = today.value?.date
+  if (!day) return
+  const titles = blocks.value.filter((b) => b.kind === 'event' && b.end > nowMin.value)
+  const modules = studyModules(
+    [...projectsById.value.values()],
+    titles.map((b) => b.title),
+    day,
+  )
+  for (const module of modules) {
+    const s = await getStudy(module.id)
+    const next = nextTopic(s, day)
+    if (!next) continue
+    study.value = {
+      module,
+      name: shortName(next, s.topics),
+      path: next.path,
+      round: roundQuestions(s.topics).length > 0,
+    }
+    return
+  }
+}
+watch(loaded, () => void loadStudy().catch(() => {}), { once: true })
+
 const resting = computed(() =>
   dormantProjects<Project>([...projectsById.value.values()], projectStats.value, Date.now()),
 )
@@ -364,6 +392,37 @@ watch(
           @toggle-plan="togglePlan"
           @skip-plan="skipPlan"
         />
+
+        <section v-if="study" class="start-part">
+          <div class="start-ph">
+            <h2>
+              <RouterLink :to="{ path: '/study', query: { module: study.module.id } }">{{
+                $t('Lernen')
+              }}</RouterLink>
+            </h2>
+            <span class="start-count">{{ study.module.name }}</span>
+          </div>
+          <ul class="start-rows">
+            <li class="st-row st-study">
+              <span class="st-row-t"
+                ><span class="t">{{ study.name }}</span></span
+              >
+              <span class="st-study-acts">
+                <RouterLink
+                  v-if="study.round"
+                  class="btn btn-ghost"
+                  :to="{ path: '/study', query: { module: study.module.id, round: '1' } }"
+                  >{{ $t('Kurze Runde') }}</RouterLink
+                >
+                <RouterLink
+                  class="btn btn-secondary"
+                  :to="{ path: '/notes', query: { open: study.path, quiz: '1' } }"
+                  >{{ $t('Weiterlernen') }}</RouterLink
+                >
+              </span>
+            </li>
+          </ul>
+        </section>
 
         <section v-if="blocks.some((b) => b.kind === 'event')" class="start-part">
           <div class="start-ph">

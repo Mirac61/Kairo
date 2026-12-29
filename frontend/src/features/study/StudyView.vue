@@ -30,7 +30,7 @@ import { addDays, dur, entryMinutes, ymd } from '@/lib/dates'
 import { t } from '@/lib/i18n'
 import { examIn } from '@/lib/overview'
 import { store } from '@/lib/storage'
-import { folders, nextTopic, shortName } from '@/lib/study'
+import { folders, nextTopic, roundQuestions, shortName } from '@/lib/study'
 
 // Lernseite: ein Modul mit Prüfung, Themen (Dateien aus dem Notizordner). ?module= in der URL.
 const route = useRoute()
@@ -107,16 +107,21 @@ const exam = computed(() => {
 })
 
 const next = computed(() => study.value && nextTopic(study.value, today))
+const hasRound = computed(() => !!study.value && roundQuestions(study.value.topics).length > 0)
 
-// ?quiz=<Thema> zeigt nur das Quiz.
+// ?quiz=<Thema> zeigt nur das Quiz, ?round=<Nummer> eine kurze Runde; eine neue Nummer mischt neue Fragen.
+const again = () =>
+  router.replace({ query: { ...route.query, round: Number(route.query.round) + 1 } })
 const quiz = computed(() => {
   const s = study.value
   const x = s?.topics.find((o) => o.id === route.query.quiz)
-  if (!s || !x?.content) return null
-  const after = nextTopic(s, today, x.path)
+  const questions = x ? x.content?.questions : route.query.round && s && roundQuestions(s.topics)
+  if (!s || !questions || !questions.length) return null
+  const after = nextTopic(s, today, x?.path)
   return {
-    topic: { ...x, content: x.content },
-    name: shortName(x, s.topics),
+    topic: x,
+    questions,
+    name: x ? shortName(x, s.topics) : t('Kurze Runde'),
     module: { id: s.project.id, name: s.project.name },
     jarvis: s.jarvis,
     deck: s.deck,
@@ -168,7 +173,12 @@ const fileName = (p: string) => p.slice((study.value?.project.notes_folder?.leng
 
 <template>
   <div v-if="quiz" class="view-inner">
-    <StudyQuiz :key="quiz.topic.id" v-bind="quiz" @changed="load" />
+    <StudyQuiz
+      :key="quiz.topic?.id ?? `round-${moduleId}-${route.query.round}`"
+      v-bind="quiz"
+      @changed="load"
+      @again="again"
+    />
   </div>
   <div v-else class="view-inner">
     <PageHeader :title="$t('Lernen')">
@@ -255,6 +265,12 @@ const fileName = (p: string) => p.slice((study.value?.project.notes_folder?.leng
             class="btn btn-primary"
             :to="{ path: '/notes', query: { open: next.path, quiz: '1' } }"
             >{{ $t('Weiterlernen: {name}', { name: shortName(next, study.topics) }) }}</RouterLink
+          >
+          <RouterLink
+            v-if="hasRound"
+            class="btn btn-secondary"
+            :to="{ path: '/study', query: { module: moduleId, round: '1' } }"
+            >{{ $t('Kurze Runde') }}</RouterLink
           >
           <span class="sv-hint">
             {{

@@ -1564,6 +1564,30 @@ test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async (
   await page.getByText('1 von 2 Themen gelernt').waitFor()
   await page.getByRole('link', { name: 'Weiterlernen: K2 Folien' }).waitFor()
   await page.getByRole('link', { name: 'Lernkarten: 3 fällig, 0 von 3 sitzen' }).waitFor()
+  // Kurze Runde von der Startseite: nur Fragen aus gelernten Themen, der Lernstand bleibt.
+  const module = (await api('/projects')).find((p) => p.name === 'Lernfach')
+  const state = async () =>
+    (await api(`/study/${module.id}`)).topics.map((x) => [x.due, x.last_score])
+  const before = await state()
+  await page.goto(`${base}/today`)
+  const learn = page.locator('.st-study')
+  await learn.getByText('K2 Folien').waitFor()
+  const learnHref = await learn.getByRole('link', { name: 'Weiterlernen' }).getAttribute('href')
+  assert.equal(new URL(learnHref, base).searchParams.get('open'), 'Lernfach/K2 Folien.pdf')
+  await learn.getByRole('link', { name: 'Kurze Runde' }).click()
+  for (let round = 0; round < 2; round++) {
+    for (const n of [1, 2, 3]) {
+      await page.getByText(`Frage ${n} von 3`).waitFor()
+      await reveal.click()
+      await page.locator('.st-option', { hasText: `Stimmt ${await nr()}` }).click()
+      await page.getByRole('button', { name: /Nächste Frage|Quiz beenden/ }).click()
+    }
+    await page.getByText('3 von 3 richtig').waitFor()
+    assert.equal(await page.getByText(/Bestanden|Ergebnis speichern/).count(), 0)
+    if (!round) await page.getByRole('button', { name: 'Noch eine Runde' }).click()
+  }
+  assert.deepEqual(await state(), before)
+  await page.locator('.st-back').click()
   // Das Quiz bleibt gespeichert und lässt sich wiederholen.
   await page.locator('.sv-open', { hasText: 'Quiz gespeichert' }).first().waitFor()
   await page.getByRole('link', { name: 'Quiz: K1 Einführung' }).click()
