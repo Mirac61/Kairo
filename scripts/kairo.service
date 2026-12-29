@@ -1,6 +1,6 @@
 [Unit]
 Description=Kairo Personal OS
-After=network-online.target wg-quick@wg0.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
@@ -9,13 +9,11 @@ User=PI_USER
 WorkingDirectory=PI_ZIEL
 ExecStart=PI_ZIEL/kairo
 Restart=always
-# Ohne HTTPS bindet Kairo an die WireGuard-Adresse: nur per VPN erreichbar und
-# mit Login (bei Nicht-localhost-Bind automatisch). Mit HTTPS (deploy.sh, wenn ein
-# Zertifikat aus scripts/https-cert.sh vorliegt) lauscht Kairo nur auf 127.0.0.1
-# hinter Caddy; Login und Secure-Cookie sind dann ausdrücklich an.
-Environment="KAIRO_HOST=PI_HOST"
-Environment="KAIRO_AUTH=PI_AUTH"
-Environment="KAIRO_COOKIE_SECURE=PI_SECURE"
+# Nur auf dem Pi selbst erreichbar; Tailscale reicht es per HTTPS weiter. Weil Kairo
+# damit an localhost bindet, müssen Login und Secure-Cookie ausdrücklich an sein.
+Environment="KAIRO_HOST=127.0.0.1"
+Environment="KAIRO_AUTH=true"
+Environment="KAIRO_COOKIE_SECURE=true"
 Environment="KAIRO_NOTES_DIR=PI_ZIEL/notes"
 Environment="KAIRO_DB_PATH=PI_ZIEL/data/kairo.db"
 

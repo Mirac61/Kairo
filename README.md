@@ -25,7 +25,7 @@ Kairo is a local-first planner for tasks, calendar events, habits, notes, goals,
 </p>
 <p align="center"><sub>Demo data, not a real account. Screenshots follow your light or dark theme.</sub></p>
 
-By default Kairo only listens on `127.0.0.1` and needs no account. When you bind it to another address (for example on a Raspberry Pi with `KAIRO_HOST=<wg-ip>`, reachable only through WireGuard), login is enabled automatically and the first start asks you to create the one account at `/setup`. On your laptop it stays login-free.
+By default Kairo only listens on `127.0.0.1` and needs no account. When you bind it to another address, login is enabled automatically; behind a proxy such as Tailscale on a Raspberry Pi, turn it on with `KAIRO_AUTH=true`. Then the first start asks you to create the one account at `/setup`. On your laptop it stays login-free.
 
 ## Table of Contents
 
@@ -108,6 +108,7 @@ Open <http://127.0.0.1:8742>. The Start page answers four questions: what is hap
 | **Notes** | Markdown, PDFs, images and code. Draw on PDFs, sketch with Excalidraw drawings embedded in notes, split view, templates |
 | **Goals** | Long-term goals with milestones and progress |
 | **Journal** | A daily page for reviewing the day and planning tomorrow |
+| **Study** | One page per university module: overview and quiz from your own notes and PDFs (needs an Anthropic API key), and quiz questions as flashcards |
 | **Flashcards** | Anki-style spaced repetition |
 | **Review** | A short review of your week |
 | **Trash** | Everything you delete can be restored |
@@ -206,7 +207,7 @@ More detail:
 - [`backend/README.md`](backend/README.md): configuration and environment variables
 - [`frontend/README.md`](frontend/README.md) and [`extension/README.md`](extension/README.md)
 - [`docs/`](docs/): vision, architecture, and roadmap (in German)
-- [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md): how to run Kairo on a Raspberry Pi behind WireGuard (`./deploy.sh`)
+- [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md): how to run Kairo on a Raspberry Pi behind Tailscale (`./deploy.sh`)
 - Releases are cut by [release-please](https://github.com/googleapis/release-please): Conventional Commits on `main` become a release PR with the version and `CHANGELOG.md`, and the tag it creates is built by `.goreleaser.yaml`
 
 ## Tests

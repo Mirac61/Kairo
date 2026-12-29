@@ -22,7 +22,7 @@ help:
 	@echo "make deploy-notes  lokalen Vault auf den Pi spiegeln (DRY=1 nur Vorschau)"
 
 deploy:
-	PI="$(PI)" ZIEL="$(ZIEL)" ./deploy.sh
+	PI="$(PI)" ZIEL="$(ZIEL)" ADRESSE="$(ADRESSE)" ./deploy.sh
 
 deploy-notes:
 	PI="$(PI)" ZIEL="$(ZIEL)" VAULT="$(VAULT)" ./deploy.sh --notes $(if $(DRY),--dry-run)

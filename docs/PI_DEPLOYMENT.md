@@ -1,29 +1,29 @@
-# Kairo auf dem Raspberry Pi (nur über VPN)
+# Kairo auf dem Raspberry Pi (nur über Tailscale)
 
-Kairo läuft auf dem Pi als systemd-Dienst und lauscht nur auf der
-WireGuard-Adresse `<wg-ip>`. Im Heimnetz oder Internet ist es damit
-nicht erreichbar, nur mit verbundenem VPN. Weil Kairo dann nicht an
-`127.0.0.1` bindet, ist Login automatisch aktiv. Lokal am Laptop bleibt
-Kairo wie bisher ohne Anmeldung.
+Kairo läuft auf dem Pi als systemd-Dienst und lauscht nur auf
+`127.0.0.1:8742`. Tailscale stellt es im eigenen Tailnet per HTTPS bereit;
+im Heimnetz oder Internet ist es nicht erreichbar. Login ist auf dem Pi
+immer an (`KAIRO_AUTH=true`). Lokal am Laptop bleibt Kairo ohne Anmeldung.
 
 ```text
-Laptop/Handy ──WireGuard──▶ Pi wg0 <wg-ip> ──▶ Kairo :8742 (Login)
+Laptop/Handy ──Tailscale──▶ https://kairo.<tailnet> ──▶ 127.0.0.1:8742 (Kairo, Login)
 ```
 
-## Voraussetzung: VPN auf dem Pi
+## Voraussetzung: Tailscale auf dem Pi
 
-Richte `wg0` mit deinem WireGuard-Setup ein (z. B. mit einem
-WireGuard-Skript aus deinem Netzwerk-Repository). Die Firewall lässt Kairo nur für
-das eigene Gerät durch, nicht für andere VPN-Teilnehmer – `<wg-client-ip>`
-ist die Adresse deines Notebooks im VPN:
+Tailscale auf Pi, Laptop und Handy installieren und im selben Tailnet anmelden.
+In der Tailscale-Konsole MagicDNS und HTTPS-Zertifikate einschalten. Danach Kairo bereitstellen:
 
 ```sh
-sudo ufw allow in on wg0 from <wg-client-ip> to any port 8742 proto tcp comment 'Kairo nur eigenes Geraet'
+sudo tailscale serve --bg --https=443 http://127.0.0.1:8742
 ```
 
-WireGuard prüft die Absenderadresse pro Peer (`AllowedIPs`), andere Geräte
-können sich also nicht als Adresse eines anderen Peers ausgeben. Kairo hat
-genau ein Konto, ein zweiter Nutzer bekommt keinen eigenen Bereich.
+Kairo ist dann unter `https://<pi-name>.<tailnet>` erreichbar. Diese Adresse in `.env` als `ADRESSE`
+eintragen. Ohne `ADRESSE` geht `deploy.sh` von einem eigenen Namen `https://kairo.<tailnet>` aus,
+wie ihn ein kleiner Proxy mit eigenem Tailscale-Knoten je App bereitstellt.
+
+Tailscale bringt gültige Zertifikate mit, ein eigenes ist nicht nötig. Kairo hat genau ein Konto,
+ein zweiter Nutzer bekommt keinen eigenen Bereich.
 
 ## Deployen
 
@@ -40,68 +40,18 @@ Pi. Auf dem Laptop holt `kairo update` bzw. Einstellungen → System die neue
 Fassung direkt von GitHub.
 
 Das Skript prüft die Architektur des Pi (`armv6l`, `armv7l`, `aarch64`)
-und liest die WireGuard-Adresse von `wg0` auf dem Pi aus. Danach baut es
-WebUI und Binary, kopiert alles nach `~/kairo` und installiert
-`scripts/kairo.service` als systemweiten Dienst. Daten liegen in
+und baut WebUI und Binary, kopiert alles nach `~/kairo` und installiert
+`scripts/kairo.service` als systemweiten Dienst. Zum Schluss ruft es Kairo über
+die Tailscale-Adresse auf und meldet, wenn sie nicht antwortet. Daten liegen in
 `~/kairo/data`, Notizen in `~/kairo/notes`. Bei jedem Start legt Kairo
 ein Backup an.
 
 ## Erstes Konto
 
-VPN verbinden und `http://<wg-ip>:8742/setup` öffnen. Das erste Konto
+Tailscale einschalten und `https://kairo.<tailnet>/setup` öffnen. Das erste Konto
 kann jeder anlegen, der Kairo erreicht. Danach ist die Registrierung
 geschlossen (`403`), weitere Anmeldungen laufen über `/login`. Passwort:
 mindestens 8 Zeichen.
-
-## HTTPS (für Mikrofon und Sprache)
-
-Browser geben das Mikrofon nur über HTTPS frei. Kairo bekommt dafür ein eigenes Zertifikat,
-ohne Domain und ohne dass Name oder IP irgendwo öffentlich werden:
-
-```text
-Handy/Mac ──WireGuard──▶ Pi <wg-ip>:8742 (Caddy, HTTPS) ──▶ 127.0.0.1:8742 (Kairo)
-```
-
-Die eigene Zertifizierungsstelle (CA) entsteht auf dem Mac und gilt nur für `<wg-ip>`
-(Name Constraints; ein Zertifikat für eine andere Adresse oder einen Namen wie `bank.example`
-lehnen Mac und iPhone ab). Ihr Schlüssel ist mit einer Passphrase verschlüsselt und verlässt
-den Mac nie. Auf den Pi kommen nur das Server-Zertifikat und sein Schlüssel. Wird der Pi
-übernommen, lässt sich damit also nichts für andere Seiten fälschen.
-
-1. **Zertifikat ausstellen (Mac):**
-   ```sh
-   scripts/https-cert.sh <wg-ip>
-   ```
-   Fragt einmal nach der Passphrase der CA; die gehört in den Passwortmanager. Alles liegt in
-   `~/.config/kairo/https` (`root.key` verschlüsselt). Den Ordner am besten zusätzlich sichern.
-2. **CA auf den Geräten als vertrauenswürdig eintragen** (`~/.config/kairo/https/root.crt`):
-   - Mac:
-     ```sh
-     security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db ~/.config/kairo/https/root.crt
-     ```
-   - iPhone: `root.crt` per AirDrop schicken → Einstellungen → „Profil geladen“ → Installieren.
-     Danach Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen →
-     „Kairo CA <wg-ip>“ einschalten.
-3. **Pi vorbereiten** (einmalig): Caddy installieren. Port 8742 muss für deine Geräte
-   offen sein (dieselbe Regel wie bei HTTP):
-   ```sh
-   sudo apt install caddy
-   sudo ufw allow in on wg0 from <wg-client-ip> to any port 8742 proto tcp comment 'Kairo'
-   ```
-4. **Deployen:** `make deploy`. Findet `deploy.sh` ein passendes Zertifikat, richtet es Caddy ein
-   (`/etc/caddy/Caddyfile` aus `scripts/Caddyfile`, ein vorhandener fremder Caddyfile bleibt als
-   `Caddyfile.vor-kairo` liegen), startet Caddy erst nach WireGuard und stellt Kairo auf
-   `127.0.0.1` mit `KAIRO_AUTH=true` und `KAIRO_COOKIE_SECURE=true` um. Scheitert Caddy, bleibt
-   Kairo wie vorher erreichbar.
-5. `https://<wg-ip>:8742` öffnen und einmal neu anmelden (neue Adresse, neues Cookie). Extension und
-   Menüleiste gehen erst wieder, wenn ihre Adresse auf `https://<wg-ip>:8742` steht (siehe unten).
-
-**Erneuern:** Das Server-Zertifikat gilt 820 Tage (Apple erlaubt höchstens 825). `deploy.sh`
-warnt 30 Tage vorher und bricht mit einem abgelaufenen ab. Dann `scripts/https-cert.sh <wg-ip>`
-und `make deploy`; die CA bleibt, auf den Geräten ist nichts zu tun.
-
-**Zurück zu HTTP:** `~/.config/kairo/https/kairo.crt` wegnehmen, `make deploy`, auf dem Pi
-`sudo systemctl disable --now caddy`.
 
 ## Extension und Menüleiste gegen den Pi
 
@@ -114,10 +64,8 @@ scp ~/.config/kairo/token <benutzer>@<pi-host>:.config/kairo/token
 ssh -t <benutzer>@<pi-host> sudo systemctl restart kairo
 ```
 
-- Extension: Einstellung `kairo.backendUrl` auf `http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>:8742`.
-  VSCodium sollte dafür die Systemzertifikate nehmen (nicht geprüft); klappt das nicht, VSCodium mit
-  `NODE_EXTRA_CA_CERTS=~/.config/kairo/https/root.crt` starten.
-- Menüleiste: `KAIRO_URL=http://<wg-ip>:8742`, mit HTTPS `https://<wg-ip>:8742` (das System-`curl` vertraut dem Schlüsselbund).
+- Extension: Einstellung `kairo.backendUrl` auf `https://kairo.<tailnet>`.
+- Menüleiste: `KAIRO_URL=https://kairo.<tailnet>`.
 
 ## Backup auf den Mac
 
@@ -153,11 +101,11 @@ ssh -t <benutzer>@<pi-host> sudo systemctl start kairo
 
 | Variable | Pi-Wert | Bedeutung |
 |---|---|---|
-| `KAIRO_HOST` | `<wg-ip>` | Bind-Adresse. Bei allem außer `127.0.0.1` ist Login an |
-| `KAIRO_AUTH` | – | `true` erzwingt Login auch bei `127.0.0.1`, etwa hinter einem Port-Forward |
-| `KAIRO_COOKIE_SECURE` | – | `true` nur hinter einem HTTPS-Reverse-Proxy. Kairo selbst spricht HTTP |
+| `KAIRO_HOST` | `127.0.0.1` | Bind-Adresse. Bei allem außer `127.0.0.1` ist Login automatisch an |
+| `KAIRO_AUTH` | `true` | Erzwingt Login auch bei `127.0.0.1`, hier hinter Tailscale |
+| `KAIRO_COOKIE_SECURE` | `true` | `true` nur hinter einem HTTPS-Reverse-Proxy. Kairo selbst spricht HTTP |
 | `KAIRO_SESSION_TTL` | – | Gültigkeit einer Anmeldung, Standard `720h` |
-| `KAIRO_NTFY_URL` | `http://<wg-ip>:<ntfy-port>` | ntfy-Server (auf dem Pi, nicht ntfy.sh). Mit Topic aktiviert es Erinnerungen |
+| `KAIRO_NTFY_URL` | `http://127.0.0.1:<ntfy-port>` | ntfy-Server (auf dem Pi, nicht ntfy.sh). Mit Topic aktiviert es Erinnerungen |
 | `KAIRO_NTFY_TOPIC` | `<topic>` | Langes, zufälliges Topic für die Erinnerungen (Vorlauf `KAIRO_NTFY_LEAD`) |
 | `KAIRO_NTFY_LEAD` | `10m` | Vorlauf, mit dem einmal vor Beginn von Aufgaben/Terminen erinnert wird (`0` = bei Beginn). Ohne Variable in der WebUI unter Einstellungen → Zeit & Kalender änderbar |
 | `KAIRO_NTFY_DIGEST` | `08:00` | Uhrzeit der täglichen Meldung „Heute fällig“ mit dem Überfälligen und dem Ziel des Tages; `off` schaltet sie ab |
@@ -174,7 +122,10 @@ ssh -t <benutzer>@<pi-host> sudo systemctl start kairo
 ## Jarvis (Assistent, ⌘J)
 
 Jarvis beantwortet Fragen zu Aufgaben, Kalender und Gewohnheiten über die Claude API und schlägt Änderungen vor.
-Was er für eine Frage liest, geht an Anthropic; Notizen liest er nicht.
+Was er für eine Frage liest, geht an Anthropic. Notizen liest er im Chat nicht; auf der Lernseite geht eine Datei
+(Notiz oder PDF) erst an Anthropic, wenn du dort auf „Überblick und Quiz erstellen“ oder „Neu erstellen“ klickst.
+Liegen Altklausuren im Ordner des Fachs, gehen dabei einmalig bis zu vier davon mit. Eine eingetippte Lösung
+geht bei „Prüfen“ an Anthropic.
 
 Einrichten auf dem Pi (als Benutzer des Dienstes):
 
@@ -207,7 +158,7 @@ Danach den Dienst neu starten. Den Key in ElevenLabs nur mit den Rechten für Te
 - Aufnahmen und vorgelesene Antworten gehen an ElevenLabs. Der Key bleibt auf dem Pi; der Browser spricht nur mit Kairo.
 - Erkennung mit `scribe_v3`, Vorlesen höchstens 3000 Zeichen pro Antwort, 20 Sprachanfragen pro Minute und das Tagesbudget
   `KAIRO_VOICE_DAILY_CHARS`. Der Zähler liegt im Speicher und beginnt nach einem Neustart von vorn.
-- **Das Mikrofon braucht HTTPS** (siehe [HTTPS](#https-für-mikrofon-und-sprache)). Über `http://<wg-ip>:8742`
+- **Das Mikrofon braucht HTTPS** (über die Tailscale-Adresse gegeben). Über `http://`
   ist der Mikrofon-Knopf ausgegraut und „Gespräch“ ausgeblendet; Vorlesen geht trotzdem.
 
 ## Schnelles Erfassen vom iPhone
@@ -218,10 +169,10 @@ In der App „Kurzbefehle“ drei Aktionen anlegen:
 
 1. „Nach Eingabe fragen“ (Typ Text; Diktat geht über die Tastatur)
 2. „URL codieren“ mit der Eingabe aus Schritt 1
-3. „URL öffnen“ mit `https://<wg-ip>/tasks?new=1&text=<codierter Text>`
+3. „URL öffnen“ mit `https://kairo.<tailnet>/tasks?new=1&text=<codierter Text>`
 
-- Dieselbe Adresse nehmen wie die App auf dem Home-Bildschirm. `http://<wg-ip>:8742` wäre für den Browser eine andere Seite mit eigener Anmeldung.
-- Das VPN muss an sein.
+- Dieselbe Adresse nehmen wie die App auf dem Home-Bildschirm. Eine andere wäre für den Browser eine andere Seite mit eigener Anmeldung.
+- Tailscale muss an sein.
 - Der Text steht kurz in der URL und kann deshalb im Browserverlauf und in Server-Protokollen stehen.
 - Ohne Anmeldung zeigt Kairo zuerst den Login; danach steht der Text wieder im Feld.
 
@@ -235,11 +186,11 @@ In der App „Kurzbefehle“ drei Aktionen anlegen:
 
 ## Erinnerungen (ntfy)
 
-Auf dem Pi läuft ein eigener ntfy-Server, nur über WireGuard erreichbar.
-Ersetze die Platzhalter durch deine eigenen Werte: `<wg-ip>` ist die Adresse
-aus `ip -4 addr show wg0`, `<ntfy-port>` ein freier Port (z. B. `8082`),
+Auf dem Pi läuft ein eigener ntfy-Server, nur über Tailscale erreichbar.
+Ersetze die Platzhalter durch deine eigenen Werte: `<ntfy-port>` ist ein freier
+Port auf dem Pi (z. B. `8082`), `<https-port>` der Port im Tailnet (z. B. `9082`),
 `<topic>` ein langer Zufallsname (z. B. `kairo-$(openssl rand -hex 12)`).
-Das Topic ist der einzige Schutz innerhalb des VPN, also nicht `kairo` nehmen.
+Das Topic ist der einzige Schutz innerhalb des Tailnets, also nicht `kairo` nehmen.
 
 **1. ntfy installieren** (offizielles apt-Repo, auch für armhf):
 
@@ -254,8 +205,9 @@ sudo apt update && sudo apt install ntfy
 **2. `/etc/ntfy/server.yml`:**
 
 ```yaml
-base-url: "http://<wg-ip>:<ntfy-port>"
-listen-http: "<wg-ip>:<ntfy-port>"
+base-url: "https://<pi-name>.<tailnet>:<https-port>"
+listen-http: "127.0.0.1:<ntfy-port>"
+behind-proxy: true
 # iOS: Sofort-Push bei gesperrtem iPhone. ntfy.sh bekommt nur die Nachrichten-ID
 # und einen Hash des Topics und weckt die App über APNs; den Text holt sie vom Pi.
 upstream-base-url: "https://ntfy.sh"
@@ -263,24 +215,16 @@ cache-file: "/var/cache/ntfy/cache.db"
 cache-duration: "24h"
 ```
 
-Wie Kairo darf ntfy erst nach `wg0` starten:
-
 ```sh
 sudo mkdir -p /var/cache/ntfy && sudo chown ntfy:ntfy /var/cache/ntfy
-sudo systemctl edit ntfy    # Override, dann:
-[Unit]
-After=wg-quick@wg0.service
-[Service]
-Restart=always
-RestartSec=5
+sudo systemctl enable --now ntfy
 ```
 
-**3. Firewall** (nur über das VPN):
+**3. Im Tailnet bereitstellen:**
 
 ```sh
-sudo ufw allow in on wg0 to any port <ntfy-port> proto tcp comment 'ntfy ueber VPN'
-sudo systemctl enable --now ntfy
-curl http://<wg-ip>:<ntfy-port>/v1/health   # {"healthy":true}
+sudo tailscale serve --bg --https=<https-port> http://127.0.0.1:<ntfy-port>
+curl https://<pi-name>.<tailnet>:<https-port>/v1/health   # {"healthy":true}
 ```
 
 **4. Kairo anbinden:**
@@ -288,17 +232,17 @@ curl http://<wg-ip>:<ntfy-port>/v1/health   # {"healthy":true}
 ```sh
 sudo systemctl edit kairo   # Override, dann:
 [Service]
-Environment=KAIRO_NTFY_URL=http://<wg-ip>:<ntfy-port>
+Environment=KAIRO_NTFY_URL=http://127.0.0.1:<ntfy-port>
 Environment=KAIRO_NTFY_TOPIC=<topic>
 sudo systemctl restart kairo
 ```
 
-**5. Handy:** ntfy-App installieren, VPN an, als Server
-`http://<wg-ip>:<ntfy-port>` eintragen und `<topic>` abonnieren. Die URL muss
+**5. Handy:** ntfy-App installieren, Tailscale an, als Server
+`https://<pi-name>.<tailnet>:<https-port>` eintragen und `<topic>` abonnieren. Die URL muss
 exakt `base-url` entsprechen, sonst kommt auf iOS kein Push an. Test:
 
 ```sh
-curl -H "Title: Kairo" -d "Test" http://<wg-ip>:<ntfy-port>/<topic>
+curl -H "Title: Kairo" -d "Test" https://<pi-name>.<tailnet>:<https-port>/<topic>
 ```
 
 Das Icon der Benachrichtigung ist immer das der ntfy-App.
@@ -313,15 +257,13 @@ Text „Start um HH:MM“ (ggf. plus Ort).
 ssh <benutzer>@<pi-host>
 systemctl status kairo
 journalctl -u kairo -n 50
-ip -4 addr show wg0        # muss die WireGuard-Adresse zeigen
-sudo ufw status | grep 8742
+curl http://127.0.0.1:8742/api/health
+tailscale status && tailscale serve status
 ```
 
-- `bind: cannot assign requested address`: `wg0` war beim Start noch nicht
-  oben. Der Dienst startet sich wegen `Restart=always` selbst neu.
 - Login springt zurück auf `/login`: `KAIRO_COOKIE_SECURE=true` ohne HTTPS.
   Die Variable entfernen.
-- Seite lädt nicht: VPN am Gerät verbunden? `ufw`-Regel vorhanden?
+- Seite lädt nicht: Tailscale am Gerät an und im selben Tailnet?
 
 ## Dashboard
 
