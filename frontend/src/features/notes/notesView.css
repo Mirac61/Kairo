@@ -43,6 +43,9 @@
   }
 }
 @media (min-width: 761px) {
+  .notes.quiz:not(.shut) {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
   .ed-back {
     display: none;
   }

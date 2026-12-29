@@ -170,6 +170,9 @@ export interface Project {
   semester?: string
   credits?: number
   exam_date?: string | null
+  study_priority?: 'LOW' | 'MEDIUM' | 'HIGH'
+  study_mode?: 'UNDERSTAND' | 'MEMORIZE'
+  notes_folder?: string
 }
 
 export function listProjects(): Promise<Project[]> {
@@ -198,6 +201,90 @@ export function deleteProject(id: string): Promise<void> {
     method: 'DELETE',
   })
 }
+
+// ============================================================================
+// Study (Lernseite der Uni-Module)
+// ============================================================================
+
+export interface StudyQuestion {
+  question: string
+  correct: string
+  wrong: string[] // leer = Aufgabe zum Eintippen, correct ist die Musterlösung
+  explanation: string
+  page?: number // Bildfrage: auf dieser PDF-Seite ist correct abgedeckt
+}
+
+export interface StudyContent {
+  summary: string
+  overview: string
+  questions: StudyQuestion[]
+  exam_style?: boolean // Aufgaben nach dem Vorbild der Altklausuren
+}
+
+export interface StudyTopic {
+  id: string
+  path: string
+  name: string
+  weight: number
+  content: StudyContent | null
+  due: string // leer = noch nie abgefragt
+  interval_days: number // Abstand bis zur nächsten Wiederholung
+  last_score: number
+  learned_on: string
+  missing: boolean // Datei liegt nicht (mehr) im Ordner des Moduls
+  requires: string[] // IDs der Themen, die zuerst sitzen sollten
+  mastered_on: string // leer = noch nie bestanden
+}
+
+export interface Study {
+  project: Project
+  topics: StudyTopic[]
+  files: string[] // im Ordner, aber kein Thema
+  exams: string[] // Altklausuren, nach denen Jarvis die Aufgaben stellt
+  deck: string // Lernkarten-Fach des Moduls
+  jarvis: boolean
+}
+
+export const planStudy = (plan: {
+  from: string
+  start: string
+  minutes_per_day: number
+  topic_minutes: Record<string, number>
+  later_from?: string
+  later_start?: string
+  later_minutes_per_day?: number
+}) =>
+  api<{
+    blocks: number
+    needed_minutes: number
+    unplaced: Record<string, number>
+    skipped: number
+  }>('/study/plan', { method: 'POST', body: JSON.stringify(plan) })
+export const getStudy = (projectId: string) => api<Study>(`/study/${projectId}`)
+export const setStudyWeight = (projectId: string, paths: string[], weight: number) =>
+  api<void>(`/study/${projectId}/topics`, {
+    method: 'PUT',
+    body: JSON.stringify({ paths, weight }),
+  })
+export const setStudyRequires = (topicId: string, requires: string[]) =>
+  api<void>(`/study/topics/${topicId}/requires`, {
+    method: 'PUT',
+    body: JSON.stringify({ requires }),
+  })
+export const suggestStudyTree = (projectId: string) =>
+  api<void>(`/study/${projectId}/suggest`, { method: 'POST' })
+export const generateStudy = (topicId: string) =>
+  api<StudyContent>(`/study/topics/${topicId}/generate`, { method: 'POST' })
+export const checkStudyAnswer = (topicId: string, question: string, answer: string) =>
+  api<{ right: boolean; feedback: string }>(`/study/topics/${topicId}/check`, {
+    method: 'POST',
+    body: JSON.stringify({ question, answer }),
+  })
+export const finishStudyQuiz = (topicId: string, right: number, total: number) =>
+  api<StudyTopic>(`/study/topics/${topicId}/result`, {
+    method: 'POST',
+    body: JSON.stringify({ right, total }),
+  })
 
 // ============================================================================
 // Resources (Files, Notes, URLs linked to Tasks/Projects)

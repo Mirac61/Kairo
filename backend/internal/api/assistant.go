@@ -155,21 +155,27 @@ func (a *Assistant) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply, proposals, err := a.chat(r.Context(), msgs)
-	var down jarvisDown
-	switch {
-	case r.Context().Err() != nil: // Client hat abgebrochen, niemand liest die Antwort
+	if r.Context().Err() != nil { // Client hat abgebrochen, niemand liest die Antwort
 		return
-	case errors.Is(err, errAssistantBudget), errors.Is(err, errAssistantRate):
-		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": err.Error()})
-		return
-	case errors.As(err, &down):
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": string(down)})
-		return
-	case err != nil:
-		writeError(w, err)
+	}
+	if err != nil {
+		writeAssistantError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"reply": reply, "proposals": proposals})
+}
+
+// writeAssistantError übersetzt Budget-, Limit- und API-Fehler von Jarvis; alles andere wie writeError.
+func writeAssistantError(w http.ResponseWriter, err error) {
+	var down jarvisDown
+	switch {
+	case errors.Is(err, errAssistantBudget), errors.Is(err, errAssistantRate):
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": err.Error()})
+	case errors.As(err, &down):
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": string(down)})
+	default:
+		writeError(w, err)
+	}
 }
 
 // toModelMessages prüft den Verlauf, den der Client schickt: nur Text, begrenzte Länge,
@@ -259,6 +265,14 @@ func (a *Assistant) log(ctx context.Context, kind, tool, args, detail string, to
 	}
 }
 
+// logUsage schreibt eine Modellanfrage ins Log. Cache-Lesen kostet ein Zehntel und zählt so auch fürs Budget;
+// die Werte im Detail zeigen, ob der Cache greift.
+func (a *Assistant) logUsage(ctx context.Context, tool string, resp *anthropic.Message) {
+	u := resp.Usage
+	a.log(ctx, "chat", tool, "", fmt.Sprintf("%s cache_read=%d cache_write=%d", resp.StopReason, u.CacheReadInputTokens, u.CacheCreationInputTokens),
+		int(u.InputTokens+u.OutputTokens+u.CacheCreationInputTokens+u.CacheReadInputTokens/10))
+}
+
 func toolParams() []anthropic.ToolUnionParam {
 	names := make([]string, 0, len(assistantTools))
 	for n := range assistantTools {
@@ -320,10 +334,7 @@ func (a *Assistant) chat(ctx context.Context, msgs []anthropic.MessageParam) (st
 			slog.Error("Jarvis: Claude-API", "err", err)
 			return "", proposals, jarvisDown(claudeError(err))
 		}
-		u := resp.Usage
-		// Cache-Lesen kostet ein Zehntel und zählt so auch fürs Budget; die Werte im Detail zeigen, ob der Cache greift.
-		a.log(ctx, "chat", "", "", fmt.Sprintf("%s cache_read=%d cache_write=%d", resp.StopReason, u.CacheReadInputTokens, u.CacheCreationInputTokens),
-			int(u.InputTokens+u.OutputTokens+u.CacheCreationInputTokens+u.CacheReadInputTokens/10))
+		a.logUsage(ctx, "", resp)
 
 		var text strings.Builder
 		var results []anthropic.ContentBlockParamUnion

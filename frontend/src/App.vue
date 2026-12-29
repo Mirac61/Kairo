@@ -44,7 +44,7 @@ const countOf: Record<string, () => string | number> = {
 }
 
 const focusPaths = ['/today', '/overview', '/calendar', '/tasks', '/review']
-const projectPaths = ['/projects', '/notes', '/journal', '/cards']
+const projectPaths = ['/projects', '/study', '/notes', '/journal', '/cards']
 const focusItems = computed(() =>
   focusPaths
     .map((p) => navItems.find((n) => n.path === p))
@@ -238,6 +238,10 @@ function openJarvisFromMore() {
         <path d="M15.5 4.5l4 4L9 19H5v-4z" />
         <path d="M13 7l4 4" />
       </symbol>
+      <symbol id="i-study" viewBox="0 0 24 24">
+        <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+        <path d="M6.5 11.5v5c3 2.5 8 2.5 11 0v-5M21.5 9.5v5.5" />
+      </symbol>
       <symbol id="i-cards" viewBox="0 0 24 24">
         <rect x="3.5" y="7.5" width="13" height="12" rx="1.5" />
         <path d="M7.5 4.5h11a2 2 0 0 1 2 2v9.5" />
@@ -357,6 +361,7 @@ function openJarvisFromMore() {
         <path d="M19.5 9.5H9a4.5 4.5 0 0 0 0 9h3" />
       </symbol>
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
       <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor">
         <circle cx="5.5" cy="12" r="1.5" />

@@ -73,8 +73,9 @@ async function show(blob: Blob, keepView = false) {
     pages.value = [{ w: next.naturalWidth, h: next.naturalHeight, t: [1, 0, 0, 1, 0, 0] }]
   } else {
     bytes = await blob.arrayBuffer()
-    pages.value = await pdfRender.open(bytes)
+    const list = await pdfRender.open(bytes)
     outline.value = await pdfRender.outline()
+    pages.value = list // erst nach dem letzten await, damit Seiten und shapes im selben Durchgang gezeichnet werden
   }
   shapes.value = pages.value.map(() => [])
   history.reset()
@@ -275,7 +276,22 @@ function onGesture(e: Event) {
 
 // ---------- PDF-Seiten rendern
 const pdfRender = usePdfRender(zoom, pages, scroller)
-const { scheduleRender, setCanvas } = pdfRender
+const { scheduleRender, setCanvas, setText } = pdfRender
+
+// Beim Markieren füllt .endOfContent die Lücken, sonst springt die Auswahl zwischen den Zeilen.
+function selectText(e: PointerEvent) {
+  sel.value = null
+  const layer = e.currentTarget as HTMLElement
+  layer.classList.add('selecting')
+  const stop = new AbortController()
+  const end = () => {
+    layer.classList.remove('selecting')
+    stop.abort()
+  }
+  // pointercancel: beim Scrollen per Finger kommt kein pointerup.
+  for (const type of ['pointerup', 'pointercancel'])
+    window.addEventListener(type, end, { signal: stop.signal })
+}
 
 // ---------- Werkzeuge
 const tool = ref<Tool>('select')
@@ -484,10 +500,9 @@ function up(page: number) {
 }
 
 function dblclick(e: MouseEvent, page: number) {
-  const hit = find(
-    page,
-    Number((e.target as Element).closest('[data-id]')?.getAttribute('data-id')),
-  )
+  // e.target ist wegen setPointerCapture die ganze Ebene, nicht die angeklickte Form.
+  const under = document.elementFromPoint(e.clientX, e.clientY)
+  const hit = find(page, Number(under?.closest('[data-id]')?.getAttribute('data-id')))
   if (editable && hit?.kind === 'text') startEdit(page, hit.id)
 }
 
@@ -508,6 +523,8 @@ const selBox = computed(() => {
   }
 })
 const handleSize = computed(() => 9 / zoom.value)
+// SVG kennt width/height; w/h würden ignoriert und das Rechteck bliebe 0×0.
+const svgBox = ({ x, y, w, h }: Box) => ({ x, y, width: w, height: h })
 
 // ---------- Text schreiben
 const editing = ref<{ page: number; id: number } | null>(null)
@@ -663,10 +680,17 @@ onBeforeUnmount(() => {
             :key="i"
             class="fe-page"
             :data-i="i"
-            :style="{ width: `${pg.w * zoom}px`, height: `${pg.h * zoom}px` }"
+            :style="{
+              width: `${pg.w * zoom}px`,
+              height: `${pg.h * zoom}px`,
+              '--total-scale-factor': zoom,
+            }"
           >
             <img v-if="kind === 'image'" :src="imgUrl" alt="" draggable="false" />
-            <canvas v-else :ref="setCanvas(i)" />
+            <template v-else>
+              <canvas :ref="setCanvas(i)" />
+              <div :ref="setText(i)" class="textLayer" @pointerdown="selectText" />
+            </template>
             <!-- Textmarker liegen in einer eigenen Ebene, die multipliziert: Schrift darunter bleibt schwarz. -->
             <svg class="fe-mark" :viewBox="`0 0 ${pg.w} ${pg.h}`" aria-hidden="true">
               <path
@@ -694,7 +718,7 @@ onBeforeUnmount(() => {
                 :class="{ hidden: editing?.id === s.id }"
               >
                 <template v-if="s.kind === 'text'">
-                  <rect class="hit" v-bind="bounds(s, measure)" />
+                  <rect class="hit" v-bind="svgBox(bounds(s, measure))" />
                   <text :fill="s.color" :font-size="s.size" :font-family="FONT">
                     <tspan v-for="(l, k) in linesOf(s)" :key="k" :x="s.x" :y="baseline(s, k)">
                       {{ l || ' ' }}
@@ -725,7 +749,7 @@ onBeforeUnmount(() => {
                   />
                 </template>
                 <template v-else-if="selBox">
-                  <rect class="box" v-bind="selBox.box" />
+                  <rect class="box" v-bind="svgBox(selBox.box)" />
                   <rect
                     v-for="(c, k) in selBox.handles"
                     :key="k"
@@ -834,6 +858,66 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-drag: none;
 }
+/* Textebene von pdf.js (Ausschnitt aus pdf_viewer.css); die Spans entstehen ohne Vue, daher :deep. */
+.textLayer {
+  position: absolute;
+  z-index: 0; /* eigener Stapel: sonst liegen die Spans über der Zeichenebene */
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+}
+.textLayer :deep(:is(span, br)) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+}
+.textLayer :deep(> :not(.markedContent)),
+.textLayer :deep(.markedContent span:not(.markedContent)) {
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height, 0));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+    scale(calc(1 / var(--min-font-size)));
+}
+.textLayer :deep(.markedContent) {
+  display: contents;
+}
+.textLayer :deep(::selection) {
+  background: color-mix(in srgb, AccentColor, transparent 60%);
+  color: transparent;
+}
+.textLayer :deep(br::selection) {
+  background: transparent;
+}
+.textLayer :deep(.endOfContent) {
+  position: absolute;
+  z-index: 0; /* unter den Spans, sonst verdeckt es beim Ziehen den Text */
+  display: block;
+  inset: 100% 0 0;
+  cursor: default;
+  user-select: none;
+}
+.textLayer.selecting :deep(.endOfContent) {
+  top: 0;
+}
+.textLayer[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.textLayer[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.textLayer[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
 .fe-msg {
   position: absolute;
   inset: 0;
@@ -865,6 +949,11 @@ onBeforeUnmount(() => {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* Auswählen: nur Formen und Griffe fangen den Zeiger, daneben lässt sich der PDF-Text markieren. */
+.textLayer ~ .fe-ink.t-select,
+.textLayer ~ .fe-ink.t-none {
+  pointer-events: none;
 }
 .fe-ink:not(.t-select):not(.t-none) {
   touch-action: none;
@@ -905,6 +994,7 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 .sel .handle {
+  pointer-events: all;
   fill: #fff;
   stroke: var(--a-blue-hi);
   stroke-width: 1.5;

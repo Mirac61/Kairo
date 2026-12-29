@@ -66,11 +66,11 @@ async function grade(g: number) {
   busy.value = true
   try {
     const saved = !practice.value
-    const res = saved ? await reviewCard(c.key, g) : null
+    if (saved) await reviewCard(c.key, g)
     history.value.push({ queue: [...queue.value], key: c.key, saved })
     const r = results.get(c.key) ?? { card: c, grades: [], next: null }
     r.grades.push(g)
-    r.next = res?.interval_days ?? null
+    r.next = saved ? c.next_intervals[g]! : null // wie auf dem Knopf, also auch vor eine Prüfung gelegt
     results.set(c.key, r)
     queue.value.shift()
     // Nach „Nochmal“ ist die Karte wieder in Arbeit; die Abstände sind dann die einer neuen Wiederholung (SM-2 im Backend).

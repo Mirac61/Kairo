@@ -57,6 +57,10 @@ type Project struct {
 	Semester    string  // nur Module, Freitext
 	Credits     int     // nur Module, ECTS
 	ExamDate    *string // nur Module, „YYYY-MM-DD“
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	// Nur Module, für den Lernplan:
+	StudyPriority TaskPriority // LOW, MEDIUM oder HIGH
+	StudyMode     StudyMode
+	NotesFolder   string // Ordner im Notizordner mit dem Stoff, leer = keiner
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }

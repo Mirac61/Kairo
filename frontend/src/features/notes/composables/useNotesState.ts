@@ -31,7 +31,8 @@ interface EditorInstance {
 const DISCARD = t('Ungespeicherte Änderungen verwerfen?')
 const POLL_MS = 5000
 
-export function useNotesState() {
+// onQuiz: Die URL will zur geöffneten Datei auch das Quiz (?open=…&quiz=1).
+export function useNotesState(onQuiz: (path: string) => void) {
   const tree = ref<NoteNode[]>([])
   const allFiles = computed(() => {
     const out: string[] = []
@@ -279,12 +280,18 @@ export function useNotesState() {
   const route = useRoute()
   let timer = 0
 
-  function openFromRoute() {
-    const want = route.query.open
-    if (typeof want === 'string' && allFiles.value.includes(want)) void openFile(want)
+  async function openQuiz(p: string) {
+    await openFile(p)
+    if (PANES.some((pn) => paths[pn] === p)) onQuiz(p)
   }
 
-  watch(() => route.query.open, openFromRoute)
+  async function openFromRoute() {
+    const { open: want, quiz } = route.query
+    if (typeof want !== 'string' || !allFiles.value.includes(want)) return
+    await (quiz ? openQuiz(want) : openFile(want))
+  }
+
+  watch([() => route.query.open, () => route.query.quiz], openFromRoute)
 
   // Bis zum ersten Baum samt zuletzt offener Datei zeigen Baum und Editor Platzhalter.
   const treeLoaded = ref(false)
@@ -329,7 +336,7 @@ export function useNotesState() {
     if (lastNote && lastNote !== doc && fileKind(lastNote) === 'md' && files.has(lastNote))
       load('note', lastNote)
     void Promise.all(pending).then(() => (restored.value = true))
-    openFromRoute()
+    void openFromRoute()
   })
 
   onBeforeUnmount(() => {

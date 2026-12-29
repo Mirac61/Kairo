@@ -121,3 +121,35 @@ func TestOpenWithBackupSkipsNewDatabase(t *testing.T) {
 		t.Fatalf("Backups beim zweiten Start: %v", files)
 	}
 }
+
+// Ein abgebrochenes Backup lässt keine halbe Datei liegen, sonst scheitert der nächste Start.
+func TestBackupAbortLeavesNothing(t *testing.T) {
+	dir := t.TempDir()
+	db, err := Open(context.Background(), filepath.Join(dir, "k.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE big (b BLOB)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 2000) INSERT INTO big SELECT randomblob(20000) FROM n`); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(dir, "b.db")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		for ctx.Err() == nil {
+			if _, err := os.Stat(dest); err == nil {
+				cancel()
+			}
+		}
+	}()
+	if err := Backup(ctx, db, dest); err == nil {
+		t.Skip("Backup war schneller als der Abbruch")
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Fatalf("halbe Datei liegt noch da: %v", err)
+	}
+}

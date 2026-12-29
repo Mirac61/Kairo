@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 
 const skipTour = () => localStorage.setItem('kairo-tour-done', '1') // sonst startet der Rundgang über jeder Seite
@@ -736,6 +737,87 @@ test('PDF und Bild bezeichnen', async () => {
   }
 })
 
+// PDF-Text markieren; Textbox setzen, verschieben, per Doppelklick bearbeiten, rückgängig.
+test('PDF-Text markieren und Textbox bearbeiten', async () => {
+  const { PDFDocument } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const leaf = doc.addPage([400, 300])
+  leaf.drawText('Markierbarer Satz', { x: 40, y: 240, size: 18 })
+  leaf.drawText('Kurz', { x: 40, y: 200, size: 18 })
+  leaf.drawText('Dritte lange Zeile zum Testen', { x: 40, y: 160, size: 18 })
+  leaf.drawText('Letzte Zeile', { x: 40, y: 120, size: 18 })
+  writeFileSync(join(env.KAIRO_NOTES_DIR, 'Text.pdf'), await doc.save())
+  await page.goto(`${base}/notes`)
+  await page.getByRole('treeitem', { name: 'Text.pdf', exact: true }).click()
+
+  const word = await page.locator('.textLayer span', { hasText: 'Markierbarer' }).boundingBox()
+  await page.mouse.move(word.x + 1, word.y + word.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(word.x + word.width - 1, word.y + word.height / 2, { steps: 10 })
+  await page.mouse.up()
+  assert.match(await page.evaluate(() => String(getSelection())), /Markierbar/)
+
+  // Ziehen in die Lücken zwischen den Zeilen darf nicht bis ans Seitenende springen.
+  const span = (t) => page.locator('.textLayer span', { hasText: t }).boundingBox()
+  const [l1, l2, l3, l4] = [
+    await span('Markierbarer'),
+    await span('Kurz'),
+    await span('Dritte'),
+    await span('Letzte'),
+  ]
+  const drag = async (from, to) => {
+    await page.evaluate(() => getSelection().removeAllRanges())
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(...to, { steps: 25 })
+    const during = await page.evaluate(() => String(getSelection()))
+    await page.mouse.up()
+    return [during, await page.evaluate(() => String(getSelection()))]
+  }
+  const gap = (a, b) => (a.y + a.height + b.y) / 2
+  for (const s of await drag([l1.x + 1, l1.y + l1.height / 2], [l1.x + 60, gap(l2, l3)])) {
+    assert.match(s, /Ku/, `abwärts: ${JSON.stringify(s)}`)
+    assert.doesNotMatch(s, /Letzte/, `abwärts: ${JSON.stringify(s)}`)
+  }
+  for (const s of await drag(
+    [l1.x + 1, l1.y + l1.height / 2],
+    [l2.x + 250, l2.y + l2.height / 2],
+  )) {
+    assert.doesNotMatch(s, /Letzte/, `hinter kurzer Zeile: ${JSON.stringify(s)}`)
+  }
+  for (const s of await drag([l4.x + 80, l4.y + l4.height / 2], [l4.x + 60, gap(l2, l3)])) {
+    assert.match(s, /lange Zeile/, `aufwärts: ${JSON.stringify(s)}`)
+    assert.doesNotMatch(s, /Markierbarer/, `aufwärts: ${JSON.stringify(s)}`)
+  }
+
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  const sheet = await page.locator('.fe-page').first().boundingBox()
+  await page.mouse.click(sheet.x + 80, sheet.y + 200)
+  await page.keyboard.type('Kasten')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('v')
+
+  const text = page.locator('.fe-ink text')
+  const before = await text.boundingBox()
+  const mid = [before.x + before.width / 2, before.y + before.height / 2]
+  await page.mouse.move(...mid)
+  await page.mouse.down()
+  await page.mouse.move(mid[0] + 100, mid[1], { steps: 5 })
+  await page.mouse.up()
+  const moved = await text.boundingBox()
+  assert.ok(Math.abs(moved.x - before.x - 100) < 3, `verschoben um ${moved.x - before.x}`)
+  assert.ok((await page.locator('.sel .box').boundingBox()).width > 20)
+
+  await page.mouse.dblclick(mid[0] + 100, mid[1])
+  await page.locator('.fe-ta').fill('Neu')
+  await page.keyboard.press('Escape')
+  assert.equal((await text.textContent()).trim(), 'Neu')
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.keyboard.press('ControlOrMeta+z')
+  assert.equal((await text.textContent()).trim(), 'Kasten')
+  assert.ok(Math.abs((await text.boundingBox()).x - before.x) < 3)
+})
+
 // Ordner samt Unterordner hochladen; versteckte und fremde Dateien bleiben draußen, Code lässt sich ansehen.
 test('Ordner hinzufügen', async () => {
   const src = join(mkdtempSync(join(tmpdir(), 'kairo-e2e-up-')), 'Mappe')
@@ -1370,4 +1452,205 @@ test('Langsames Netz: Kalender-Platzhalter verschwinden mit den Daten', async ()
   await page.locator('.fc-event.kt-sk').first().waitFor({ state: 'detached' })
   assert.equal(await page.locator('.fc-event.kt-sk').count(), 0)
   await page.unroute('**/api/tasks*', slow)
+})
+
+test('Lernseite: Ordner wählen, Themen aufnehmen, Unterlagen und Quiz', async () => {
+  mkdirSync(join(env.KAIRO_NOTES_DIR, 'Lernfach'), { recursive: true })
+  writeFileSync(join(env.KAIRO_NOTES_DIR, 'Lernfach', 'K1 Einführung.md'), 'Stoff')
+  writeFileSync(join(env.KAIRO_NOTES_DIR, 'Lernfach', 'Musterprüfung.md'), 'Stoff')
+  const { PDFDocument } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  for (let i = 0; i < 3; i++) doc.addPage()
+  writeFileSync(join(env.KAIRO_NOTES_DIR, 'Lernfach', 'K2 Folien.pdf'), await doc.save())
+  const exam = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10)
+  await api('/projects', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Lernfach', kind: 'MODULE', exam_date: exam }),
+  })
+  await page.goto(`${base}/study`)
+  await page.locator('.page-head', { hasText: 'Lernfach' }).waitFor()
+  const tab = page.getByRole('group', { name: 'Fach' }).getByRole('button', { name: 'Lernfach' })
+  if (await tab.count()) await tab.click()
+  await page
+    .locator('.sv-set label', { hasText: 'Stoff' })
+    .locator('select')
+    .selectOption('Lernfach')
+  await page.getByRole('button', { name: 'Aufnehmen: K1 Einführung.md' }).click()
+  await page.locator('.sv-open', { hasText: 'K1 Einführung' }).waitFor()
+  assert.ok(!(await api('/tasks')).some((t) => t.title.startsWith('Lernen:')))
+  // Ein Thema öffnet direkt seine Datei, das Symbol dort führt zum Quiz.
+  await page.getByRole('button', { name: 'Aufnehmen: K2 Folien.pdf' }).click()
+  await page.locator('.sv-open', { hasText: 'K2 Folien' }).click()
+  await page.waitForFunction(() => document.querySelector('.fe-page canvas')?.width > 300)
+  assert.equal(await page.locator('.fe-page').count(), 3)
+  const panel = page.locator('#nt-pane')
+  await page.locator('.ed-doc').getByRole('button', { name: 'Quiz', exact: true }).click()
+  await panel.getByRole('heading', { name: 'K2 Folien' }).waitFor()
+  assert.equal(await page.locator('.fe-page').count(), 3) // die Datei bleibt daneben offen
+  // Ohne API-Key: Quiz öffnet sich, Erstellen fehlt.
+  await page.goto(`${base}/study`)
+  if (await tab.count()) await tab.click()
+  await page.getByRole('link', { name: 'Quiz: K1 Einführung' }).click()
+  await panel.getByRole('heading', { name: 'K1 Einführung' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Überblick und Quiz erstellen' }).count(), 0)
+
+  // Mit Inhalt, wie Jarvis ihn speichert: Quiz machen und Fragen als Lernkarten übernehmen.
+  const q = (n) => ({
+    question: `Lernfrage ${n}`,
+    correct: `Stimmt ${n}`,
+    wrong: ['Falsch A', 'Falsch B', 'Falsch C'],
+    explanation: `Grund ${n}`,
+  })
+  const db = new DatabaseSync(env.KAIRO_DB_PATH)
+  db.prepare("UPDATE study_topics SET content = ? WHERE path LIKE 'Lernfach/K%'").run(
+    JSON.stringify({ summary: 'S', overview: 'Das große Ganze', questions: [q(1), q(2), q(3)] }),
+  )
+  db.close()
+  await page.reload()
+  await page.getByRole('button', { name: 'Quiz starten' }).click()
+  // Das Quiz ist eine eigene Seite, ohne die Datei daneben.
+  await page.waitForURL(/\/study\?module=.+&quiz=/)
+  await panel.waitFor({ state: 'detached' })
+  // Die Fragen sind gemischt, die Antworten erst auf Knopfdruck zu sehen.
+  const reveal = page.getByRole('button', { name: 'Antworten zeigen' })
+  const nr = async () => (await page.locator('.st-q').innerText()).match(/Lernfrage (\d)/)[1]
+  await reveal.waitFor()
+  assert.equal(await page.locator('.st-option').count(), 0)
+  const missed = await nr()
+  await reveal.click()
+  await page.locator('.st-option', { hasText: 'Falsch A' }).click()
+  // Zum Überblick und zurück, dann neu laden: Es geht bei derselben Frage weiter.
+  await page.goBack()
+  await page.getByRole('button', { name: 'Quiz fortsetzen' }).click()
+  await page.locator('.st-option.wrong').waitFor()
+  await page.reload()
+  await page.getByText('Frage 1 von 3').waitFor()
+  await page.getByRole('button', { name: 'Nächste Frage' }).click()
+  for (const n of [2, 3]) {
+    await page.getByText(`Frage ${n} von 3`).waitFor()
+    await reveal.click()
+    await page.locator('.st-option', { hasText: `Stimmt ${await nr()}` }).click()
+    await page.getByRole('button', { name: 'Nächste Frage' }).click()
+  }
+  // Die falsche Frage kommt noch einmal, für das Ergebnis zählt die erste Antwort.
+  await page.getByText('Fehler wiederholen · noch 1').waitFor()
+  assert.equal(await nr(), missed)
+  await reveal.click()
+  await page.locator('.st-option', { hasText: `Stimmt ${missed}` }).click()
+  await page.getByRole('button', { name: 'Quiz beenden' }).click()
+  await page.getByText('2 von 3 richtig').waitFor()
+  await page.getByText(/Dran ist das Thema wieder/).waitFor()
+  await page.reload() // das Ergebnis samt Fehlern bleibt stehen
+  await page.getByText('2 von 3 richtig').waitFor()
+  await page.getByText('Bestanden mit 66 %.').waitFor()
+  assert.equal(await page.locator('.st-steps .right').count(), 2)
+  assert.equal(await page.locator('.st-steps .wrong').count(), 1)
+  await page.getByRole('button', { name: 'Als Lernkarte', exact: true }).click()
+  await page.getByRole('button', { name: 'In den Lernkarten' }).waitFor()
+  await page.getByRole('button', { name: 'Alle Fragen als Lernkarten (2)' }).click()
+  await page
+    .getByRole('button', { name: /Alle Fragen als Lernkarten/ })
+    .waitFor({ state: 'detached' })
+  const cards = (await api('/cards')).filter((c) => c.deck === 'Lernfach')
+  assert.deepEqual(cards.map((c) => c.question).sort(), [
+    'Lernfrage 1',
+    'Lernfrage 2',
+    'Lernfrage 3',
+  ])
+  await page.getByRole('link', { name: 'Nächstes Thema: K2 Folien' }).click()
+  await panel.getByRole('heading', { name: 'K2 Folien' }).waitFor()
+  await page.goto(`${base}/study`)
+  if (await tab.count()) await tab.click()
+  await page.getByText('1 von 2 Themen gelernt').waitFor()
+  await page.getByRole('link', { name: 'Weiterlernen: K2 Folien' }).waitFor()
+  await page.getByRole('link', { name: 'Lernkarten: 3 fällig, 0 von 3 sitzen' }).waitFor()
+  // Das Quiz bleibt gespeichert und lässt sich wiederholen.
+  await page.locator('.sv-open', { hasText: 'Quiz gespeichert' }).first().waitFor()
+  await page.getByRole('link', { name: 'Quiz: K1 Einführung' }).click()
+  await page.getByRole('button', { name: 'Quiz starten' }).click()
+  await page.getByText('Frage 1 von 3').waitFor()
+  await reveal.click()
+  // Handy: Die Antworten passen in die Breite, der Link oben führt zurück zu den Themen.
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: 375, height: 812 })
+  const box = await page.locator('.st-option').first().boundingBox()
+  assert.ok(box.x >= 0 && box.width > 300 && box.x + box.width <= 375, JSON.stringify(box))
+  await page.locator('.st-back').click()
+  await page.locator('.sv-open').first().waitFor()
+  // Eine PDF, die hinter dem Überblick lud, passt sich beim Zurückgehen der Breite an.
+  await page.goto(`${base}/notes?open=${encodeURIComponent('Lernfach/K2 Folien.pdf')}&quiz=1`)
+  await panel.getByRole('heading', { name: 'K2 Folien' }).waitFor()
+  await page.locator('.fe-page').nth(2).waitFor({ state: 'attached' })
+  await page.evaluate(() => localStorage.removeItem('kairo-notes-views'))
+  await panel.getByRole('button', { name: 'Zurück zur Datei' }).click()
+  await page.waitForFunction(() => {
+    const area = document.querySelector('.fe-scroll')?.clientWidth
+    const w = document.querySelector('.fe-page')?.clientWidth
+    return area > 0 && Math.abs(area - 48 - w) <= 1
+  })
+  await page.setViewportSize(size)
+
+  // Aufgabe zum Eintippen, ohne Jarvis: Mit der Musterlösung vergleichen und selbst bewerten.
+  const db2 = new DatabaseSync(env.KAIRO_DB_PATH)
+  db2.prepare("UPDATE study_topics SET content = ? WHERE path = 'Lernfach/K2 Folien.pdf'").run(
+    JSON.stringify({
+      summary: 'S',
+      overview: 'O',
+      questions: [{ question: 'Rechne 6 · 7', correct: '42', wrong: [], explanation: 'Weg' }],
+    }),
+  )
+  db2.close()
+  await page.goto(`${base}/notes?open=${encodeURIComponent('Lernfach/K2 Folien.pdf')}&quiz=1`)
+  await page.getByRole('button', { name: 'Quiz starten' }).click()
+  await page.getByLabel('Deine Lösung').fill('6 · 7 = 42')
+  await page.reload() // die angefangene Lösung bleibt stehen
+  assert.equal(await page.getByLabel('Deine Lösung').inputValue(), '6 · 7 = 42')
+  await page.getByRole('button', { name: 'Lösung prüfen' }).click()
+  await page.getByRole('heading', { name: 'Musterlösung' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Quiz beenden' }).count(), 0)
+  await page.getByRole('button', { name: 'Ja, stimmt' }).click()
+  await page.getByRole('button', { name: 'Quiz beenden' }).click()
+  await page.getByText('1 von 1 richtig').waitFor()
+})
+
+test('Lernseite: Bildfrage deckt den Begriff auf der PDF-Seite ab', async () => {
+  const { PDFDocument } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const p = doc.addPage([400, 300])
+  p.drawText('Binaerer Suchbaum', { x: 40, y: 260, size: 18 })
+  p.drawRectangle({ x: 150, y: 170, width: 100, height: 36, borderWidth: 1 })
+  p.drawText('Wurzel', { x: 176, y: 182, size: 16 })
+  p.drawText('Blatt', { x: 80, y: 80, size: 16 })
+  writeFileSync(join(env.KAIRO_NOTES_DIR, 'Lernfach', 'K2 Folien.pdf'), await doc.save())
+  const q = (question, correct) => ({ question, correct, wrong: [], explanation: 'Grund', page: 1 })
+  const db = new DatabaseSync(env.KAIRO_DB_PATH)
+  const { id, project_id } = db
+    .prepare("SELECT id, project_id FROM study_topics WHERE path = 'Lernfach/K2 Folien.pdf'")
+    .get()
+  db.prepare('UPDATE study_topics SET content = ? WHERE id = ?').run(
+    JSON.stringify({
+      summary: 'S',
+      overview: 'O',
+      questions: [q('Wie heisst der oberste Knoten?', 'Wurzel'), q('Was fehlt?', 'Gibtsnicht')],
+    }),
+    id,
+  )
+  db.close()
+  await page.goto(`${base}/study?module=${project_id}&quiz=${id}`)
+  // Die Fragen sind gemischt: eine zeigt die Seite, die andere findet ihren Begriff nicht und zeigt sie nie.
+  for (let i = 0; i < 2; i++) {
+    await page.getByText(`Aufgabe ${i + 1} von 2`).waitFor()
+    if ((await page.locator('.st-q').innerText()).includes('oberste')) {
+      await page.locator('.sf canvas').waitFor()
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+      await page.getByRole('textbox', { name: 'Deine Lösung' }).fill('wurzel')
+      await page.getByRole('button', { name: 'Lösung prüfen' }).click()
+      await page.getByText('Richtig.').waitFor()
+    } else {
+      await page.getByText('nicht als Text zu finden').waitFor()
+      assert.equal(await page.locator('.sf canvas').isVisible(), false)
+      await page.getByRole('button', { name: 'Weiß ich nicht' }).click()
+    }
+    await page.getByRole('button', { name: /Nächste Frage|Quiz beenden/ }).click()
+  }
 })

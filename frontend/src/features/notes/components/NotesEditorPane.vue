@@ -37,12 +37,15 @@ const props = defineProps<{
   heading: string
   drawingRev: number
   docKind: string
+  hasQuiz: boolean
+  quizOpen: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'activatePane', pane: Pane): void
   (e: 'toggleTree'): void
   (e: 'toggleSplit'): void
+  (e: 'toggleQuiz'): void
   (e: 'save', force?: boolean, pane?: Pane): void
   (e: 'reload', pane: Pane): void
   (e: 'convertDrawings'): void
@@ -118,6 +121,18 @@ const offerTemplates = computed(
         @click="emit('save', false, pane)"
       >
         {{ $t('Speichern') }}<kbd class="key" aria-hidden="true">{{ keys('⌘S') }}</kbd>
+      </button>
+      <button
+        v-if="hasQuiz"
+        type="button"
+        class="icon-btn"
+        :class="{ on: quizOpen }"
+        :aria-pressed="quizOpen"
+        :aria-label="$t('Quiz')"
+        :data-tip="$t('Überblick und Quiz zu dieser Datei')"
+        @click="emit('toggleQuiz')"
+      >
+        <svg class="ic"><use href="#i-study" /></svg>
       </button>
       <button
         v-if="isMd"

@@ -362,7 +362,8 @@ func run() error {
 	for _, p := range []interface{ SetPublisher(service.Publisher) }{projects, tasks, calendar, habits, timeTracking, goals} {
 		p.SetPublisher(hub)
 	}
-	cards := service.NewCardService(notesStore, repository.NewCardRepository(db), cfg.Location, nil)
+	study := service.NewStudyService(repository.NewStudyRepository(db), notesStore, projects, cfg.Location, nil).WithCalendar(calendar)
+	cards := service.NewCardService(notesStore, repository.NewCardRepository(db), cfg.Location, nil).WithExams(study.Exams)
 	review := service.NewReviewService(tasks, projects, habits, calendar, timeTracking, cfg.Location, nil)
 	services := api.Services{
 		Projects:  projects,
@@ -376,6 +377,7 @@ func run() error {
 		Review:    review,
 		Goals:     goals,
 		Cards:     cards,
+		Study:     study,
 		Notes:     notesStore,
 		Prefs:     repository.NewPrefsRepository(db),
 		Backups:   &api.Backups{Dir: backupDir(cfg), Create: func(ctx context.Context, dest string) error { return repository.Backup(ctx, db, dest) }},

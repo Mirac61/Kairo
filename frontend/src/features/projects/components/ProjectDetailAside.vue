@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { isOpen, type Project, type Resource, type Task } from '@/api/client'
 import { projectColor, PROJECT_COLORS } from '@/lib/projectColor'
 import {
@@ -191,6 +191,15 @@ function handleAddTask() {
         <svg class="ic"><use href="#i-external" /></svg>
         {{ $t('In VSCodium öffnen') }}
       </button>
+
+      <RouterLink
+        v-if="project.kind === 'MODULE'"
+        class="btn btn-secondary vsc-btn"
+        :to="{ path: '/study', query: { module: project.id } }"
+      >
+        <svg class="ic"><use href="#i-study" /></svg>
+        {{ $t('Lernen') }}
+      </RouterLink>
 
       <!-- EIGENSCHAFTEN -->
       <div class="td-props">

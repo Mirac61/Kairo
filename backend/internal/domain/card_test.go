@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,5 +42,37 @@ func TestCardNext(t *testing.T) {
 	}
 	if c.Ease != 1.3 {
 		t.Errorf("Ease = %v, Untergrenze 1,3", c.Ease)
+	}
+}
+
+func TestBeforeExam(t *testing.T) {
+	day := func(s string) time.Time {
+		d, err := time.Parse(time.DateOnly, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	exam := day("2027-01-20")
+	days := map[string]bool{}
+	for _, key := range strings.Split("abcdefghijklmnopqrstuvwxyz", "") {
+		// Zuletzt am 12.01. gelernt, der 13. ist der erste der sieben Tage.
+		got := CardState{Due: "2027-01-20", Interval: 8}.BeforeExam(exam, key)
+		if got.Due < "2027-01-13" || got.Due > "2027-01-19" || got.Interval != 8 {
+			t.Fatalf("%s: %+v", key, got)
+		}
+		days[got.Due] = true
+	}
+	if len(days) < 4 {
+		t.Errorf("kaum verteilt: %v", days)
+	}
+	for _, c := range []CardState{
+		{Due: "2027-01-19", Interval: 30}, // liegt schon davor
+		{Due: "2027-01-23", Interval: 10}, // am 13.01. wiederholt: fertig
+		{},                                // noch nie gelernt
+	} {
+		if got := c.BeforeExam(exam, "k"); got != c {
+			t.Errorf("%+v wurde zu %+v", c, got)
+		}
 	}
 }

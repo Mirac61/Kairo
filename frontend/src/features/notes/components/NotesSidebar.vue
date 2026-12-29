@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SegTabs from '@/components/SegTabs.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import { nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import type { NoteNode } from '@/api/client'
@@ -12,10 +13,14 @@ const props = defineProps<{
   tree: NoteNode[]
   ctx: TreeCtx
   loaded: boolean
+  hasQuiz: boolean
 }>()
+// Leiste zeigt den Dateibaum oder das Quiz zur offenen Datei (Slot).
+const tab = defineModel<'files' | 'quiz'>('tab', { required: true })
 
 const emit = defineEmits<{
   (e: 'pick', uploads: { path: string; file: File }[], dir?: string): void
+  (e: 'close'): void
 }>()
 
 // Ein Menü (Haus-Muster .menu) für Rechtsklick, „⋯“ und Hinzufügen; '-' ist ein Trenner.
@@ -198,8 +203,27 @@ function onPick(e: Event) {
 <template>
   <aside v-show="treeOpen" id="nt-pane" class="nt-pane" @pointerdown="track" @focusin="track">
     <div class="nt-head">
-      <span class="lbl">{{ $t('Notizen') }}</span>
-      <span class="nt-head-act">
+      <SegTabs
+        v-if="hasQuiz"
+        v-model="tab"
+        :label="$t('Seitenleiste')"
+        :options="[
+          { value: 'files', label: $t('Notizen') },
+          { value: 'quiz', label: $t('Quiz') },
+        ]"
+      />
+      <span v-else class="lbl">{{ $t('Notizen') }}</span>
+      <button
+        v-if="tab === 'quiz'"
+        type="button"
+        class="icon-btn"
+        :aria-label="$t('Zurück zur Datei')"
+        :title="$t('Zurück zur Datei')"
+        @click="emit('close')"
+      >
+        <svg class="ic"><use href="#i-x" /></svg>
+      </button>
+      <span v-else class="nt-head-act">
         <button
           type="button"
           class="icon-btn"
@@ -245,7 +269,9 @@ function onPick(e: Event) {
         <input ref="dirPick" type="file" webkitdirectory hidden @change="onPick" />
       </span>
     </div>
+    <div v-show="tab === 'quiz'" class="nt-scroll"><slot name="quiz" /></div>
     <div
+      v-show="tab === 'files'"
       class="nt-scroll"
       :class="{ drop: ctx.dropTarget === '' }"
       @contextmenu="rootMenu"

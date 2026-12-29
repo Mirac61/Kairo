@@ -72,6 +72,13 @@ export const navItems = [
     component: () => import('@/views/JournalView.vue'),
   },
   {
+    path: '/study',
+    name: 'study',
+    label: 'Lernen',
+    icon: 'study',
+    component: () => import('@/features/study/StudyView.vue'),
+  },
+  {
     path: '/cards',
     name: 'cards',
     label: 'Lernkarten',

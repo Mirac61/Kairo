@@ -9,6 +9,7 @@ import (
 	"kairo/internal/auth"
 	"kairo/internal/notes"
 	"kairo/internal/realtime"
+	"kairo/internal/service"
 )
 
 // Services bündelt die Geschäftslogik, die der Router an die Handler gibt.
@@ -25,6 +26,7 @@ type Services struct {
 	Review    ReviewService
 	Goals     GoalService
 	Cards     CardService
+	Study     *service.StudyService
 	Notes     *notes.Store
 	Settings  *Settings
 	Updates   *Updates
@@ -83,6 +85,9 @@ func NewRouter(port int, token, version string, webUI http.Handler, svc Services
 	}
 	if svc.Cards != nil {
 		cardHandlers{svc.Cards}.register(mux)
+	}
+	if svc.Study != nil {
+		studyHandlers{svc.Study, svc.Assistant}.register(mux)
 	}
 	if svc.Goals != nil {
 		goalHandlers{svc.Goals}.register(mux)

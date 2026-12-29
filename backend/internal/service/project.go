@@ -51,6 +51,10 @@ type CreateProjectInput struct {
 	Semester    string
 	Credits     int
 	ExamDate    *string
+	// Leer: MEDIUM und UNDERSTAND.
+	StudyPriority domain.TaskPriority
+	StudyMode     domain.StudyMode
+	NotesFolder   string
 }
 
 // UpdateProjectInput ändert nur die gesetzten (non-nil) Felder.
@@ -67,7 +71,10 @@ type UpdateProjectInput struct {
 	Semester    *string
 	Credits     *int
 	// ExamDate: leer entfernt den Termin.
-	ExamDate *string
+	ExamDate      *string
+	StudyPriority *domain.TaskPriority
+	StudyMode     *domain.StudyMode
+	NotesFolder   *string
 }
 
 func (s *ProjectService) Create(ctx context.Context, in CreateProjectInput) (domain.Project, error) {
@@ -77,22 +84,31 @@ func (s *ProjectService) Create(ctx context.Context, in CreateProjectInput) (dom
 	if in.Kind == "" {
 		in.Kind = domain.KindProject
 	}
+	if in.StudyPriority == "" {
+		in.StudyPriority = domain.PriorityMedium
+	}
+	if in.StudyMode == "" {
+		in.StudyMode = domain.StudyUnderstand
+	}
 	now := s.now().UTC()
 	p := domain.Project{
-		ID:          domain.NewID(),
-		Name:        strings.TrimSpace(in.Name),
-		Description: in.Description,
-		LocalPath:   trimOrNil(in.LocalPath),
-		GitHubRepo:  trimOrNil(in.GitHubRepo),
-		Status:      in.Status,
-		Color:       in.Color,
-		Icon:        strings.TrimSpace(in.Icon),
-		Kind:        in.Kind,
-		Semester:    strings.TrimSpace(in.Semester),
-		Credits:     in.Credits,
-		ExamDate:    trimOrNil(in.ExamDate),
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:            domain.NewID(),
+		Name:          strings.TrimSpace(in.Name),
+		Description:   in.Description,
+		LocalPath:     trimOrNil(in.LocalPath),
+		GitHubRepo:    trimOrNil(in.GitHubRepo),
+		Status:        in.Status,
+		Color:         in.Color,
+		Icon:          strings.TrimSpace(in.Icon),
+		Kind:          in.Kind,
+		Semester:      strings.TrimSpace(in.Semester),
+		Credits:       in.Credits,
+		ExamDate:      trimOrNil(in.ExamDate),
+		StudyPriority: in.StudyPriority,
+		StudyMode:     in.StudyMode,
+		NotesFolder:   cleanFolder(in.NotesFolder),
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 	if p.Color == "" {
 		var err error
@@ -172,6 +188,15 @@ func (s *ProjectService) Update(ctx context.Context, id string, in UpdateProject
 	if in.ExamDate != nil {
 		p.ExamDate = trimOrNil(in.ExamDate)
 	}
+	if in.StudyPriority != nil {
+		p.StudyPriority = *in.StudyPriority
+	}
+	if in.StudyMode != nil {
+		p.StudyMode = *in.StudyMode
+	}
+	if in.NotesFolder != nil {
+		p.NotesFolder = cleanFolder(*in.NotesFolder)
+	}
 	if err := validateProject(p); err != nil {
 		return domain.Project{}, err
 	}
@@ -248,6 +273,8 @@ func trimOrNil(p *string) *string {
 	return &v
 }
 
+func cleanFolder(v string) string { return strings.Trim(strings.TrimSpace(v), "/") }
+
 func validateProject(p domain.Project) error {
 	if p.Name == "" {
 		return fmt.Errorf("%w: name darf nicht leer sein", domain.ErrInvalid)
@@ -265,6 +292,15 @@ func validateProject(p domain.Project) error {
 		if _, err := time.Parse("2006-01-02", *p.ExamDate); err != nil {
 			return fmt.Errorf("%w: exam_date muss YYYY-MM-DD sein", domain.ErrInvalid)
 		}
+	}
+	if p.StudyPriority == domain.PriorityUrgent || !p.StudyPriority.Valid() {
+		return fmt.Errorf("%w: study_priority muss LOW, MEDIUM oder HIGH sein", domain.ErrInvalid)
+	}
+	if !p.StudyMode.Valid() {
+		return fmt.Errorf("%w: unbekannte Lernart %q", domain.ErrInvalid, p.StudyMode)
+	}
+	if p.NotesFolder != "" && !filepath.IsLocal(p.NotesFolder) {
+		return fmt.Errorf("%w: notes_folder muss im Notizordner liegen", domain.ErrInvalid)
 	}
 	if !domain.ValidProjectColor(p.Color) {
 		return fmt.Errorf("%w: unbekannte Farbe %q (erlaubt: %s)", domain.ErrInvalid, p.Color, strings.Join(domain.ProjectColors, ", "))
