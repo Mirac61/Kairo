@@ -20,7 +20,7 @@ Kairo is a local-first planner for tasks, calendar events, habits, notes, goals,
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/start-dark.png">
-    <img src="docs/screenshots/start-light.png" alt="Kairo start page with a running timer, today's tasks, the day plan, habits, and a focus goal" width="900">
+    <img src="docs/screenshots/start-light.png" alt="Kairo start page with a running timer, today's appointments, upcoming tasks, and habits" width="900">
   </picture>
 </p>
 <p align="center"><sub>Demo data, not a real account. Screenshots follow your light or dark theme.</sub></p>
