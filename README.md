@@ -10,12 +10,13 @@
 
 <p align="center">
   <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white" alt="Go 1.27+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/SQLite-embedded-003B57?logo=sqlite&logoColor=white" alt="SQLite">
   <a href="https://github.com/Mirac61/Kairo/actions/workflows/ci.yml"><img src="https://github.com/Mirac61/Kairo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="#tests"><img src="https://img.shields.io/badge/tests-make%20check-green.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT"></a>
 </p>
 
-Kairo is a local-first planner for tasks, calendar events, habits, notes, goals, journaling, and flashcards. It runs on your own computer (macOS, Windows, Linux, or Raspberry Pi): no cloud, no subscription. Your data is one SQLite file you can copy anywhere.
+Kairo is a local-first personal planner for tasks, calendar events, habits, notes, goals, journaling, and flashcards. It ships as a **single Go binary** with the Vue 3 UI embedded and all data stored in one SQLite file — no cloud, no Docker daemon, and no subscription required.
 
 <p align="center">
   <picture>
@@ -23,9 +24,9 @@ Kairo is a local-first planner for tasks, calendar events, habits, notes, goals,
     <img src="docs/screenshots/start-light.png" alt="Kairo start page with a running timer, today's tasks, the day plan, habits, and a focus goal" width="900">
   </picture>
 </p>
-<p align="center"><sub>Demo data, not a real account. Screenshots follow your light or dark theme.</sub></p>
+<p align="center"><sub>Demo data. Screenshots follow your light or dark theme.</sub></p>
 
-By default Kairo only listens on `127.0.0.1` and needs no account. When you bind it to another address (for example on a Raspberry Pi with `KAIRO_HOST=<wg-ip>`, reachable only through WireGuard), login is enabled automatically and the first start asks you to create the one account at `/setup`. On your laptop it stays login-free.
+By default Kairo listens only on `127.0.0.1` with no login wall. Bind it to another address (e.g. a Raspberry Pi over WireGuard via `KAIRO_HOST=<wg-ip>`) and authentication enables automatically with a first-run `/setup` flow.
 
 ## Table of Contents
 
@@ -43,22 +44,22 @@ By default Kairo only listens on `127.0.0.1` and needs no account. When you bind
 
 ## Why Kairo
 
-- **One place for your day.** Calendar, tasks, and habits sit side by side, so you see at a glance what's on and what's next.
-- **Built for working in your editor.** The VSCodium/VS Code extension knows which project you have open and shows its tasks. Start a timer right there, or open the project workspace and its resources from the web UI.
-- **Honest time tracking.** Timers only run when you start them. When you go idle, Kairo asks before it counts the time.
-- **Notes are just files.** Markdown in a normal folder, so you can edit them in Kairo or in your editor. You can also annotate PDFs and images, and embed Excalidraw drawings.
+- **One place for your day.** Calendar, tasks, and habits sit side by side so you see at a glance what is on and what is next.
+- **Built for working in your editor.** The VSCodium/VS Code extension detects your open project, lists its tasks, and lets you start timers without leaving code.
+- **Honest time tracking.** Timers only run when explicitly started. If you go idle, Kairo asks before counting the time.
+- **Notes are just files.** Standard Markdown in a normal folder, editable in Kairo or any editor, with PDF/image annotation and embedded Excalidraw sketches.
 - **Fast to type.** `Gym 30m @tomorrow #Uni !high` creates a 30-minute, high-priority task for tomorrow in project "Uni".
-- **English or German.** Switch the language in the settings at any time. The whole interface, including keyboard help and error messages, follows the choice.
+- **English & German.** Switch the entire interface, shortcuts, and error messages at any time in settings.
 
 ## Prerequisites
 
-- To run a release: macOS, Windows, Linux, or a Raspberry Pi. No Go, Node.js, or database server is required.
-- To build from source: Go 1.27 or newer, Node.js 22.18 or newer, pnpm, and GNU Make (or run the commands below manually).
-- Optional: VSCodium or VS Code for the extension.
+- **Running a release:** macOS, Windows, Linux, or Raspberry Pi — no Go, Node.js, Docker, or database server required.
+- **Building from source:** Go 1.27+, Node.js 22.18+, `pnpm`, and GNU Make.
+- **Optional:** VSCodium or VS Code for the companion extension.
 
 ## Getting started
 
-1. **Download** the file for your system from the [latest release](https://github.com/Mirac61/Kairo/releases):
+1. **Download** the archive for your platform from the [latest release](https://github.com/Mirac61/Kairo/releases):
 
    | System | File |
    |---|---|
@@ -67,56 +68,59 @@ By default Kairo only listens on `127.0.0.1` and needs no account. When you bind
    | Windows | `kairo_…_windows_amd64.zip` |
    | Linux | `kairo_…_linux_amd64.tar.gz` (or `arm64`) |
 
-2. **Unpack it and start Kairo.**
-   - **macOS / Linux:** in a terminal, run `tar xzf kairo_*.tar.gz` and then `./kairo`. If macOS blocks it, run `xattr -d com.apple.quarantine kairo` once.
-   - **Windows:** unzip, then double-click `kairo.exe`. If SmartScreen warns you, click "More info" → "Run anyway".
-3. **Open <http://127.0.0.1:8742>** in your browser. Kairo starts in your browser's language; you can change it under settings.
+2. **Unpack and run:**
+   - **macOS / Linux:** `tar xzf kairo_*.tar.gz && ./kairo` (on macOS, run `xattr -d com.apple.quarantine kairo` once if Gatekeeper blocks it).
+   - **Windows:** unzip and double-click `kairo.exe` (SmartScreen: *More info → Run anyway*).
+3. **Open <http://127.0.0.1:8742>** in your browser. The binary serves the embedded web UI directly.
 
-The binary serves the web UI itself. Nothing else needs to run.
+Optional: install `kairo-*.vsix` from the same release in VSCodium or VS Code (*Extensions → Install from VSIX…*).
 
-Optional: install `kairo-*.vsix` from the same release in VSCodium or VS Code (Extensions → "Install from VSIX…"). The extension is optional, but it is where Kairo connects planning with actual work.
+<details>
+<summary>Auto-start at login &amp; built-in self-updater</summary>
 
-**Start Kairo automatically at login.** Put the program in a fixed place and run `kairo install` from there. Remove it with `kairo uninstall`.
+<br>
 
-| System  | How it starts                             | Log                              |
-| ------- | ----------------------------------------- | -------------------------------- |
-| macOS   | LaunchAgent                               | `~/Library/Logs/kairo.log`       |
-| Linux   | systemd user service                      | `journalctl --user -u kairo`     |
-| Windows | script in your Startup folder (no window) | `%LOCALAPPDATA%\kairo\kairo.log` |
+Run `kairo install` from a fixed location to register Kairo at login (`kairo uninstall` removes it):
 
-**Keep Kairo up to date.** Settings → System checks GitHub and installs a newer release; Kairo restarts itself afterwards. In a terminal, `kairo update` does the same, and `kairo update --check` only reports. On a Raspberry Pi this is off on purpose, because there `./deploy.sh` brings the new version to the Pi.
+| System | Mechanism | Log |
+|---|---|---|
+| macOS | LaunchAgent | `~/Library/Logs/kairo.log` |
+| Linux | `systemd` user service | `journalctl --user -u kairo` |
+| Windows | Startup folder script (no console window) | `%LOCALAPPDATA%\kairo\kairo.log` |
+
+Use **Settings → System** or `kairo update` (`kairo update --check` for dry-run) to update from GitHub Releases. On Raspberry Pi, updates are deployed via `./deploy.sh`.
+
+</details>
 
 ## Usage
 
 Open <http://127.0.0.1:8742>. The Start page answers four questions: what is happening today, what is due, which habits are still open, and what to work on now.
 
-- Start a task with its play button. Kairo keeps at most one timer running.
-- Add tasks with the quick-add field: `Gym 30m @tomorrow #Uni !high`. The same syntax works in the extension.
-- Press `?` for the keyboard shortcut overview and `Cmd/Ctrl+K` for search across the app.
-- Click **In VSCodium** on a task or project to open its workspace and resources. The timer is started explicitly, never just because a workspace was opened.
-- Under **Settings**, change the language, theme, notes folder, work hours, week start, and backups.
+- Start a task with its play button (at most one timer runs at a time).
+- Quick-add tasks with `Gym 30m @tomorrow #Uni !high` (works in both web UI and extension).
+- Press `?` for keyboard shortcuts and `Cmd/Ctrl+K` for global search.
+- Click **In VSCodium** on a task or project to open its workspace and linked resources.
 
 ## What's inside
 
 | View | What it does |
-| --- | --- |
-| **Start** | Running timer, what's next, today's plan with drag and drop |
-| **Calendar** | Events and planned tasks in one week, next to the time you tracked. Imports `.ics` files |
+|---|---|
+| **Start** | Running timer, next up, today's drag-and-drop plan |
+| **Calendar** | Events, planned tasks, and tracked time in one week view + `.ics` import |
 | **Tasks** | Quick-add syntax, keyboard shortcuts, subtasks, priorities |
 | **Habits** | Daily or weekly habits with a 28-day grid |
-| **Projects** | Colors, links and files, time per project |
-| **Notes** | Markdown, PDFs, images and code. Draw on PDFs, sketch with Excalidraw drawings embedded in notes, split view, templates |
+| **Projects** | Colors, links, files, and tracked time per project |
+| **Notes** | Markdown, PDFs, images, code, PDF drawing, Excalidraw embeds, split view |
 | **Goals** | Long-term goals with milestones and progress |
-| **Journal** | A daily page for reviewing the day and planning tomorrow |
+| **Journal** | Daily reflection page with three prompts and free notes |
 | **Flashcards** | Anki-style spaced repetition |
-| **Review** | A short review of your week |
-| **Trash** | Everything you delete can be restored |
-
-Almost every action can be undone right away.
+| **Review** | Weekly review comparing planned vs. tracked time |
+| **Trash** | Soft-delete with one-click restore and instant undo |
 
 ## Screenshots
 
-**Calendar.** Events and planned tasks in one week, next to the time you tracked.
+<details open>
+<summary>Calendar &amp; Tasks</summary>
 
 <p align="center">
   <picture>
@@ -125,8 +129,6 @@ Almost every action can be undone right away.
   </picture>
 </p>
 
-**Tasks.** Quick add, filters, priorities, estimates, and the running timer.
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tasks-dark.png">
@@ -134,94 +136,87 @@ Almost every action can be undone right away.
   </picture>
 </p>
 
-**Journal.** A daily page with three questions, free notes, and a month overview.
+</details>
+
+<details>
+<summary>Journal &amp; Weekly Review</summary>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/journal-dark.png">
-    <img src="docs/screenshots/journal-light.png" alt="Kairo journal page with three daily questions, free notes, and a calendar of past entries" width="900">
+    <img src="docs/screenshots/journal-light.png" alt="Kairo journal page" width="900">
   </picture>
 </p>
-
-**Review.** Planned versus tracked time, completed tasks, and habits.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/review-dark.png">
-    <img src="docs/screenshots/review-light.png" alt="Kairo weekly review with planned versus tracked time and completed tasks" width="900">
+    <img src="docs/screenshots/review-light.png" alt="Kairo weekly review" width="900">
   </picture>
 </p>
 
+</details>
+
 ## Your data
 
-- Everything stays on your machine. By default Kairo only listens on `127.0.0.1`.
-- Database: `~/.local/share/kairo/kairo.db` (on Windows inside your user folder). Kairo backs up automatically before migrations and at most once a day; `kairo backup` makes one on demand.
-- Notes: `~/Kairo` by default. Markdown, PDFs, and images are normal files; you can change the folder in the app under settings.
+- **Database:** `~/.local/share/kairo/kairo.db` (Windows: inside your user folder). Automatic backups run before migrations and at most once per day; `kairo backup` creates one on demand.
+- **Notes:** `~/Kairo` by default (configurable in settings). Plain Markdown, PDF, and image files.
 
 ---
 
 ## Development
 
-Kairo is a Go backend with a Vue frontend and a TypeScript extension. The commands below cover the backend and web UI; the extension has its own build step (`pnpm compile` in `extension/`, see [`extension/README.md`](extension/README.md)).
-
-### Build from source
-
-You need Go (version from `backend/go.mod`), Node.js 22.18+, and pnpm.
+### Build & run from source
 
 ```sh
-make install   # install dependencies
-make build     # build web UI + backend
-./backend/bin/kairo
+make install   # install frontend & extension dependencies (frozen lockfile)
+make build     # build Vue UI into backend/internal/web/dist and compile Go binary
+make run       # build if needed, start server on :8742, and open browser
 ```
 
-### Run locally
+For hot-reloading frontend development:
 
 ```sh
-cd backend  && go run ./cmd/server   # API on :8742
-cd frontend && pnpm dev              # UI on :5173 with hot reload
+(cd backend  && go run ./cmd/server)   # API on :8742
+(cd frontend && pnpm dev)              # Vite UI on :5173 (proxies /api and /ws)
 ```
 
-The Vite dev server proxies `/api` and `/ws` to `127.0.0.1:8742`.
+Build the VSCodium/VS Code extension with `pnpm compile` in `extension/` (see [`extension/README.md`](extension/README.md)).
 
-### How it fits together
+### Architecture
 
-```text
-Web UI (Vue 3)  ─┐
-Extension       ─┼─ HTTP + WebSocket ─ Backend (Go) ─ SQLite
-Menu bar plugin ─┘
+```mermaid
+flowchart LR
+  Web["Web UI (Vue 3 · embedded)"] -->|HTTP + WS| API["Go Backend (:8742)"]
+  Ext["VSCodium Extension (TS)"] -->|HTTP + WS| API
+  Bar["SwiftBar Menu Plugin"] -->|HTTP| API
+  API --> DB[("SQLite")]
+  API --> Files["Notes Folder (Markdown / PDF / Images)"]
 ```
-
-The Go backend is the only place that stores product data. Notes stay normal Markdown, PDF, and image files. The web UI is built into the binary.
 
 | Path | Responsibility |
-| --- | --- |
-| `backend/` | Go API, SQLite, service and repository layers |
-| `frontend/` | Vue 3 + TypeScript + Vite UI |
-| `extension/` | VSCodium/VS Code extension |
-| `tools/menubar/` | SwiftBar plugin for the menu bar |
-| `docs/` | Vision, architecture, roadmap, and deployment notes |
+|---|---|
+| `backend/` | Go API, SQLite storage, service & repository layers |
+| `frontend/` | Vue 3 + TypeScript + Vite SPA |
+| `extension/` | VSCodium / VS Code companion extension |
+| `tools/menubar/` | SwiftBar menu bar plugin |
+| `docs/` | Vision, architecture, roadmap (German), and Raspberry Pi deployment |
 
-More detail:
-
-- [`backend/README.md`](backend/README.md): configuration and environment variables
-- [`frontend/README.md`](frontend/README.md) and [`extension/README.md`](extension/README.md)
-- [`docs/`](docs/): vision, architecture, and roadmap (in German)
-- [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md): how to run Kairo on a Raspberry Pi behind WireGuard (`./deploy.sh`)
-- Releases are cut by [release-please](https://github.com/googleapis/release-please): Conventional Commits on `main` become a release PR with the version and `CHANGELOG.md`, and the tag it creates is built by `.goreleaser.yaml`
+More details in [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md), [`extension/README.md`](extension/README.md), and [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md). Releases are automated via [release-please](https://github.com/googleapis/release-please) and `.goreleaser.yaml`.
 
 ## Tests
 
 ```sh
-make check   # gofmt, vet, Go tests, type-check, lint, frontend unit tests, extension build
-make e2e     # Playwright smoke tests against a throwaway backend
+make check   # gofmt, go vet, Go tests, type-check, lint, frontend unit tests, extension build
+make e2e     # build binary and run Playwright smoke tests against a temporary database
 ```
 
-`make check` is the same gate CI runs. `make e2e` builds the real binary first and then exercises the main user flows in a browser. The backend tests use temporary databases; they never touch your real data.
+`make check` is the exact gate executed in CI. Backend tests use isolated temporary databases and never touch your personal data.
 
 ## Contributing
 
-Kairo is primarily a personal project, but bug reports and pull requests are welcome. Run `make check` before opening a pull request; for larger changes, open an issue first so we can agree on the approach.
+Bug reports and pull requests are welcome. Run `make check` before opening a PR; for larger changes, open an issue first to align on the approach.
 
 ## License
 
-Kairo is released under the [MIT License](LICENSE). Licenses of bundled third-party software (Excalidraw, React, fonts) are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+[MIT License](LICENSE). Third-party licenses are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
