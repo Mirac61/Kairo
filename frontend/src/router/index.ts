@@ -86,6 +86,13 @@ export const navItems = [
     component: () => import('@/views/ReviewView.vue'),
   },
   {
+    path: '/fokus',
+    name: 'fokus',
+    label: 'Fokus',
+    icon: 'focus',
+    component: () => import('@/features/focus/FocusView.vue'),
+  },
+  {
     path: '/trash',
     name: 'trash',
     label: 'Papierkorb',

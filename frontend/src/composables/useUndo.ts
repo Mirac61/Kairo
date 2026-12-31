@@ -88,5 +88,6 @@ export function useUndo() {
       )
     })
   }
-  return { pending, offer, undo, show, dismiss, setDone }
+  // unlock: wer selbst wieder öffnet, gibt den sofort gesetzten Haken frei.
+  return { pending, offer, undo, show, dismiss, setDone, unlock }
 }

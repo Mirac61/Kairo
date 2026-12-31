@@ -10,6 +10,11 @@ const props = defineProps<{
   column: HTMLElement
   clock: string
   remaining: string
+  ambient?: boolean // Fokus: läuft auch ohne Fokus weiter (zweiter Bildschirm)
+  rain?: boolean
+  landscape?: number
+  color?: number
+  sky?: number
 }>()
 const emit = defineEmits<{ (e: 'fail'): void }>()
 
@@ -55,6 +60,13 @@ function draw() {
   const padding = parseFloat(getComputedStyle(props.column).paddingRight)
   const { p, night } = sunState(props.nowMin, props.range)
   const sun = scene.draw({
+    rain: props.rain && !calm(),
+    live: props.ambient,
+    // Die Fokus-Seite folgt dem hellen Design, die Startseite bleibt wie sie ist.
+    day: props.ambient && document.documentElement.dataset.theme === 'light',
+    kind: props.landscape,
+    color: props.color,
+    orb: props.sky,
     width: box.width,
     height: height.value,
     textLeft: column.left - box.left + padding,
@@ -72,15 +84,21 @@ function redraw() {
   frame = requestAnimationFrame(draw)
 }
 
+const calm = () => calmQuery.matches || prefs.motion
+
 function setMotion() {
   clearInterval(timer)
   timer = undefined
-  const calm = calmQuery.matches || prefs.motion
-  if (calm || document.hidden || !document.hasFocus()) return
+  if (calm() || document.hidden || !(props.ambient || document.hasFocus())) return
+  // Wellen (Meer) und Regen brauchen flüssigere Bilder als die Startseite.
+  const ms = props.landscape === 2 ? 16 : props.rain ? 33 : props.ambient ? 50 : FRAME_MS
+  let last = performance.now()
   timer = setInterval(() => {
-    seconds += FRAME_MS / 1000
+    const now = performance.now()
+    seconds += Math.min(now - last, 200) / 1000 // nach einer Pause geht es dort weiter, wo das Bild stand
+    last = now
     redraw()
-  }, FRAME_MS)
+  }, ms)
 }
 
 function listen(target: EventTarget, type: string, handler: () => void) {
@@ -123,14 +141,24 @@ onBeforeUnmount(() => {
   cleanups.forEach((stop) => stop())
 })
 
-watch(() => [props.nowMin, props.range.start, props.range.end], redraw)
-watch(() => prefs.motion, setMotion)
+watch(() => [props.nowMin, props.range.start, props.range.end, props.color, props.sky], redraw)
+watch(
+  () => [prefs.motion, props.rain, props.landscape],
+  () => {
+    setMotion()
+    redraw()
+  },
+)
 </script>
 
 <template>
   <div ref="host" class="scene">
     <canvas ref="canvas" aria-hidden="true"></canvas>
-    <p class="scene-cap" :style="{ left: `${caption.left}px`, top: `${caption.top}px` }">
+    <p
+      v-if="clock"
+      class="scene-cap"
+      :style="{ left: `${caption.left}px`, top: `${caption.top}px` }"
+    >
       <b>{{ clock }}</b>
       <span>{{ remaining }}</span>
     </p>

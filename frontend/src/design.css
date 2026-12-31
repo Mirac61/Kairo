@@ -3392,3 +3392,41 @@ select.input {
 .sk-pad {
   padding: 16px 24px;
 }
+
+/* Schalter (Einstellungen, Fokus-Seite) */
+.st-switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--r-m);
+  background: var(--bg-3);
+  border: 1px solid var(--br-default);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.st-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tx-secondary);
+  transition: transform var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+.st-switch:checked {
+  background: var(--a-blue);
+  border-color: transparent;
+}
+.st-switch:checked::after {
+  transform: translateX(16px);
+  background: var(--bg-0); /* heller Knopf wäre auf hellem Akzent unsichtbar */
+}
+.st-switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}

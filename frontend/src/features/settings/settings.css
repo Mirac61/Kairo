@@ -191,7 +191,8 @@ select.st-ctl {
   border: 1px solid var(--br-default);
   border-radius: var(--r-m);
   text-align: left;
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
 .st-theme:hover {
@@ -280,7 +281,8 @@ select.st-ctl {
   border: 1px solid var(--br-default);
   border-radius: var(--r-s);
   background: var(--bg-1);
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
 .st-palette:hover {
@@ -383,7 +385,8 @@ select.st-ctl {
   border-radius: var(--r-s);
   background: var(--bg-1);
   cursor: pointer;
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
 .st-app-icon:hover {
@@ -424,43 +427,6 @@ select.st-ctl {
 .st-theme:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-.st-switch {
-  appearance: none;
-  position: relative;
-  flex-shrink: 0;
-  width: 36px;
-  height: 20px;
-  border-radius: var(--r-m);
-  background: var(--bg-3);
-  border: 1px solid var(--br-default);
-  cursor: pointer;
-  transition: background var(--dur) var(--ease);
-}
-.st-switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--tx-secondary);
-  transition: transform var(--dur) var(--ease),
-    background var(--dur) var(--ease);
-}
-.st-switch:checked {
-  background: var(--a-blue);
-  border-color: transparent;
-}
-.st-switch:checked::after {
-  transform: translateX(16px);
-  background: var(--tx-on-accent);
-}
-.st-switch:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .st-bar {

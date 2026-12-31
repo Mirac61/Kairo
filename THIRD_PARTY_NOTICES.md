@@ -13,6 +13,7 @@ für Zeichnungen einbindet. Kairo ist kein Produkt von Excalidraw.
 |---|---|
 | @excalidraw/excalidraw 0.18.1 (https://github.com/excalidraw/excalidraw) | Copyright (c) 2020 Excalidraw |
 | React 19.3.0, react-dom 19.3.0 (https://github.com/facebook/react) | Copyright (c) Meta Platforms, Inc. and affiliates. |
+| Wellen aus „Very fast procedural ocean“ (https://www.shadertoy.com/view/MdXyzX) | Copyright (c) 2017-2024 afl_ext |
 | Schrift Comic Shanns | Copyright (c) 2018 Shannon Miwa, Copyright (c) 2023 Jesus Gonzalez, Copyright (c) 2023 Rodrigo Batista de Moraes, Copyright (c) 2024 Fini Jastrow |
 
 Für alle oben genannten gilt dieser Lizenztext (mit der jeweiligen

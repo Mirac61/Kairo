@@ -280,3 +280,79 @@ a.st-row-t:hover {
     min-height: 44px;
   }
 }
+
+/* Die Karte oben: auch die Fokus-Seite nutzt sie */
+.start .st-hero {
+  padding: 48px 0 8px;
+}
+.start .st-title {
+  margin: 0;
+  font: 600 var(--fs-hero) / 1.2 var(--font-ui);
+  letter-spacing: -0.02em;
+  color: var(--tx-primary);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.start .st-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 8px 0 0;
+  font: 400 var(--fs-l) / 1.55 var(--font-ui);
+  color: var(--tx-secondary);
+}
+.start .st-line:empty {
+  display: none;
+}
+.start .st-line b {
+  font-weight: 500;
+  color: var(--tx-primary);
+}
+.start .st-line.quiet {
+  margin-top: 4px;
+  font-size: var(--fs-base);
+  color: var(--tx-muted);
+}
+.start .st-clock {
+  margin: 16px 0 0;
+  font: 500 var(--fs-hero) / 1.2 var(--font-ui);
+  color: var(--tx-primary);
+  font-variant-numeric: tabular-nums;
+}
+.start .st-prog-wrap {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.start .st-prog {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg-2);
+  overflow: hidden;
+}
+.start .st-prog i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--a-run);
+  transition: width var(--dur-fold) var(--ease-fold);
+}
+.start .st-progt {
+  display: flex;
+  justify-content: space-between;
+  font: 400 var(--fs-s) / 1 var(--font-ui);
+  color: var(--tx-muted);
+}
+.start .st-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.start .st-acts .btn {
+  min-height: 40px;
+  padding-inline: 16px;
+  gap: 12px;
+}

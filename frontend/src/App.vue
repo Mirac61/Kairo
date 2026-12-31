@@ -35,7 +35,12 @@ watchEffect(() => {
 })
 const router = useRouter()
 const route = useRoute()
-const hideSidebar = computed(() => route.path === '/login' || route.path === '/setup')
+// Das eigene Fokus-Fenster zeigt nur die Seite, ohne Navigation.
+const hideSidebar = computed(
+  () =>
+    ['/login', '/setup'].includes(route.path) ||
+    (route.path === '/fokus' && window.name === 'kairo-fokus'),
+)
 
 useLiveEvents(loadSidebar)
 const countOf: Record<string, () => string | number> = {
@@ -55,6 +60,8 @@ const projectItems = computed(() =>
     .map((p) => navItems.find((n) => n.path === p))
     .filter((n): n is (typeof navItems)[number] => n != null),
 )
+// Fokus ist keine Liste, sondern ein eigener Ort und steht deshalb für sich.
+const soloItems = computed(() => navItems.filter((n) => n.path === '/fokus'))
 const trashItem = computed(() => navItems.find((n) => n.path === '/trash'))
 
 // „+“ (Handy): Schnelleingabe der Aufgabenliste (die Ansicht fokussiert das Feld).
@@ -215,6 +222,10 @@ function openJarvisFromMore() {
       <symbol id="i-today" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8.5" />
         <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-focus" viewBox="0 0 24 24">
+        <circle cx="17" cy="7" r="2.5" />
+        <path d="M3 19.5 10 8l7 11.5zM15 16l2-3 4 6.5h-4" />
       </symbol>
       <symbol id="i-tasks" viewBox="0 0 24 24">
         <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -576,7 +587,7 @@ function openJarvisFromMore() {
           <svg class="ic"><use href="#i-chat" /></svg><span class="nav-l">Jarvis</span
           ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘J') }}</kbd>
         </button>
-        <div v-for="items in [focusItems, projectItems]" :key="items[0]?.path" class="nav-group">
+        <div v-for="items in [focusItems, projectItems, soloItems]" :key="items[0]?.path" class="nav-group">
           <RouterLink
             v-for="item in items"
             :key="item.path"

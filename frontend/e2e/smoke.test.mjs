@@ -1719,3 +1719,272 @@ test('Lernseite: Bildfrage deckt den Begriff auf der PDF-Seite ab', async () => 
     await page.getByRole('button', { name: /Nächste Frage|Quiz beenden/ }).click()
   }
 })
+
+test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts', async () => {
+  const day = new Date().toLocaleDateString('sv')
+  await api('/tasks', {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Fokus-Aufgabe', planned_date: day }),
+  })
+  const status = async () => (await api('/tasks')).find((t) => t.title === 'Fokus-Aufgabe').status
+  const until = async (want) => {
+    for (let i = 0; i < 30 && (await status()) !== want; i++)
+      await new Promise((r) => setTimeout(r, 100))
+    assert.equal(await status(), want)
+  }
+  await page.goto(`${base}/fokus`)
+  await page.locator('.sidebar').waitFor() // die Navigation bleibt
+  // die geparkte Leiste darf die Seite nicht zur Seite schieben können
+  assert.equal(await page.$eval('.focus-page', (el) => ((el.scrollLeft = 200), el.scrollLeft)), 0)
+  const box = page.getByRole('checkbox', { name: 'Fokus-Aufgabe erledigt' })
+  await box.waitFor()
+  const count = await page.locator('.focus-page .start-count').textContent()
+  await box.click()
+  await until('COMPLETED')
+  // erst wenn die Liste neu geladen ist: davor schluckt der Doppelklick-Schutz den zweiten Klick
+  await page.waitForFunction(
+    (n) => document.querySelector('.focus-page .start-count')?.textContent !== n,
+    count,
+  )
+  await box.click() // sofort wieder, noch innerhalb der Klicksperre
+  await until('PLANNED')
+  // die Ansicht lädt erst über das Live-Ereignis neu
+  await page.getByRole('checkbox', { name: 'Fokus-Aufgabe erledigt', checked: false }).waitFor()
+  await page.mouse.move(800, 300)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.getByRole('button', { name: 'Meer' }).click()
+  await page.getByRole('switch', { name: 'Regen' }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('kairo-focus-landscape')), '2')
+  // Maus weg von der Seitenleiste: sie geht von selbst, rechts bleibt nichts zu sehen
+  await page.mouse.move(600, 300)
+  await page.locator('.focus-side').waitFor({ state: 'hidden', timeout: 7000 })
+  // an den rechten Rand fahren holt sie zurück
+  await page.mouse.move(1380, 300)
+  await page.locator('.focus-side').waitFor({ state: 'visible' })
+
+  // Fingertipp: die Leiste bleibt, bis man neben sie tippt
+  const touch = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true })
+  await touch.addInitScript(skipTour)
+  const phone = await touch.newPage()
+  await phone.goto(`${base}/fokus`)
+  await phone.getByRole('button', { name: /^(Anpassen|Customize)$/ }).tap()
+  await phone.getByRole('button', { name: /^(Meer|Sea)$/ }).tap()
+  await phone.waitForTimeout(3600)
+  assert.ok(await phone.locator('.focus-side').isVisible())
+  await phone.touchscreen.tap(20, 30)
+  await phone.locator('.focus-side').waitFor({ state: 'hidden' })
+  await touch.close()
+})
+
+test('Fokus: am Meer bewegen sich die Wellen', async () => {
+  await page.goto(`${base}/fokus`)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.getByRole('button', { name: 'Meer' }).click()
+  // Ausschnitt unten links im Wasser, ohne Karten
+  const shot = () => page.screenshot({ clip: { x: 300, y: 700, width: 200, height: 80 } })
+  await page.waitForTimeout(500)
+  const first = await shot()
+  await page.waitForTimeout(700)
+  assert.ok(!first.equals(await shot()), 'das Wasser steht still')
+  // Der Testbrowser rechnet ohne Grafikkarte: das Meer würde die folgenden Tests bremsen
+  await page.getByRole('button', { name: 'Pyramide' }).click()
+})
+
+test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; YouTube-Link', async () => {
+  await page.setViewportSize({ width: 803, height: 788 })
+  await page.goto(`${base}/fokus`)
+  await page.evaluate(() => {
+    localStorage.removeItem('kairo-focus-cards')
+    localStorage.setItem('kairo-sidebar', 'mini')
+  })
+  await page.reload()
+  const card = (id) => page.locator(`.focus-card-${id}`)
+  const rect = (l) => l.boundingBox()
+  await page.getByRole('button', { name: 'Aufgabe verschieben' }).waitFor()
+  await page.waitForTimeout(500)
+
+  // Startplätze überdecken sich nicht
+  const apart = async () => {
+    const boxes = await Promise.all(
+      ['clock', 'task', 'timer', 'today', 'study'].map((id) => rect(card(id))),
+    )
+    for (const [i, a] of boxes.entries())
+      for (const b of boxes.slice(i + 1))
+        assert.ok(
+          a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y,
+          JSON.stringify([a, b]),
+        )
+  }
+  // die große Uhr passt in ihr Widget
+  const spill = () =>
+    page.$$eval('.focus-card-clock .focus-card-body, .focus-timer', (els) =>
+      els.map((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]),
+    )
+  const fits = [
+    [0, 0],
+    [0, 0],
+  ]
+  assert.deepEqual(await spill(), fits)
+  await apart()
+  await page.setViewportSize({ width: 1280, height: 720 }) // so groß wie das eigene Fenster
+  await page.waitForTimeout(500)
+  await apart()
+  assert.deepEqual(await spill(), fits)
+  await page.setViewportSize({ width: 803, height: 788 })
+  await page.waitForTimeout(500)
+
+  const drag = async (from, dx, dy) => {
+    const b = await rect(from)
+    await page.mouse.move(b.x + Math.min(40, b.width / 2), b.y + b.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + dx, b.y + dy, { steps: 5 })
+    await page.mouse.up()
+  }
+  const grip = page.getByRole('button', { name: 'Aufgabe verschieben' })
+  const handle = page.getByRole('button', { name: 'Aufgabe Größe ändern' })
+  const gapBelow = async () => {
+    const [p, c] = [await rect(page.locator('.focus-page')), await rect(card('task'))]
+    return Math.round(p.y + p.height - (c.y + c.height))
+  }
+  const sky = () => rect(page.locator('.focus-anchor').first())
+  const before = await sky()
+  // bis ganz nach unten, in kleinem und großem Fenster
+  await drag(grip, 100, -200)
+  await drag(grip, 100, 2000)
+  assert.equal(await gapBelow(), 8)
+  assert.deepEqual(await sky(), before) // die Landschaft bleibt stehen
+  await page.setViewportSize({ width: 1430, height: 914 })
+  await page.waitForTimeout(500)
+  await drag(grip, 0, 2000)
+  assert.equal(await gapBelow(), 8)
+
+  // kleiner und größer ziehen, bleibt gemerkt
+  await drag(grip, 0, -500)
+  await drag(handle, -600, -600)
+  const small = await rect(card('task'))
+  assert.deepEqual([small.width, small.height], [220, 150])
+  await drag(handle, 260, 200)
+  const big = await rect(card('task'))
+  assert.ok(big.width > 400 && big.height > 300, JSON.stringify(big))
+  await page.reload()
+  await grip.waitFor()
+  await page.waitForTimeout(500)
+  assert.deepEqual(await rect(card('task')), big)
+
+  // nahe der Mitte rastet das Widget ein und zeigt die Hilfslinie; der Knopf zentriert ganz
+  const off = async () => {
+    const [p, c] = [await rect(page.locator('.focus-page')), await rect(card('task'))]
+    return [p.x + p.width / 2 - (c.x + c.width / 2), p.y + p.height / 2 - (c.y + c.height / 2)]
+  }
+  await page.evaluate(() => localStorage.removeItem('kairo-focus-cards'))
+  await page.reload()
+  await grip.waitFor()
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Aufgabe zentrieren' }).click()
+  assert.deepEqual((await off()).map(Math.round), [0, 0])
+  const g = await rect(grip)
+  await page.mouse.move(g.x + 40, g.y + g.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(g.x + 140, g.y + g.height / 2, { steps: 5 })
+  await page.mouse.move(g.x + 46, g.y + g.height / 2, { steps: 5 }) // 6 px daneben
+  assert.ok(await page.locator('.focus-guide-x').isVisible())
+  assert.ok(Math.abs((await off())[0]) < 1, 'rastet in der Mitte ein')
+  await page.mouse.up()
+  assert.equal(await page.locator('.focus-guide').count(), 0)
+
+  // jedes Widget einzeln weg und wieder da
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  for (const [id, name] of [
+    ['clock', 'Uhr'],
+    ['task', 'Aufgabe'],
+    ['timer', 'Timer'],
+    ['today', 'Heute'],
+    ['study', 'Lernen'],
+  ]) {
+    await page.getByRole('switch', { name }).click()
+    await card(id).waitFor({ state: 'hidden' })
+    await page.getByRole('switch', { name }).click()
+    await card(id).waitFor()
+  }
+  await page.getByRole('button', { name: 'Anordnung zurücksetzen' }).click()
+  assert.equal((await rect(card('task'))).width, 320)
+
+  // Timer: läuft nach Neuladen weiter und meldet sich am Ende
+  await page.evaluate(() => localStorage.setItem('kairo-focus-timer', String(Date.now() + 2500)))
+  await page.reload()
+  await page.getByRole('button', { name: 'Anhalten' }).waitFor()
+  await page.getByText('Zeit ist um').waitFor({ timeout: 7000 })
+  // danach steht die Pause bereit; eigene Zeiten bleiben gemerkt, zu große werden gedeckelt
+  const pause = card('timer').getByRole('button', { name: 'Pause' })
+  assert.equal(await pause.getAttribute('aria-pressed'), 'true')
+  const minutes = card('timer').getByRole('textbox', { name: 'Minuten' })
+  const hours = card('timer').getByRole('textbox', { name: 'Stunden' })
+  const shown = async () => `${await hours.inputValue()}:${await minutes.inputValue()}`
+  const type = async (field, value) => {
+    await field.fill(value)
+    await field.press('Tab')
+  }
+  assert.equal(await shown(), '00:05')
+  await type(minutes, '90') // Minuten über 59 werden zu Stunden
+  assert.equal(await shown(), '01:30')
+  await type(minutes, '0')
+  // erst die Stunden auf 0, dann die Minuten: der Zwischenstand bleibt stehen
+  await hours.fill('0')
+  await hours.press('Tab')
+  await minutes.fill('45')
+  await minutes.press('Tab')
+  assert.equal(await shown(), '00:45')
+  await minutes.fill('0') // null Minuten gibt es nicht
+  await card('timer').getByRole('button', { name: 'Lernen' }).focus()
+  assert.equal(await shown(), '00:45')
+  await type(hours, '99') // Obergrenze zwölf Stunden
+  assert.equal(await shown(), '12:00')
+  await type(hours, '2')
+  await page.reload()
+  assert.equal(await shown(), '02:00')
+  await card('timer').getByRole('button', { name: 'Los' }).click()
+  assert.match(await card('timer').getByRole('timer').textContent(), /^(2:00:00|1:59:59)$/)
+  await page.waitForTimeout(1100) // wer sofort anhält, hat noch nichts verbraucht: dann gleich die Felder
+  await card('timer').getByRole('button', { name: 'Anhalten' }).click()
+  // auch zwölf Stunden passen in das Widget, klein wie groß gezogen
+  await card('timer').getByRole('button', { name: 'Zurücksetzen' }).click()
+  await type(hours, '12')
+  await card('timer').getByRole('button', { name: 'Los' }).click()
+  const inside = async () => {
+    const [c, t] = [await rect(card('timer')), await rect(card('timer').getByRole('timer'))]
+    assert.ok(t.x >= c.x && t.x + t.width <= c.x + c.width, JSON.stringify([c, t]))
+    assert.ok(t.y >= c.y && t.y + t.height <= c.y + c.height, JSON.stringify([c, t]))
+  }
+  await inside()
+  await page.getByRole('button', { name: 'Timer Größe ändern' }).press('ArrowDown')
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown')
+  await inside()
+  await card('timer').getByRole('button', { name: 'Anhalten' }).click()
+  await page.evaluate(() => {
+    for (const k of ['', '-break', '-phase']) localStorage.removeItem(`kairo-focus-timer${k}`)
+  })
+
+  // YouTube: der Player bekommt nur die selbst gebaute Adresse (Netz wird abgefangen)
+  await page.route('https://www.youtube-nocookie.com/**', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<p>Player</p>' }),
+  )
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const field = page.getByRole('textbox', { name: 'YouTube-Link' })
+  await field.fill('https://example.org/video')
+  await field.press('Enter')
+  await page.getByText('Das ist kein YouTube-Link.').waitFor()
+  await field.fill('https://youtu.be/jfKfPfyJRdk')
+  await field.press('Enter')
+  const src = await page.locator('iframe[title="YouTube"]').getAttribute('src')
+  assert.ok(src.startsWith('https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?'), src)
+  await page.getByRole('button', { name: 'YouTube schließen' }).click()
+  await page.locator('iframe').waitFor({ state: 'detached' })
+  await page.evaluate(() => {
+    localStorage.removeItem('kairo-focus-cards')
+    localStorage.removeItem('kairo-sidebar')
+  })
+  await page.setViewportSize({ width: 1400, height: 900 })
+})
