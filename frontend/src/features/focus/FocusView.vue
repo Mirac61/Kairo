@@ -126,39 +126,65 @@ const savedMode = store.get('kairo-focus-video-mode') as VideoMode | null
 const videoMode = ref<VideoMode>(savedMode && savedMode in MODES ? savedMode : 'audio')
 const frame = ref<HTMLIFrameElement>()
 const player = usePlayer(frame)
-// Beim Wechsel gemerkt, nicht live: sonst lüde jedes Anhalten den Player neu.
-const startAt = ref(0)
-const startPaused = ref(false)
+// Eine feste Adresse: ändert sie sich oder zieht der iframe um, lädt YouTube neu und hält an.
 const videoSrc = computed(() =>
-  playerSrc(video.value, {
-    origin: location.origin,
-    background: videoMode.value !== 'card',
-    start: startAt.value,
-    paused: startPaused.value,
-  }),
+  playerSrc(video.value, { origin: location.origin, background: true }),
 )
 function playLink() {
   const src = youtubeEmbed(link.value)
   badLink.value = !src
   if (!src) return
   player.reset()
-  startAt.value = 0
-  startPaused.value = false
   video.value = src
   cards.video.hidden = false
   store.set('kairo-focus-youtube', link.value)
   play('youtube')
   open.value = false // sonst liegt die Leiste über dem Player
 }
-// Der Wechsel lädt den Player neu; er macht an derselben Stelle weiter (und bleibt angehalten, wenn er es war).
+// Der Wechsel ändert nur, wie derselbe iframe dargestellt wird; das Video läuft ungestört weiter.
 function setVideoMode(mode: VideoMode) {
   if (mode === videoMode.value) return
-  startAt.value = player.time()
-  startPaused.value = player.paused.value
   videoMode.value = mode
   store.set('kairo-focus-video-mode', mode)
 }
 const showVideoBg = computed(() => music.value === 'youtube' && videoMode.value === 'bg')
+// Im Fenster liegt der iframe über dem Platzhalter der Karte; Lage und Größe werden mitgeführt.
+const slot = ref<HTMLElement>()
+const slotBox = ref({ x: 0, y: 0, w: 0, h: 0 })
+let follow = 0
+function followSlot() {
+  const el = slot.value
+  const page = el?.closest('.focus-page')
+  if (el && page) {
+    const a = el.getBoundingClientRect()
+    const b = page.getBoundingClientRect()
+    const box = { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }
+    const cur = slotBox.value
+    if (box.x !== cur.x || box.y !== cur.y || box.w !== cur.w || box.h !== cur.h)
+      slotBox.value = box
+  }
+  follow = requestAnimationFrame(followSlot)
+}
+watch(
+  () => music.value === 'youtube' && videoMode.value === 'card',
+  (on) => {
+    cancelAnimationFrame(follow)
+    if (on) follow = requestAnimationFrame(followSlot)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => cancelAnimationFrame(follow))
+const videoStyle = computed(() => {
+  if (videoMode.value !== 'card') return {}
+  const { x, y, w, h } = slotBox.value
+  return {
+    left: `${x}px`,
+    top: `${y}px`,
+    width: `${w}px`,
+    height: `${h}px`,
+    zIndex: cards.video.z,
+  }
+})
 // Leertaste hält das Video an und lässt es weiterlaufen, solange kein Feld oder Knopf den Fokus hat.
 function onSpace(e: KeyboardEvent) {
   if (e.key !== ' ' || music.value !== 'youtube' || e.metaKey || e.ctrlKey || e.altKey) return
@@ -241,35 +267,7 @@ onBeforeUnmount(() => {
     <h1 class="sr-only">{{ $t('Fokus') }}</h1>
     <!-- Daran richtet sich die Landschaft aus; so bleibt sie stehen, wenn die Karte wandert -->
     <div ref="column" class="focus-anchor" aria-hidden="true"></div>
-    <!-- Nur Ton: der Player läuft unsichtbar weiter (nicht display:none, sonst pausiert der Browser ihn) -->
-    <div
-      v-if="music === 'youtube' && videoMode === 'audio'"
-      class="focus-video-audio"
-      aria-hidden="true"
-    >
-      <iframe
-        ref="frame"
-        :src="videoSrc"
-        title="YouTube"
-        tabindex="-1"
-        allow="autoplay; encrypted-media"
-        referrerpolicy="strict-origin-when-cross-origin"
-        @load="player.loaded"
-      ></iframe>
-    </div>
-    <!-- Als Hintergrund: füllt die Seite wie die Landschaft, Klicks gehen durch; Steuerung unten -->
-    <div v-if="showVideoBg" class="focus-video-bg">
-      <iframe
-        ref="frame"
-        :src="videoSrc"
-        title="YouTube"
-        tabindex="-1"
-        allow="autoplay; encrypted-media"
-        referrerpolicy="strict-origin-when-cross-origin"
-        @load="player.loaded"
-      ></iframe>
-    </div>
-    <div v-else-if="image" class="focus-image-bg">
+    <div v-if="image && !showVideoBg" class="focus-image-bg">
       <img :src="image" alt="" />
     </div>
     <FocusWidgets />
@@ -279,15 +277,27 @@ onBeforeUnmount(() => {
       title="YouTube"
       @close="play('')"
     >
+      <div ref="slot" class="focus-video-slot"></div>
+    </FocusCard>
+    <!-- Der einzige Player. Nur Ton: unsichtbar (nicht display:none, sonst pausiert der Browser ihn);
+         Hintergrund: füllt die Seite, Klicks gehen durch; Fenster: liegt über dem Platzhalter der Karte. -->
+    <div
+      v-if="music === 'youtube'"
+      class="focus-video"
+      :class="`focus-video-${videoMode}`"
+      :style="videoStyle"
+      :aria-hidden="videoMode === 'audio' ? 'true' : undefined"
+    >
       <iframe
         ref="frame"
         :src="videoSrc"
         title="YouTube"
+        :tabindex="videoMode === 'card' ? undefined : -1"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         referrerpolicy="strict-origin-when-cross-origin"
         @load="player.loaded"
       ></iframe>
-    </FocusCard>
+    </div>
     <div
       v-if="music === 'youtube'"
       class="focus-player"
@@ -549,14 +559,21 @@ onBeforeUnmount(() => {
   width: min(560px, 100% - 48px);
   visibility: hidden;
 }
-.focus-card-video iframe {
+.focus-video-slot {
+  width: 100%;
+  height: 100%;
+}
+.focus-video {
+  position: absolute;
+  overflow: hidden;
+}
+.focus-video iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
 }
 .focus-video-audio {
-  position: absolute;
   z-index: -1;
   top: 0;
   left: 0;
@@ -565,28 +582,21 @@ onBeforeUnmount(() => {
   opacity: 0;
   pointer-events: none;
 }
-.focus-video-audio iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
 .focus-video-bg {
-  position: absolute;
+  z-index: 0;
   inset: 0;
-  overflow: hidden;
   container-type: size;
   background: var(--bg-0);
   pointer-events: none; /* Widgets und Seite bleiben bedienbar */
 }
-/* Wie background-size: cover für 16:9 */
+/* Wie background-size: cover für 16:9, etwas größer, damit Titel und Zeichen am Rand wegfallen */
 .focus-video-bg iframe {
   position: absolute;
   top: 50%;
   left: 50%;
   width: max(100cqw, calc(100cqh * 16 / 9));
   height: max(100cqh, calc(100cqw * 9 / 16));
-  border: 0;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(1.2);
 }
 /* Leicht abgedunkelt, damit die Widgets lesbar bleiben */
 .focus-video-bg::after {
@@ -594,6 +604,17 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   background: color-mix(in oklab, var(--bg-0) var(--dim, 22%), transparent);
+}
+/* Die Ecke zum Größenziehen der Karte bleibt frei */
+.focus-video-card {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 24px),
+    calc(100% - 24px) calc(100% - 24px),
+    calc(100% - 24px) 100%,
+    0 100%
+  );
 }
 .focus-image-bg {
   position: absolute;

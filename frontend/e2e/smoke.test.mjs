@@ -2144,19 +2144,31 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   assert.equal(await page.locator('.focus-video-bg').count(), 0)
   assert.equal(await page.locator('.focus-card-video').count(), 0)
   assert.ok(src.includes('enablejsapi=1') && src.includes('controls=0'), src)
+  // derselbe iframe bleibt durch alle Ansichten bestehen (sonst lädt YouTube neu und hält an)
+  await page.locator('.focus-video iframe').evaluate((el) => (window.__player = el))
+  const same = () =>
+    page.evaluate(() => document.querySelector('.focus-video iframe') === window.__player)
   const bar = page.getByRole('group', { name: 'Video-Steuerung' })
   await bar.getByRole('button', { name: 'Anhalten' }).click()
   await bar.getByRole('button', { name: 'Fortsetzen' }).waitFor()
   await bar.getByRole('button', { name: 'Fortsetzen' }).click()
   await bar.getByRole('button', { name: 'Anhalten' }).waitFor()
-  // Hintergrund, Fenster und zurück; die Wahl bleibt gemerkt
   await bar.getByRole('button', { name: 'Hintergrund' }).click()
   await page.locator('.focus-video-bg iframe').waitFor()
+  assert.ok(await same(), 'Hintergrund: derselbe iframe')
   await bar.getByRole('button', { name: 'Fenster' }).click()
-  await page.locator('.focus-card-video iframe').waitFor()
+  await page.locator('.focus-video-card iframe').waitFor()
   assert.equal(await page.locator('.focus-video-bg').count(), 0)
+  const slot = await page.locator('.focus-video-slot').boundingBox()
+  const vid = await page.locator('.focus-video-card').boundingBox()
+  assert.ok(
+    Math.abs(slot.x - vid.x) < 2 && Math.abs(slot.width - vid.width) < 2,
+    JSON.stringify([slot, vid]),
+  )
+  assert.ok(await same(), 'Fenster: derselbe iframe')
   await bar.getByRole('button', { name: 'Nur Ton' }).click()
   await page.locator('.focus-video-audio iframe').waitFor({ state: 'attached' })
+  assert.ok(await same(), 'Nur Ton: derselbe iframe')
   await bar.getByRole('button', { name: 'Video schließen' }).click()
   await page.locator('iframe').waitFor({ state: 'detached' })
   await page.evaluate(() => {
