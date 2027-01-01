@@ -1938,8 +1938,11 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
 
 test('Fokus: am Meer bewegen sich die Wellen', async () => {
   await page.goto(`${base}/fokus`)
+  const customize = page.getByRole('button', { name: 'Anpassen' })
+  await customize.waitFor()
   await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
-  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.mouse.move(801, 300)
+  await customize.click()
   await page.getByRole('button', { name: 'Meer' }).click()
   // Ausschnitt unten links im Wasser, ohne Karten
   const shot = () => page.screenshot({ clip: { x: 300, y: 700, width: 200, height: 80 } })
@@ -2057,8 +2060,11 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   assert.equal(await page.locator('.focus-guide').count(), 0)
 
   // jedes Widget einzeln weg und wieder da
+  const customize = page.getByRole('button', { name: 'Anpassen' })
+  await customize.waitFor()
   await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
-  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.mouse.move(801, 300)
+  await customize.click()
   for (const [id, name] of [
     ['clock', 'Uhr'],
     ['task', 'Aufgabe'],
@@ -2131,10 +2137,15 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
 
   // YouTube: der Player bekommt nur die selbst gebaute Adresse (Netz wird abgefangen)
   await page.route('https://www.youtube-nocookie.com/**', (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<p>Player</p>' }),
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<p>Player</p><script>parent.postMessage(JSON.stringify({info:{playerState:1}}),"*")</script>',
+    }),
   )
+  await customize.waitFor()
   await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
-  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.mouse.move(801, 300)
+  await customize.click()
   const field = page.getByRole('textbox', { name: 'YouTube-Link' })
   await field.fill('https://example.org/video')
   await field.press('Enter')
