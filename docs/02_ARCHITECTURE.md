@@ -188,6 +188,7 @@ GET    /api/tasks/:id
 PATCH  /api/tasks/:id
 DELETE /api/tasks/:id                 ?permanent=true
 POST   /api/tasks/:id/restore
+POST   /api/tasks/:id/repetitions     Wiederholungen in 1/3/7/14 Tagen, liefert die neuen
 POST   /api/tasks/:id/start           Timer starten (stoppt einen laufenden)
 POST   /api/tasks/:id/pause
 POST   /api/tasks/:id/complete
@@ -199,6 +200,15 @@ GET    /api/projects/:id
 PATCH  /api/projects/:id              "" bei local_path/github_repo entfernt die Verknüpfung
 DELETE /api/projects/:id
 GET    /api/projects/:id/github/issues   aus github_repo, sonst git remote von local_path
+
+POST   /api/study/plan                Lernplan neu verteilen (from, start, minutes_per_day, topic_minutes)
+GET    /api/study/:project            Lernseite eines Moduls: Themen, übrige Dateien, Lernkarten-Fach
+PUT    /api/study/:project/topics     {paths, weight} 0 weglassen, 1 aufnehmen
+POST   /api/study/topics/:id/generate Überblick und Quiz per Claude (nur mit API-Key, zählt aufs Tagesbudget)
+POST   /api/study/topics/:id/check    {question, answer} Claude bewertet eine eingetippte Lösung: {right, feedback}
+POST   /api/study/topics/:id/result   {right, total} neuer Lernstand
+PUT    /api/study/topics/:id/requires {requires: [id]} Voraussetzungen ersetzen, Kreise werden abgelehnt
+POST   /api/study/:project/suggest    Claude schlägt den Skill-Tree vor (nur Namen und Zusammenfassungen)
 
 GET    /api/habits
 POST   /api/habits
@@ -353,6 +363,60 @@ auf dem Client, der Server läuft z. B. auf dem Pi). Gespeichert wird die Eingab
 auf). `color` ist ein Name aus der Palette `violet`, `blue`, `orange`,
 `aqua`, `pink`, `yellow`, `green`, `red`; ein neues Projekt ohne Angabe
 bekommt die am wenigsten benutzte Farbe.
+
+Uni-Module (`kind = MODULE`) haben dazu `exam_date`, `study_priority`,
+`study_mode` und `notes_folder`. Ihre Lernthemen stehen in
+`study_topics`: je Datei (.md, .pdf) Gewicht, Überblick und Quiz (JSON)
+und der Lernstand (SM-2). Kairo legt keine Lernaufgaben und keinen Plan an;
+Lernzeiten trägt der Nutzer selbst in den Kalender ein.
+**Lernplan:** Lernblöcke sind gewöhnliche Termine mit `external_uid` `lernplan:…`, also
+mit Erinnerung und von Hand verschiebbar. „Neu verteilen“ ersetzt alle künftigen Blöcke:
+offene Themen (noch kein Quiz bestanden) der aktiven Module, höchstens das Tagespensum,
+nichts am oder nach dem Prüfungstag, freie Tage davor zur Wiederholung. Ab einem
+zweiten Datum dürfen Beginn und Pensum anders sein; andere Termine (auch Serien)
+werden umgangen. Nach einem
+bestandenen Quiz (und beim Aufnehmen oder Weglassen eines Themas) werden die offenen
+Themen auf die bestehenden Blöcke neu verteilt, die Zeiten bleiben.
+
+„Weiterlernen“ führt zum nächsten Thema: fällige Wiederholungen (älteste
+zuerst), dann neuer Stoff in Reihenfolge. Quizfragen kommen gemischt, die Antworten
+erst auf Knopfdruck. Falsche Fragen kommen in derselben Runde wieder,
+gewertet wird die erste Antwort. Ein angefangenes Quiz liegt im Browser
+(`localStorage`), nicht auf dem Server. Der Überblick steht neben der Datei
+(`/notes?open=…&quiz=1`), das Quiz läuft auf einer eigenen Seite (`/study?module=…&quiz=<Thema>`).
+Die Startseite zeigt das nächste Thema: aus dem Modul mit dem nächsten Lernblock von heute, sonst
+aus dem mit der nächsten Prüfung. Die „Kurze Runde“ (`/study?module=…&round=1`) fragt fünf gespeicherte
+Ankreuzfragen aus schon abgefragten Themen ab; sie braucht kein Claude und ändert den Lernstand nicht.
+Ihre erste Frage steht schon auf der Startseite: Die Antwort startet die Runde (Zwischenstand in `history.state`).
+Ein langes Quiz läuft in Etappen von etwa fünf Fragen. Am Ende stehen die Lernstufe, die neu
+offenen Themen und eine Frage aus dem nächsten Thema, falls dessen Quiz schon erstellt ist.
+`study_priority` wird zurzeit nicht ausgewertet.
+
+**Aufgaben:** Fragen ohne falsche Antworten (`wrong` leer) sind Aufgaben mit eingetippter
+Lösung. Claude vergleicht sie mit der Musterlösung, das Urteil lässt sich ändern; ohne
+Claude bewertet man selbst. Liegen Altklausuren im Ordner des Moduls (Datei- oder
+Ordnername enthält „Klausur“, „Prüfung“, „exam“), liest Claude bis zu vier davon einmal
+und fasst Stil und Aufgabentypen je Thema in `study_exams` zusammen. Neu gelesen wird
+nur, wenn sich die Dateien ändern.
+
+**Skill-Tree:** `study_prereqs` hält die Voraussetzungen, `mastered_on` das erste
+bestandene Quiz (ab 60 %, wird nie zurückgenommen). Die Sperre ist weich: Ein
+Thema mit offenen Voraussetzungen zeigt ein Schloss mit der fehlenden, lässt sich aber öffnen; „Weiterlernen“
+zieht freie Themen vor. Zustand und Anordnung berechnet `frontend/src/lib/study.ts`,
+gezeichnet wird in `StudyTree.vue` ohne Library. Themen ohne jede Verbindung stehen
+als Raster unter dem Baum. Die vier Striche je Karte sind die Stufe (`topicStage`): angefangen,
+bestanden, sitzt (7 Tage Abstand), sitzt sicher (30 Tage), wie bei den Lernkarten.
+
+Das Lernkarten-Fach eines Moduls ist `notes_folder`, wenn der Ordner ganz
+oben liegt, sonst (`Uni/AlgoDat` oder kein Ordner) der Modulname. Steht dort eine Prüfung an und hat das Fach
+kein eigenes Tageslimit, steigt die Zahl neuer Karten pro Tag so weit, dass
+vor den Wiederholungstagen alle einmal dran waren.
+
+Läge die nächste Wiederholung eines Themas oder einer Karte erst am
+Prüfungstag oder danach, zeigt Kairo sie in den sieben Tagen davor, verteilt
+nach ID bzw. Kartenschlüssel (`CardState.BeforeExam`). Bei Karten zählt dafür der Ordner der
+Notiz, sonst das Fach. Gespeichert bleibt der Termin nach SM-2, darum
+wirkt ein geändertes Prüfungsdatum sofort.
 
 ## Task
 
@@ -715,9 +779,10 @@ ebenfalls 127.0.0.1 ansprechen können. Deshalb:
     Token (`Authorization: Bearer …`). Das Token wird beim ersten Start
     in `~/.config/kairo/token` mit Dateirechten `0600` erzeugt.
 
-Auf einem Server (Raspberry Pi, siehe `docs/PI_DEPLOYMENT.md`) bindet
-Kairo mit `KAIRO_HOST=<wg-ip>` nur an die WireGuard-Adresse. Bei jedem
-Bind außer 127.0.0.1 ist Login aktiv:
+Auf einem Server (Raspberry Pi, siehe `docs/PI_DEPLOYMENT.md`) lauscht
+Kairo nur auf 127.0.0.1, Tailscale stellt es per HTTPS im Tailnet bereit.
+Login ist dort mit `KAIRO_AUTH=true` an; bei jedem Bind außer 127.0.0.1
+gilt er automatisch:
 
 -   Der Host-Check entfällt; stattdessen braucht jede `/api`-
     und `/ws`-Anfrage ein Session-Cookie (`HttpOnly`, `SameSite=Lax`)
@@ -728,7 +793,7 @@ Bind außer 127.0.0.1 ist Login aktiv:
     Auth-Endpunkte.
 -   `/api/auth/register` legt nur das erste Konto an, danach `403`.
 -   `KAIRO_AUTH=true` erzwingt Login auch beim Bind an 127.0.0.1, z. B.
-    hinter einem Port-Forward, der fremde Anfragen als localhost
+    hinter Tailscale oder einem Port-Forward, der fremde Anfragen als localhost
     durchreicht.
 
 ------------------------------------------------------------------------

@@ -187,6 +187,20 @@ const askDelete = () => {
               <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
           </label>
+
+          <label v-if="form.kind === 'event'" class="sheet-row ev-switch-row">
+            <span>{{ $t('Erklär-Check') }}</span>
+            <button
+              type="button"
+              role="switch"
+              class="sheet-switch"
+              :aria-checked="form.explainCheck"
+              :title="$t('Nach jedem Termin eine Aufgabe „5 Min erklären“ für denselben Tag')"
+              @click="form.explainCheck = !form.explainCheck"
+            >
+              <i></i>
+            </button>
+          </label>
         </div>
 
         <p v-if="form.kind === 'event' && form.keepTimes" class="ev-note">
@@ -267,7 +281,7 @@ const askDelete = () => {
 }
 .ev-note {
   margin: 12px 0 0;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 var(--fs-s)/1.45 var(--font-ui);
   color: var(--tx-muted);
 }
 .sheet-foot.is-ask {
@@ -282,7 +296,7 @@ const askDelete = () => {
   gap: 8px;
 }
 .ev-q {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
 }
 .ev-del:hover,

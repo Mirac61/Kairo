@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { weekStart, ymd } from '../src/lib/dates.ts'
+import { examText, weekStart, ymd } from '../src/lib/dates.ts'
 import { prefs } from '../src/lib/prefs.ts'
 
 test('weekStart beachtet prefs.weekStart', () => {
@@ -27,4 +27,12 @@ test('weekStart beachtet prefs.weekStart', () => {
 
   // Zurücksetzen auf Standard
   prefs.weekStart = 1
+})
+
+test('examText zählt Tage bis zur Prüfung', () => {
+  assert.equal(examText('2027-02-10', '2027-02-01'), 'Prüfung in 9 Tagen')
+  assert.equal(examText('2027-02-02', '2027-02-01'), 'Prüfung in 1 Tag')
+  assert.equal(examText('2027-02-01', '2027-02-01'), 'Prüfung heute')
+  assert.equal(examText('2027-01-31', '2027-02-01'), 'Prüfung vorbei')
+  assert.equal(examText(null, '2027-02-01'), '')
 })

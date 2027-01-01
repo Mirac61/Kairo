@@ -31,6 +31,7 @@ const emit = defineEmits<{
   (e: 'toggleSubtask', subtask: Task): void
   (e: 'addSubtask', title: string): void
   (e: 'trash'): void
+  (e: 'repeat'): void
   (e: 'takeEditSlot', time: string): void
   (e: 'run', action: () => Promise<unknown>): void
   (e: 'reload'): void
@@ -103,6 +104,15 @@ function handleAddSubtask() {
   subTitleInput.value = ''
 }
 
+// Woher eine erzeugte Aufgabe stammt: Wiederholung (repeat:<task>@…) oder Erklär-Check (explain:<termin>@<tag>).
+const origin = computed(() => {
+  const m = /^(repeat|explain):([^@]+)@(\d{4}-\d{2}-\d{2})/.exec(props.task.source_key ?? '')
+  if (!m) return null
+  return m[1] === 'repeat'
+    ? { to: { path: '/tasks', query: { task: m[2] } }, text: t('Ursprungsaufgabe öffnen') }
+    : { to: { path: '/calendar', query: { date: m[3] } }, text: t('Termin im Kalender zeigen') }
+})
+
 function noteTarget(): string | undefined {
   return props.resources.find((r) => r.type === 'NOTE')?.target
 }
@@ -137,6 +147,8 @@ function noteTarget(): string | undefined {
         :note="noteTarget()"
         @run="(fn) => emit('run', fn)"
       />
+
+      <RouterLink v-if="origin" class="td-origin" :to="origin.to">↳ {{ origin.text }}</RouterLink>
 
       <div class="td-props">
         <label class="td-row">
@@ -307,7 +319,16 @@ function noteTarget(): string | undefined {
       />
 
       <div class="td-foot">
-        <span></span>
+        <button
+          v-if="!task.source_key?.startsWith('repeat:')"
+          type="button"
+          class="btn btn-ghost"
+          :title="$t('Legt Wiederholungen nach 1, 3, 7 und 14 Tagen an')"
+          @click="emit('repeat')"
+        >
+          {{ $t('Wiederholen planen') }}
+        </button>
+        <span v-else></span>
         <button type="button" class="btn btn-ghost" @click="emit('trash')">
           {{ $t('Löschen') }}
         </button>
@@ -317,6 +338,17 @@ function noteTarget(): string | undefined {
 </template>
 
 <style scoped>
+.td-origin {
+  align-self: flex-start;
+  margin-top: 10px;
+  font: 400 var(--fs-s)/1.4 var(--font-ui);
+  color: var(--tx-secondary);
+  text-decoration: none;
+}
+.td-origin:hover {
+  color: var(--tx-primary);
+  text-decoration: underline;
+}
 .task-aside {
   display: flex;
   flex-direction: column;
@@ -349,7 +381,7 @@ function noteTarget(): string | undefined {
   border-radius: 0;
   background: none;
   color: var(--tx-primary);
-  font: 600 20px/1.3 var(--font-ui);
+  font: 600 var(--fs-xl)/1.3 var(--font-ui);
   letter-spacing: -0.015em;
   transition: border-color var(--dur) var(--ease);
 }
@@ -375,7 +407,7 @@ function noteTarget(): string | undefined {
   gap: 8px;
   height: 40px;
   border-bottom: 1px solid var(--br-subtle);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
 }
 .td-row > span {
   flex: none;
@@ -385,7 +417,7 @@ function noteTarget(): string | undefined {
 .td-row > em {
   font-style: normal;
   color: var(--tx-muted);
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 .td-row .input {
   flex: 1;
@@ -398,7 +430,7 @@ function noteTarget(): string | undefined {
   border-radius: 0;
   background-color: transparent;
   color: var(--tx-primary);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   transition:
     background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
@@ -406,11 +438,10 @@ function noteTarget(): string | undefined {
 .td-row input[type='number'] {
   flex: none;
   width: 56px;
-  font-variant-numeric: tabular-nums;
 }
 .td-row .input:hover {
   background-color: var(--bg-2);
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 .td-row .input:focus-visible {
   outline: none;
@@ -436,7 +467,7 @@ function noteTarget(): string | undefined {
 .sub-sec > .lbl {
   display: block;
   margin-bottom: 8px;
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .td-desc {
@@ -444,10 +475,10 @@ function noteTarget(): string | undefined {
   padding: 6px 8px;
   margin: 0 -8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--tx-secondary);
-  font: 400 13px/1.55 var(--font-ui);
+  font: 400 var(--fs-m)/1.55 var(--font-ui);
   resize: vertical;
 }
 .td-desc:hover,
@@ -461,7 +492,7 @@ function noteTarget(): string | undefined {
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .sub-sec {
@@ -475,7 +506,7 @@ function noteTarget(): string | undefined {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 400 14px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 .sub-row.done span {
   text-decoration: line-through;

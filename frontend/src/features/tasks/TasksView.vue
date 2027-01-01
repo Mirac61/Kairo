@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -8,6 +9,7 @@ import {
   listProjects,
   listResources,
   listTasks,
+  planRepetitions,
   taskAction,
   type Project,
   type Resource,
@@ -18,12 +20,14 @@ import { useLoader } from '@/composables/useLoader'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useTaskFilter } from '@/composables/useTaskFilter'
 import { useTaskSelection } from '@/composables/useTaskSelection'
-import { useUndo } from '@/composables/useUndo'
+import { keepRowHeight, useUndo } from '@/composables/useUndo'
+import { t } from '@/lib/i18n'
 import { useFreeSlot } from '@/composables/useFreeSlot'
 import { addDays, shiftDate, ymd } from '@/lib/dates'
 import SelectionBar from '@/components/SelectionBar.vue'
 import TaskEditSheet from './components/TaskEditSheet.vue'
 import TaskQuickAdd from './components/TaskQuickAdd.vue'
+import { IDEAS_PATH } from '@/lib/ideas'
 import TaskRow from './components/TaskRow.vue'
 import TasksToolbar from './components/TasksToolbar.vue'
 import TasksEmptyState from './components/TasksEmptyState.vue'
@@ -41,10 +45,29 @@ const openId = ref<string | null>(null)
 const sel = ref<string | null>(null) // Fokus/Auswahl für Tastenkürzel
 
 const quickAddEl = ref<InstanceType<typeof TaskQuickAdd>>()
+// Handy: Feld bleibt eingeklappt, bis „Neu“ es öffnet; leer verlassen klappt es wieder ein.
+const quickOpen = ref(false)
+function openQuick(text?: string) {
+  quickOpen.value = true
+  void nextTick(() =>
+    text === undefined ? quickAddEl.value?.focus() : quickAddEl.value?.setQuick(text),
+  )
+}
+function maybeCloseQuick(e: FocusEvent) {
+  const form = e.currentTarget as HTMLElement
+  if (form.contains(e.relatedTarget as Node) || quickAddEl.value?.quickEl?.value) return
+  quickOpen.value = false
+}
 
 const route = useRoute()
 const router = useRouter()
 const { offer, setDone } = useUndo()
+function handleIdeaSaved() {
+  error.value = ''
+  offer(t('Idee gespeichert'), undefined, () =>
+    router.push({ path: '/notes', query: { open: IDEAS_PATH } }),
+  )
+}
 
 // Filter- und Gruppierungslogik über Composable
 const {
@@ -68,7 +91,7 @@ const {
   flat,
 } = useTaskFilter(tasks, projects)
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   ;[tasks.value, projects.value, resources.value] = await Promise.all([
     listTasks(),
     listProjects(),
@@ -182,6 +205,19 @@ const {
   trashTask,
 } = useTaskOperations(run, offer, setDone, todayString, dayOf, overdue, openId)
 
+// Wiederholungen nach 1, 3, 7 und 14 Tagen; Rückgängig legt sie in den Papierkorb.
+async function planRepeats(task: Task) {
+  let made: Task[] = []
+  if (!(await run(async () => (made = await planRepetitions(task.id))))) return
+  if (!made.length) {
+    error.value = t('Schon geplant (auch im Papierkorb).')
+    return
+  }
+  offer(t('Wiederholungen nach 1, 3, 7 und 14 Tagen geplant'), () =>
+    run(() => Promise.all(made.map((r) => deleteTask(r.id)))),
+  )
+}
+
 function moveSelection(direction: number) {
   const list = flat.value
   if (!list.length) return
@@ -210,7 +246,7 @@ useShortcuts((event) => {
 
   if (event.key === 'n') {
     event.preventDefault()
-    quickAddEl.value?.focus()
+    openQuick()
   } else if (event.key === 'j') {
     moveSelection(1)
   } else if (event.key === 'k') {
@@ -259,10 +295,7 @@ function toggleOpenDetail(id: string) {
 
 function focusNewFromRoute() {
   if (!route.query.new) return
-  if (typeof route.query.text === 'string') {
-    quickAddEl.value?.setQuick(route.query.text)
-  }
-  void nextTick(() => quickAddEl.value?.focus())
+  openQuick(typeof route.query.text === 'string' ? route.query.text : undefined)
   void router.replace({ query: {} })
 }
 watch(() => route.query.new, focusNewFromRoute)
@@ -276,13 +309,18 @@ function filterFromRoute() {
 watch(() => route.query.filter, filterFromRoute, { immediate: true })
 
 onMounted(() => {
+  // Ein wiederhergestellter Entwurf muss auch am Handy sichtbar sein.
+  if (quickAddEl.value?.quickEl?.value) quickOpen.value = true
   focusNewFromRoute()
-  void load().then(() => {
-    if (route.query.task) {
-      focusTask(route.query.task)
-    }
-  })
+  void load().then(() => focusTask(route.query.task))
 })
+// Auch wenn die Seite schon offen ist (Jarvis „Öffnen“, Link „Ursprungsaufgabe“): neu laden, dann zeigen.
+watch(
+  () => route.query.task,
+  (id) => {
+    if (id) void load().then(() => focusTask(id))
+  },
+)
 
 useLiveEvents(load)
 </script>
@@ -319,23 +357,28 @@ useLiveEvents(load)
         <!-- Quick Add Formular -->
         <TaskQuickAdd
           ref="quickAddEl"
+          :class="{ 'qa-shut': !quickOpen }"
           :projects="projects"
           :tasks="tasks"
           :default-project-id="defaultProject()"
           :today-string="todayString()"
           @created="handleTasksCreated"
           @error="error = $event"
+          @idea-saved="handleIdeaSaved"
+          @focusout="maybeCloseQuick"
         />
 
         <!-- Aufgabenliste -->
         <div class="tasks-layout" :class="{ 'with-aside': openTask }">
           <div class="tasks-main" role="tabpanel" :aria-labelledby="`tk-tab-${filter}`">
+            <Skeleton v-if="!loaded" :count="8" />
+
             <TasksEmptyState
-              v-if="!rows.length"
+              v-else-if="!rows.length"
               :filter="filter"
               :search="search"
               :project-id="projectId"
-              @select-example="quickAddEl?.setQuick($event)"
+              @select-example="openQuick($event)"
             />
 
             <div v-if="rows.length" class="tasks-table">
@@ -349,7 +392,12 @@ useLiveEvents(load)
                   <span class="count">{{ group.rows.length }}</span>
                 </div>
 
-                <div class="tasklist">
+                <TransitionGroup
+                  tag="div"
+                  name="row"
+                  class="tasklist"
+                  @before-leave="keepRowHeight"
+                >
                   <TaskRow
                     v-for="task in group.rows"
                     :key="task.id"
@@ -372,7 +420,7 @@ useLiveEvents(load)
                     @pointer-down="onPointerDown"
                     @pointer-up="onPointerUp"
                   />
-                </div>
+                </TransitionGroup>
               </div>
             </div>
           </div>
@@ -388,7 +436,7 @@ useLiveEvents(load)
           @clear="selection.clear"
         />
 
-        <TasksKeyboardHelp v-if="!rows.length" />
+        <TasksKeyboardHelp v-if="loaded && !rows.length" />
       </div>
 
       <RitualRingsDock :projects="projects" />
@@ -423,6 +471,7 @@ useLiveEvents(load)
         }
       "
       @trash="trashTask(openTask)"
+      @repeat="planRepeats(openTask)"
       @take-edit-slot="takeEditSlot"
       @run="run"
       @reload="load"
@@ -454,7 +503,8 @@ useLiveEvents(load)
 @media (max-width: 640px) {
   .tk-view {
     height: auto;
-    padding-bottom: calc(136px + env(safe-area-inset-bottom));
+    min-height: 100%; /* füllt den Bildschirm, damit die Gewohnheiten auch bei kurzer Liste unten stehen */
+    padding-bottom: 76px; /* main hält schon die Leiste samt Safe Area frei; hier nur der „+“-Knopf darüber */
   }
 }
 .tk-left {
@@ -472,7 +522,7 @@ useLiveEvents(load)
 
 .rec-i {
   color: var(--tx-muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
   line-height: 1;
 }
 
@@ -481,34 +531,27 @@ useLiveEvents(load)
 }
 
 /* Listenansicht ohne Kasten: Struktur kommt aus Kopfzeile, Gruppentiteln und feinen Trennlinien */
-.tasks-table {
-  font-variant-numeric: tabular-nums;
-}
-
 .tgroup-hdr {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  font: 600 13px/1 var(--font-ui);
+  min-height: 32px;
+  margin-bottom: 8px;
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
   color: var(--tx-primary);
 }
 .tasks-table .tgroup {
   margin: 0;
 }
 .tasks-table .tgroup + .tgroup {
-  margin-top: 24px;
-}
-.tgroup-hdr.od .tgroup-title {
-  color: var(--a-red);
+  margin-top: 40px;
 }
 .tgroup-hdr .count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-base);
+  font-weight: 400;
   color: var(--tx-muted);
 }
 
@@ -518,7 +561,7 @@ useLiveEvents(load)
     grid-template-columns: minmax(0, 1fr) 380px;
     max-width: none;
     padding: 0;
-    height: 100dvh;
+    height: var(--view-h);
   }
   .tk-split .tk-left {
     min-width: 0;
@@ -527,9 +570,8 @@ useLiveEvents(load)
 }
 
 .tk-sum {
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 640px) {
@@ -543,12 +585,7 @@ useLiveEvents(load)
 
 .btn-primary .key {
   margin-left: 6px;
-  background: transparent;
   color: inherit;
-  border-color: currentColor;
-  opacity: 0.85;
-}
-.tgroup > .lbl.od {
-  color: var(--a-red);
+  opacity: 0.6;
 }
 </style>

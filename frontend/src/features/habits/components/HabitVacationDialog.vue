@@ -81,7 +81,7 @@ function submit() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-pause .input {
@@ -101,8 +101,8 @@ function submit() {
   align-items: center;
   gap: 4px;
   padding: 2px 4px 2px 10px;
-  border-radius: 99px;
-  font: 500 12px/1.6 var(--font-ui);
+  border-radius: var(--r-pill);
+  font: 500 var(--fs-s)/1.6 var(--font-ui);
   color: var(--tx-secondary);
   background: var(--bg-2);
 }
@@ -119,7 +119,7 @@ function submit() {
   padding: 12px 14px;
 }
 .hd-pause-t {
-  font: 500 13px/1.3 var(--font-ui);
+  font: 500 var(--fs-m)/1.3 var(--font-ui);
   color: var(--tx-primary);
   margin-right: 4px;
 }

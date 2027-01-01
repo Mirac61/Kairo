@@ -31,7 +31,8 @@ interface EditorInstance {
 const DISCARD = t('Ungespeicherte Änderungen verwerfen?')
 const POLL_MS = 5000
 
-export function useNotesState() {
+// onQuiz: Die URL will zur geöffneten Datei auch das Quiz (?open=…&quiz=1).
+export function useNotesState(onQuiz: (path: string) => void) {
   const tree = ref<NoteNode[]>([])
   const allFiles = computed(() => {
     const out: string[] = []
@@ -98,6 +99,15 @@ export function useNotesState() {
   function toggleSplit() {
     split.value = !split.value
     if (!split.value) shown.value = paths[focus.value] ? focus.value : paths.doc ? 'doc' : 'note'
+  }
+
+  // Ohne geteilte Ansicht schnell zur anderen offenen Datei und zurück (⌘J oder Knopf im Kopf); beide bleiben geladen.
+  // Gibt zurück, ob gewechselt wurde; sonst bleibt ⌘J für Jarvis frei.
+  function swapPane(): boolean {
+    const other: Pane = shown.value === 'note' ? 'doc' : 'note'
+    if (split.value || !paths[other]) return false
+    shown.value = focus.value = other
+    return true
   }
 
   function show(pane: Pane, n: { content: string; mtime: string }) {
@@ -256,9 +266,15 @@ export function useNotesState() {
   }
 
   function onKey(e: KeyboardEvent) {
-    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 's') return
-    e.preventDefault()
-    void save()
+    if (!(e.metaKey || e.ctrlKey)) return
+    const k = e.key.toLowerCase()
+    if (k === 's') {
+      e.preventDefault()
+      void save()
+    } else if (k === 'j' && !e.shiftKey && !e.altKey && swapPane()) {
+      e.preventDefault()
+      e.stopPropagation() // sonst öffnet App.vue zusätzlich Jarvis
+    }
   }
 
   function onUnload(e: BeforeUnloadEvent) {
@@ -279,12 +295,22 @@ export function useNotesState() {
   const route = useRoute()
   let timer = 0
 
-  function openFromRoute() {
-    const want = route.query.open
-    if (typeof want === 'string' && allFiles.value.includes(want)) void openFile(want)
+  async function openQuiz(p: string) {
+    await openFile(p)
+    if (PANES.some((pn) => paths[pn] === p)) onQuiz(p)
   }
 
-  watch(() => route.query.open, openFromRoute)
+  async function openFromRoute() {
+    const { open: want, quiz } = route.query
+    if (typeof want !== 'string' || !allFiles.value.includes(want)) return
+    await (quiz ? openQuiz(want) : openFile(want))
+  }
+
+  watch([() => route.query.open, () => route.query.quiz], openFromRoute)
+
+  // Bis zum ersten Baum samt zuletzt offener Datei zeigen Baum und Editor Platzhalter.
+  const treeLoaded = ref(false)
+  const restored = ref(false)
 
   onMounted(async () => {
     window.addEventListener('keydown', onKey, true)
@@ -296,20 +322,24 @@ export function useNotesState() {
     } catch (e) {
       error.value = errorMessage(e)
     }
+    treeLoaded.value = true
+    const pending: Promise<void>[] = []
     const files = new Set(allFiles.value)
     const [lastNote, lastDoc] = [
       store.get('kairo-notes-file') ?? '',
       store.get('kairo-notes-doc') ?? '',
     ]
     const load = (pn: Pane, p: string) =>
-      void readNote(p).then(
-        (n) => {
-          if (!paths[pn]) {
-            paths[pn] = p
-            show(pn, n)
-          }
-        },
-        () => {},
+      pending.push(
+        readNote(p).then(
+          (n) => {
+            if (!paths[pn]) {
+              paths[pn] = p
+              show(pn, n)
+            }
+          },
+          () => {},
+        ),
       )
     const doc = [lastDoc, lastNote].find(
       (p) => p && files.has(p) && (p === lastDoc || fileKind(p) !== 'md'),
@@ -320,7 +350,8 @@ export function useNotesState() {
     focus.value = shown.value
     if (lastNote && lastNote !== doc && fileKind(lastNote) === 'md' && files.has(lastNote))
       load('note', lastNote)
-    openFromRoute()
+    void Promise.all(pending).then(() => (restored.value = true))
+    void openFromRoute()
   })
 
   onBeforeUnmount(() => {
@@ -331,6 +362,8 @@ export function useNotesState() {
   })
 
   return {
+    treeLoaded,
+    restored,
     tree,
     allFiles,
     obsidianDrawings,
@@ -340,6 +373,7 @@ export function useNotesState() {
     paths,
     shown,
     split,
+    swapPane,
     focus,
     visible,
     current,

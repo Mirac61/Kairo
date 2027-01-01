@@ -1,11 +1,8 @@
 # Agent Handoff
 
-## Lies diese Dateien zuerst
+## Was du lesen musst
 
-1.  `docs/00_VISION.md`
-2.  `docs/01_PRODUCT_REQUIREMENTS.md`
-3.  `docs/02_ARCHITECTURE.md`
-4.  `docs/03_AGENT_GUIDELINES.md`
+Steht in [`AGENTS.md`](../AGENTS.md) unter „Vorgehen“: nur, was zur Aufgabe passt.
 
 ------------------------------------------------------------------------
 

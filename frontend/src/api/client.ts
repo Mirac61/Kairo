@@ -91,6 +91,7 @@ export interface Task {
   parent_task_id: string | null
   recurrence_rule?: string | null
   source_journal_date?: string | null
+  source_key?: string | null
 }
 
 // Offen = weder erledigt noch abgebrochen.
@@ -131,6 +132,11 @@ export function restoreTask(id: string): Promise<unknown> {
   })
 }
 
+// Legt Wiederholungen nach 1, 3, 7 und 14 Tagen an; liefert nur die neu angelegten (leer = heute schon geplant).
+export function planRepetitions(id: string): Promise<Task[]> {
+  return api<Task[]>(`/tasks/${id}/repetitions`, { method: 'POST' })
+}
+
 export function taskAction(id: string, action: 'start' | 'pause' | 'complete'): Promise<unknown> {
   return api<unknown>(`/tasks/${id}/${action}`, {
     method: 'POST',
@@ -160,6 +166,13 @@ export interface Project {
   status: string
   color: string
   icon?: string
+  kind?: 'PROJECT' | 'MODULE'
+  semester?: string
+  credits?: number
+  exam_date?: string | null
+  study_priority?: 'LOW' | 'MEDIUM' | 'HIGH'
+  study_mode?: 'UNDERSTAND' | 'MEMORIZE'
+  notes_folder?: string
 }
 
 export function listProjects(): Promise<Project[]> {
@@ -188,6 +201,90 @@ export function deleteProject(id: string): Promise<void> {
     method: 'DELETE',
   })
 }
+
+// ============================================================================
+// Study (Lernseite der Uni-Module)
+// ============================================================================
+
+export interface StudyQuestion {
+  question: string
+  correct: string
+  wrong: string[] // leer = Aufgabe zum Eintippen, correct ist die Musterlösung
+  explanation: string
+  page?: number // Bildfrage: auf dieser PDF-Seite ist correct abgedeckt
+}
+
+export interface StudyContent {
+  summary: string
+  overview: string
+  questions: StudyQuestion[]
+  exam_style?: boolean // Aufgaben nach dem Vorbild der Altklausuren
+}
+
+export interface StudyTopic {
+  id: string
+  path: string
+  name: string
+  weight: number
+  content: StudyContent | null
+  due: string // leer = noch nie abgefragt
+  interval_days: number // Abstand bis zur nächsten Wiederholung
+  last_score: number
+  learned_on: string
+  missing: boolean // Datei liegt nicht (mehr) im Ordner des Moduls
+  requires: string[] // IDs der Themen, die zuerst sitzen sollten
+  mastered_on: string // leer = noch nie bestanden
+}
+
+export interface Study {
+  project: Project
+  topics: StudyTopic[]
+  files: string[] // im Ordner, aber kein Thema
+  exams: string[] // Altklausuren, nach denen Jarvis die Aufgaben stellt
+  deck: string // Lernkarten-Fach des Moduls
+  jarvis: boolean
+}
+
+export const planStudy = (plan: {
+  from: string
+  start: string
+  minutes_per_day: number
+  topic_minutes: Record<string, number>
+  later_from?: string
+  later_start?: string
+  later_minutes_per_day?: number
+}) =>
+  api<{
+    blocks: number
+    needed_minutes: number
+    unplaced: Record<string, number>
+    skipped: number
+  }>('/study/plan', { method: 'POST', body: JSON.stringify(plan) })
+export const getStudy = (projectId: string) => api<Study>(`/study/${projectId}`)
+export const setStudyWeight = (projectId: string, paths: string[], weight: number) =>
+  api<void>(`/study/${projectId}/topics`, {
+    method: 'PUT',
+    body: JSON.stringify({ paths, weight }),
+  })
+export const setStudyRequires = (topicId: string, requires: string[]) =>
+  api<void>(`/study/topics/${topicId}/requires`, {
+    method: 'PUT',
+    body: JSON.stringify({ requires }),
+  })
+export const suggestStudyTree = (projectId: string) =>
+  api<void>(`/study/${projectId}/suggest`, { method: 'POST' })
+export const generateStudy = (topicId: string) =>
+  api<StudyContent>(`/study/topics/${topicId}/generate`, { method: 'POST' })
+export const checkStudyAnswer = (topicId: string, question: string, answer: string) =>
+  api<{ right: boolean; feedback: string }>(`/study/topics/${topicId}/check`, {
+    method: 'POST',
+    body: JSON.stringify({ question, answer }),
+  })
+export const finishStudyQuiz = (topicId: string, right: number, total: number) =>
+  api<StudyTopic>(`/study/topics/${topicId}/result`, {
+    method: 'POST',
+    body: JSON.stringify({ right, total }),
+  })
 
 // ============================================================================
 // Resources (Files, Notes, URLs linked to Tasks/Projects)
@@ -399,6 +496,7 @@ export interface CalendarEvent extends TodayEvent {
   end_at: string
   recurrence_rule: string | null
   project_id: string | null
+  explain_check: boolean
 }
 
 export interface EventBody {
@@ -409,6 +507,7 @@ export interface EventBody {
   recurrence_rule?: string // "" entfernt die Wiederholung
   recurrence_exdates?: string[] // ersetzt die ganze Liste ("YYYY-MM-DD")
   project_id?: string // "" entfernt die Verknüpfung
+  explain_check?: boolean // nach jedem Termin eine Task „5 Min erklären“
 }
 
 export function createEvent(body: EventBody): Promise<unknown> {
@@ -504,9 +603,9 @@ export interface Today {
   unestimated_tasks: number
 }
 
-export function getToday(date?: string): Promise<Today> {
+export function getToday(date?: string, init?: ApiOptions): Promise<Today> {
   const queryParam = date ? `?date=${encodeURIComponent(date)}` : ''
-  return api<Today>(`/today${queryParam}`)
+  return api<Today>(`/today${queryParam}`, init)
 }
 
 // ============================================================================
@@ -982,4 +1081,69 @@ export function checkUpdate(): Promise<UpdateStatus> {
 // Ersetzt das Binary; das Backend startet danach neu (202).
 export function applyUpdate(): Promise<void> {
   return api<void>('/update', { method: 'POST' })
+}
+
+// ============================================================================
+// Jarvis (Assistent)
+// ============================================================================
+
+export interface AssistantMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+export interface AssistantProposal {
+  id: string
+  tool: string
+  summary: string
+}
+export interface AssistantStatus {
+  model: string
+  tokens_today: number
+  daily_tokens: number
+  voice?: boolean // Sprache über ElevenLabs eingerichtet
+}
+
+export const getAssistantStatus = () => api<AssistantStatus>('/assistant/status')
+export const assistantChat = (messages: AssistantMessage[], signal?: AbortSignal) =>
+  api<{ reply: string; proposals: AssistantProposal[] }>('/assistant/chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages }),
+    signal,
+  })
+// result: das angelegte oder geänderte Objekt (Aufgabe, Termin, Gewohnheitseintrag).
+export const confirmAssistantAction = (id: string) =>
+  api<{ summary: string; result: unknown }>(
+    `/assistant/actions/${encodeURIComponent(id)}/confirm`,
+    {
+      method: 'POST',
+    },
+  )
+export const rejectAssistantAction = (id: string) =>
+  api<void>(`/assistant/actions/${encodeURIComponent(id)}/reject`, { method: 'POST' })
+
+// Sprache: Aufnahme → Text, Text → MP3. Ohne api(), weil FormData bzw. Audio statt JSON.
+export async function transcribeAudio(audio: Blob, lang: string): Promise<string> {
+  const form = new FormData()
+  form.append('audio', audio)
+  form.append('lang', lang)
+  const res = await fetch('/api/assistant/transcribe', {
+    method: 'POST',
+    body: form,
+    credentials: 'include',
+  })
+  const body = await res.json().catch(() => undefined)
+  if (!res.ok) throw new ApiError(res.status, res.statusText, body)
+  return (body as { text: string }).text
+}
+export async function speakText(text: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch('/api/assistant/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    credentials: 'include',
+    signal,
+  })
+  if (!res.ok)
+    throw new ApiError(res.status, res.statusText, await res.json().catch(() => undefined))
+  return res.blob()
 }

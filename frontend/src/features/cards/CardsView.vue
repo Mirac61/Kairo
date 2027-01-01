@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import Skeleton from '@/components/Skeleton.vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   cardLog,
   errorMessage,
@@ -39,7 +41,7 @@ async function load() {
   }
   loaded.value = true
 }
-onMounted(load)
+onMounted(() => load().then(openFromRoute))
 
 const colorOf = (name: string) =>
   `var(--p-${decks.value.find((d) => d.name === name)?.color ?? 'neutral'})`
@@ -50,6 +52,14 @@ function openDeck(name: string) {
   deckName.value = name
   mode.value = 'deck'
 }
+// ⌘K öffnet das Fach einer Karte über ?deck=<name>.
+const route = useRoute()
+function openFromRoute() {
+  const name = route.query.deck
+  if (typeof name === 'string' && decks.value.some((d) => d.name === name)) openDeck(name)
+}
+watch(() => route.query.deck, openFromRoute)
+
 function openAdd(name: string | null) {
   addDeck.value = name
   adding.value = true
@@ -118,8 +128,9 @@ function onDeckChanged(name: string | null) {
 
     <template v-else>
       <div v-if="error" class="badge" role="alert">{{ error }}</div>
+      <Skeleton v-if="!loaded" :count="10" />
       <CardBrowser
-        v-if="loaded"
+        v-else
         :key="deckName ?? ''"
         :cards="cards"
         :decks="decks"
@@ -145,7 +156,7 @@ function onDeckChanged(name: string | null) {
 <style scoped>
 .cv-page {
   max-width: none;
-  min-height: 100dvh;
+  min-height: var(--view-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

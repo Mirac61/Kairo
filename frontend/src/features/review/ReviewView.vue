@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   ApiError,
@@ -67,7 +68,7 @@ const weekDateList = computed(() =>
   Array.from({ length: 7 }, (_, i) => ymd(addDays(monday.value, i))),
 )
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const f = from.value
   const tDate = to.value
   const [rv, ts, hs, ps, gs] = await Promise.all([
@@ -350,7 +351,14 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
 
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
 
-    <div v-if="review" class="pr-split">
+    <div v-if="!loaded" class="pr-split">
+      <Skeleton kind="cards" :count="3" />
+      <section class="pr-right">
+        <Skeleton kind="cards" :count="2" />
+      </section>
+    </div>
+
+    <div v-else-if="review" class="pr-split">
       <ReviewWeekMetrics
         v-model:hovered-project-id="hoveredProjectId"
         :tracked-minutes="review.tracked_minutes"
@@ -425,18 +433,15 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
 }
 .pr-title {
   margin: 0 0 8px;
-  font: 600 24px/1.2 var(--font-ui);
+  font: 600 var(--fs-2xl)/1.2 var(--font-ui);
   letter-spacing: -0.02em;
 }
 .pr-week-nav {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
-}
-.pr-range {
-  font-variant-numeric: tabular-nums;
 }
 .pr-nav-btn,
 .pr-today-btn,
@@ -447,7 +452,7 @@ const handleSaveDialog = (payload: { id?: string; body: Partial<Goal>; file: Fil
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-secondary);
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
 }
 .pr-nav-btn:hover:not(:disabled),

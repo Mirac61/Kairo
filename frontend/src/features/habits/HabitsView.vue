@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   api,
   completeHabit,
@@ -89,7 +91,7 @@ const dateShortFmt = computed(
 )
 const wdShortFmt = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }))
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const currentToday = todayStr()
   const from = ymd(gridStart())
 
@@ -384,7 +386,17 @@ useShortcuts((e) => {
   e.preventDefault()
 })
 
-onMounted(load)
+// ⌘K öffnet eine Gewohnheit über ?habit=<id> in der Tagesansicht.
+const route = useRoute()
+function focusFromRoute() {
+  const id = route.query.habit
+  if (typeof id !== 'string' || !habits.value.some((h) => h.id === id)) return
+  view.value = 'day'
+  focusId.value = id
+}
+watch(() => route.query.habit, focusFromRoute)
+
+onMounted(() => load().then(focusFromRoute))
 useLiveEvents(load)
 </script>
 
@@ -425,7 +437,8 @@ useLiveEvents(load)
         @delete-pause="handleDeletePause"
       />
 
-      <div v-if="!habits.length" class="empty-cta">
+      <Skeleton v-if="!loaded" kind="grid" :count="5" />
+      <div v-else-if="!habits.length" class="empty-cta">
         <p class="v-sub">
           {{
             $t('Noch keine Gewohnheiten. Klein anfangen hilft, etwa zehn Minuten Lesen am Morgen.')
@@ -554,7 +567,7 @@ useLiveEvents(load)
     position: sticky;
     top: 0;
     align-self: start;
-    height: 100dvh;
+    height: var(--view-h);
   }
 }
 </style>

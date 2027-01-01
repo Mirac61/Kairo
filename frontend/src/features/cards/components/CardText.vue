@@ -90,10 +90,31 @@ const sanitize = computed(() => {
   font: inherit;
   color: inherit;
 }
+.ct :deep(:is(h1, h2, h3, h4)) {
+  margin: 1.6em 0 0.4em;
+  padding: 0;
+  border: 0;
+  font: 600 1.15em/1.35 var(--font-ui);
+  color: var(--tx-primary);
+}
+.ct :deep(strong) {
+  font-weight: 600;
+  color: var(--tx-primary);
+}
+.ct :deep(:is(ul, ol)) {
+  margin: 0.5em 0;
+  padding-left: 1.3em;
+}
+.ct :deep(li + li) {
+  margin-top: 0.5em;
+}
 .ct :deep(.md-editor-preview pre),
 .ct :deep(.md-editor-preview code) {
   font-family: var(--font-mono);
   font-size: 0.85em;
+}
+.ct :deep(.md-editor-preview pre code) {
+  font-size: 1em; /* sonst zweimal verkleinert */
 }
 .ct :deep(.md-editor-preview pre) {
   text-align: left;

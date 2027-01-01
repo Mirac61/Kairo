@@ -56,18 +56,8 @@ function onSetDays(n: 5 | 7) {
 <template>
   <PageHeader :title="$t('Kalender')" class="cal-toolbar">
     <div class="cal-nav">
-      <IconButton
-        icon="left"
-        :label="$t('Zurück')"
-        shortcut="←"
-        @click="$emit('prev')"
-      />
-      <IconButton
-        icon="right"
-        :label="$t('Weiter')"
-        shortcut="→"
-        @click="$emit('next')"
-      />
+      <IconButton icon="left" :label="$t('Zurück')" shortcut="←" @click="$emit('prev')" />
+      <IconButton icon="right" :label="$t('Weiter')" shortcut="→" @click="$emit('next')" />
     </div>
 
     <button
@@ -162,15 +152,14 @@ function onSetDays(n: 5 | 7) {
 
 <style scoped>
 .cal-kw {
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .cal-stats {
   display: flex;
   gap: 16px;
   padding: 0 10px 12px 56px;
-  font: 400 13px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .cal-stats b {
@@ -185,7 +174,7 @@ function onSetDays(n: 5 | 7) {
   }
   .cal-title {
     flex: 1 1 auto;
-    font-size: 18px;
+    font-size: var(--fs-xl);
   }
   .cal-toolbar .spacer {
     display: none;

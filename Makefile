@@ -22,7 +22,7 @@ help:
 	@echo "make deploy-notes  lokalen Vault auf den Pi spiegeln (DRY=1 nur Vorschau)"
 
 deploy:
-	PI="$(PI)" ZIEL="$(ZIEL)" ./deploy.sh
+	PI="$(PI)" ZIEL="$(ZIEL)" ADRESSE="$(ADRESSE)" ./deploy.sh
 
 deploy-notes:
 	PI="$(PI)" ZIEL="$(ZIEL)" VAULT="$(VAULT)" ./deploy.sh --notes $(if $(DRY),--dry-run)
@@ -56,7 +56,7 @@ link:
 # Alles, was auch die CI prüft.
 check:
 	cd backend && test -z "$$(gofmt -l .)" && go vet ./... && go test ./...
-	cd frontend && pnpm type-check && pnpm lint && pnpm test
+	cd frontend && pnpm type-check && pnpm lint && pnpm format:check && pnpm test
 	cd extension && pnpm compile && pnpm test
 
 # Smoke-Tests im Browser; das Backend läuft dabei mit Temp-Daten auf Port 8813.

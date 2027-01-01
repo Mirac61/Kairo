@@ -244,14 +244,7 @@ function onDrop(e: DragEvent) {
     transform: rotate(360deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .gdm-ken-burns,
-  .gdm-drift-1,
-  .gdm-drift-2,
-  .gdm-orbit {
-    animation: none;
-  }
-}
+
 .gdm-cover-fade {
   position: absolute;
   inset: 0;
@@ -266,7 +259,7 @@ function onDrop(e: DragEvent) {
   flex-wrap: wrap;
   gap: 6px;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity var(--dur-page) var(--ease);
 }
 .gdm-cover:hover .gdm-cover-actions,
 .gdm-cover:focus-within .gdm-cover-actions {
@@ -280,11 +273,11 @@ function onDrop(e: DragEvent) {
 .gdm-pill {
   height: 26px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(14, 14, 18, 0.78);
   color: #f4f3f0;
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
   backdrop-filter: blur(6px);
 }
@@ -303,7 +296,7 @@ function onDrop(e: DragEvent) {
   justify-content: center;
   background: rgba(14, 14, 18, 0.78);
   color: #f4f3f0;
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   pointer-events: none;
 }
 </style>

@@ -252,8 +252,8 @@ function dragOver(e: DragEvent, n: NoteNode) {
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 7px;
-  transition: background var(--dur) ease-out;
+  border-radius: var(--r-s);
+  transition: background var(--dur) var(--ease);
 }
 .nt-row:hover {
   background: var(--bg-hover);
@@ -279,7 +279,7 @@ function dragOver(e: DragEvent, n: NoteNode) {
   gap: 6px;
   height: 30px;
   padding-right: 8px;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
   text-align: left;
 }
@@ -362,6 +362,12 @@ function dragOver(e: DragEvent, n: NoteNode) {
 .nt-input {
   height: 28px;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-m);
+}
+@media (max-width: 760px) {
+  .nt-main {
+    height: 44px;
+    font-size: var(--fs-l);
+  }
 }
 </style>

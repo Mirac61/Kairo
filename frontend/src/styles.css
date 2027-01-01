@@ -16,7 +16,7 @@ h3 {
 }
 .muted {
   color: var(--tx-muted);
-  font-size: 13px;
+  font-size: var(--fs-m);
 }
 .done {
   text-decoration: line-through;

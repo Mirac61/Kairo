@@ -21,12 +21,12 @@ Kairo is a local-first personal planner for tasks, calendar events, habits, note
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/start-dark.png">
-    <img src="docs/screenshots/start-light.png" alt="Kairo start page with a running timer, today's tasks, the day plan, habits, and a focus goal" width="900">
+    <img src="docs/screenshots/start-light.png" alt="Kairo start page with a running timer, today's appointments, upcoming tasks, and habits" width="900">
   </picture>
 </p>
 <p align="center"><sub>Demo data. Screenshots follow your light or dark theme.</sub></p>
 
-By default Kairo listens only on `127.0.0.1` with no login wall. Bind it to another address (e.g. a Raspberry Pi over WireGuard via `KAIRO_HOST=<wg-ip>`) and authentication enables automatically with a first-run `/setup` flow.
+By default Kairo only listens on `127.0.0.1` and needs no account. When you bind it to another address, login is enabled automatically; behind a proxy such as Tailscale on a Raspberry Pi, turn it on with `KAIRO_AUTH=true`. Then the first start asks you to create the one account at `/setup`. On your laptop it stays login-free.
 
 ## Table of Contents
 
@@ -112,7 +112,8 @@ Open <http://127.0.0.1:8742>. The Start page answers four questions: what is hap
 | **Projects** | Colors, links, files, and tracked time per project |
 | **Notes** | Markdown, PDFs, images, code, PDF drawing, Excalidraw embeds, split view |
 | **Goals** | Long-term goals with milestones and progress |
-| **Journal** | Daily reflection page with three prompts and free notes |
+| **Journal** | A daily page for reviewing the day and planning tomorrow |
+| **Study** | One page per university module: overview and quiz from your own notes and PDFs (needs an Anthropic API key), and quiz questions as flashcards |
 | **Flashcards** | Anki-style spaced repetition |
 | **Review** | Weekly review comparing planned vs. tracked time |
 | **Trash** | Soft-delete with one-click restore and instant undo |
@@ -202,7 +203,13 @@ flowchart LR
 | `tools/menubar/` | SwiftBar menu bar plugin |
 | `docs/` | Vision, architecture, roadmap (German), and Raspberry Pi deployment |
 
-More details in [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md), [`extension/README.md`](extension/README.md), and [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md). Releases are automated via [release-please](https://github.com/googleapis/release-please) and `.goreleaser.yaml`.
+More detail:
+
+- [`backend/README.md`](backend/README.md): configuration and environment variables
+- [`frontend/README.md`](frontend/README.md) and [`extension/README.md`](extension/README.md)
+- [`docs/`](docs/): vision, architecture, and roadmap (in German)
+- [`docs/PI_DEPLOYMENT.md`](docs/PI_DEPLOYMENT.md): how to run Kairo on a Raspberry Pi behind Tailscale (`./deploy.sh`)
+- Releases are cut by [release-please](https://github.com/googleapis/release-please): Conventional Commits on `main` become a release PR with the version and `CHANGELOG.md`, and the tag it creates is built by `.goreleaser.yaml`
 
 ## Tests
 

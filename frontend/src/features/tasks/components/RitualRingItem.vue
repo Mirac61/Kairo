@@ -9,9 +9,6 @@ defineProps<{
   stat: string
   days: { d: string; on: boolean }[]
   ringSize: number
-  ringRadius: number
-  ringCirc: number
-  dashOffset: number
   busy: boolean
 }>()
 
@@ -39,17 +36,18 @@ const emit = defineEmits<{
       @contextmenu.prevent="emit('decrement')"
     >
       <span class="rr-ring" :style="{ width: `${ringSize}px`, height: `${ringSize}px` }">
-        <span v-if="ratio >= 1" class="rr-glow" aria-hidden="true"></span>
-        <svg :width="ringSize" :height="ringSize" class="rr-svg" aria-hidden="true">
-          <circle :cx="ringSize / 2" :cy="ringSize / 2" :r="ringRadius" class="rr-track" />
-          <circle
-            v-if="ratio > 0"
-            :cx="ringSize / 2"
-            :cy="ringSize / 2"
-            :r="ringRadius"
+        <!-- Zähl-Gewohnheiten: der Rahmen füllt sich anteilig -->
+        <svg v-if="ratio > 0 && ratio < 1" class="rr-svg" viewBox="0 0 44 44" aria-hidden="true">
+          <rect
             class="rr-arc"
-            :stroke-dasharray="ringCirc"
-            :stroke-dashoffset="dashOffset"
+            x="1"
+            y="1"
+            width="42"
+            height="42"
+            rx="11"
+            pathLength="100"
+            stroke-dasharray="100"
+            :stroke-dashoffset="100 * (1 - ratio)"
           />
         </svg>
         <svg class="rr-ic" aria-hidden="true"><use :href="`#${icon}`" /></svg>
@@ -100,46 +98,43 @@ const emit = defineEmits<{
 .rr-btn:focus-visible {
   outline: 1px solid var(--a-blue-hi);
   outline-offset: 4px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 .rr-ring {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  transition: transform 140ms ease;
+  border-radius: var(--r-l);
+  border: 1.5px solid var(--br-default);
+  box-sizing: border-box;
+  transition:
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .rr-btn:hover .rr-ring {
-  transform: scale(1.04);
+  border-color: var(--br-strong);
 }
 .rr-btn:active .rr-ring {
   transform: scale(0.96);
 }
-.rr-glow {
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
+.rr-btn.is-done .rr-ring {
   background: var(--a-blue-hi);
-  opacity: 0.14;
-  pointer-events: none;
+  border-color: var(--a-blue-hi);
 }
 .rr-svg {
   position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.rr-track {
-  fill: none;
-  stroke: var(--br-default);
-  stroke-width: 2.2;
+  inset: -1.5px;
+  width: calc(100% + 3px);
+  height: calc(100% + 3px);
 }
 .rr-arc {
   fill: none;
   stroke: var(--a-blue-hi);
-  stroke-width: 2.2;
+  stroke-width: 2;
   stroke-linecap: round;
-  transition: stroke-dashoffset 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: stroke-dashoffset var(--dur-fold) var(--ease-fold);
 }
 .rr-ic {
   width: 18px;
@@ -150,7 +145,7 @@ const emit = defineEmits<{
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--tx-secondary);
-  transition: color 140ms ease;
+  transition: color var(--dur) var(--ease);
   position: relative;
   z-index: 1;
 }
@@ -158,7 +153,7 @@ const emit = defineEmits<{
   color: var(--tx-primary);
 }
 .rr-btn.is-done .rr-ic {
-  color: var(--a-blue-hi);
+  color: var(--bg-0);
 }
 .rr-meta {
   display: flex;
@@ -167,7 +162,7 @@ const emit = defineEmits<{
   max-width: 112px;
 }
 .rr-name {
-  font-size: 12px;
+  font-size: var(--fs-s);
   font-weight: 500;
   color: var(--tx-secondary);
   white-space: nowrap;
@@ -178,13 +173,8 @@ const emit = defineEmits<{
   color: var(--tx-primary);
 }
 .rr-stat {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
-}
-.rr-btn.is-done .rr-stat {
-  color: var(--a-blue-hi);
 }
 .rr-dashes {
   display: flex;
@@ -193,14 +183,13 @@ const emit = defineEmits<{
 }
 .rr-dashes i {
   display: block;
-  width: 6px;
-  height: 2px;
-  border-radius: 1px;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px; /* Feinwert: Tagesstrich */
   background: var(--br-default);
 }
 .rr-dashes i.on {
-  background: var(--a-blue-hi);
-  opacity: 0.85;
+  background: var(--tx-secondary);
 }
 .rr-edit {
   position: absolute;
@@ -208,7 +197,7 @@ const emit = defineEmits<{
   right: 8px;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   border: 1px solid var(--br-default);
   background: var(--bg-1);
   color: var(--tx-secondary);
@@ -218,8 +207,8 @@ const emit = defineEmits<{
   opacity: 0;
   cursor: pointer;
   transition:
-    opacity 140ms ease,
-    color 140ms ease;
+    opacity var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .rr-item:hover .rr-edit,
 .rr-edit:focus-visible {

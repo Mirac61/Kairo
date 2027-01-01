@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, ref } from 'vue'
 import type { NoteNode } from '@/api/client'
 import CodeViewer from './CodeViewer.vue'
@@ -9,13 +10,14 @@ import NoteEditor from './NoteEditor.vue'
 import NoteHistoryDialog from './NoteHistoryDialog.vue'
 import { fileKind, under } from '@/lib/noteFiles'
 import { tn } from '@/lib/i18n'
-import { keys } from '@/lib/keys'
+import { ariaKeys, keys } from '@/lib/keys'
 
 type Pane = 'doc' | 'note'
 type Buf = { text: string; saved: string; mtime: string; external: boolean }
 
 const props = defineProps<{
   pane: Pane
+  restored: boolean
   path: string | null
   buf: Buf
   isDirty: boolean
@@ -35,12 +37,17 @@ const props = defineProps<{
   heading: string
   drawingRev: number
   docKind: string
+  hasQuiz: boolean
+  quizOpen: boolean
+  other: string | null // Pfad im anderen Fenster, Ziel des Wechsel-Knopfs
 }>()
 
 const emit = defineEmits<{
   (e: 'activatePane', pane: Pane): void
   (e: 'toggleTree'): void
   (e: 'toggleSplit'): void
+  (e: 'toggleQuiz'): void
+  (e: 'swap'): void
   (e: 'save', force?: boolean, pane?: Pane): void
   (e: 'reload', pane: Pane): void
   (e: 'convertDrawings'): void
@@ -68,6 +75,13 @@ const crumbs = computed(() => {
 const canSave = computed(
   () => !!props.path && !/\.gif$/i.test(props.path) && fileKind(props.path) !== 'code',
 )
+const otherName = computed(
+  () =>
+    props.other
+      ?.split('/')
+      .pop()
+      ?.replace(/\.[^.]+$/, '') ?? '',
+)
 const offerTemplates = computed(
   () =>
     isMd.value &&
@@ -86,6 +100,14 @@ const offerTemplates = computed(
     @focusin="emit('activatePane', pane)"
   >
     <header class="ed-head">
+      <button
+        type="button"
+        class="icon-btn ed-back"
+        :aria-label="$t('Notizen')"
+        @click="emit('toggleTree')"
+      >
+        <svg class="ic"><use href="#i-left" /></svg>
+      </button>
       <div class="ed-path">
         <template v-if="path">
           <span v-for="(c, i) in crumbs" :key="i" :class="{ last: i === crumbs.length - 1 }">{{
@@ -108,6 +130,18 @@ const offerTemplates = computed(
         @click="emit('save', false, pane)"
       >
         {{ $t('Speichern') }}<kbd class="key" aria-hidden="true">{{ keys('⌘S') }}</kbd>
+      </button>
+      <button
+        v-if="hasQuiz"
+        type="button"
+        class="icon-btn"
+        :class="{ on: quizOpen }"
+        :aria-pressed="quizOpen"
+        :aria-label="$t('Quiz')"
+        :data-tip="$t('Überblick und Quiz zu dieser Datei')"
+        @click="emit('toggleQuiz')"
+      >
+        <svg class="ic"><use href="#i-study" /></svg>
       </button>
       <button
         v-if="isMd"
@@ -140,9 +174,24 @@ const offerTemplates = computed(
         <svg class="ic"><use href="#i-clock" /></svg>
       </button>
       <button
-        v-if="pane === (split ? 'note' : shown)"
+        v-if="!split && pane === shown && other"
         type="button"
         class="icon-btn"
+        :aria-keyshortcuts="ariaKeys('⌘J')"
+        :aria-label="$t('Zu „{name}“ wechseln', { name: otherName })"
+        :data-tip="$t('Zu „{name}“ wechseln', { name: otherName }) + ' (' + keys('⌘J') + ')'"
+        @click="emit('swap')"
+      >
+        <svg class="ic">
+          <use
+            :href="pane === 'doc' ? '#i-md' : docKind === 'excalidraw' ? '#i-draw' : '#i-file'"
+          />
+        </svg>
+      </button>
+      <button
+        v-if="pane === (split ? 'note' : shown)"
+        type="button"
+        class="icon-btn ed-split-btn"
         :class="{ on: split }"
         :aria-pressed="split"
         :aria-label="$t('Geteilte Ansicht')"
@@ -154,7 +203,7 @@ const offerTemplates = computed(
       <button
         v-if="pane === (split ? 'note' : shown)"
         type="button"
-        class="icon-btn"
+        class="icon-btn ed-tree-btn"
         aria-controls="nt-pane"
         :aria-expanded="treeOpen"
         :aria-label="treeOpen ? 'Dateibaum einklappen' : 'Dateibaum ausklappen'"
@@ -264,6 +313,7 @@ const offerTemplates = computed(
       @autosave="emit('save', false, 'doc')"
     />
     <CodeViewer v-else-if="pane === 'doc' && path && docKind === 'code'" :key="path" :path="path" />
+    <Skeleton v-else-if="!restored" class="sk-pad" kind="text" :count="8" />
     <div v-else class="ed-empty">
       {{
         pane === 'doc'
