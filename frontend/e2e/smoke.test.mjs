@@ -1911,9 +1911,10 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
   await page.getByRole('checkbox', { name: 'Fokus-Aufgabe erledigt', checked: false }).waitFor()
   await page.mouse.move(800, 300)
   await page.getByRole('button', { name: 'Anpassen' }).click()
-  await page.getByRole('button', { name: 'Meer' }).click()
+  // „Berge“ statt Meer: das Meer rechnet ohne Grafikkarte so langsam, dass Timer und Klicks hängen
+  await page.getByRole('button', { name: 'Berge' }).click()
   await page.getByRole('switch', { name: 'Regen' }).click()
-  assert.equal(await page.evaluate(() => localStorage.getItem('kairo-focus-landscape')), '2')
+  assert.equal(await page.evaluate(() => localStorage.getItem('kairo-focus-landscape')), '1')
   // Maus weg von der Seitenleiste: sie geht von selbst, rechts bleibt nichts zu sehen
   await page.mouse.move(600, 300)
   await page.locator('.focus-side').waitFor({ state: 'hidden', timeout: 7000 })
@@ -1927,7 +1928,7 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
   const phone = await touch.newPage()
   await phone.goto(`${base}/fokus`)
   await phone.getByRole('button', { name: /^(Anpassen|Customize)$/ }).tap()
-  await phone.getByRole('button', { name: /^(Meer|Sea)$/ }).tap()
+  await phone.getByRole('button', { name: /^(Berge|Mountains)$/ }).tap()
   await phone.waitForTimeout(3600)
   assert.ok(await phone.locator('.focus-side').isVisible())
   await phone.touchscreen.tap(20, 30)
@@ -1937,6 +1938,7 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
 
 test('Fokus: am Meer bewegen sich die Wellen', async () => {
   await page.goto(`${base}/fokus`)
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   await page.getByRole('button', { name: 'Meer' }).click()
   // Ausschnitt unten links im Wasser, ohne Karten
@@ -2055,6 +2057,7 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   assert.equal(await page.locator('.focus-guide').count(), 0)
 
   // jedes Widget einzeln weg und wieder da
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   for (const [id, name] of [
     ['clock', 'Uhr'],
@@ -2130,6 +2133,7 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   await page.route('https://www.youtube-nocookie.com/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: '<p>Player</p>' }),
   )
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   const field = page.getByRole('textbox', { name: 'YouTube-Link' })
   await field.fill('https://example.org/video')
@@ -2139,21 +2143,36 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   await field.press('Enter')
   const src = await page.locator('iframe[title="YouTube"]').getAttribute('src')
   assert.ok(src.startsWith('https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?'), src)
-  // Standard: Hintergrund hinter den Widgets, ohne eigenes Widget; Steuerung über die Leiste
-  await page.locator('.focus-video-bg iframe').waitFor()
+  // Standard: nur Ton, der Player bleibt unsichtbar; Steuerung über die Leiste
+  await page.locator('.focus-video-audio iframe').waitFor({ state: 'attached' })
+  assert.equal(await page.locator('.focus-video-bg').count(), 0)
   assert.equal(await page.locator('.focus-card-video').count(), 0)
   assert.ok(src.includes('enablejsapi=1') && src.includes('controls=0'), src)
+  // derselbe iframe bleibt durch alle Ansichten bestehen (sonst lädt YouTube neu und hält an)
+  await page.locator('.focus-video iframe').evaluate((el) => (window.__player = el))
+  const same = () =>
+    page.evaluate(() => document.querySelector('.focus-video iframe') === window.__player)
   const bar = page.getByRole('group', { name: 'Video-Steuerung' })
   await bar.getByRole('button', { name: 'Anhalten' }).click()
   await bar.getByRole('button', { name: 'Fortsetzen' }).waitFor()
   await bar.getByRole('button', { name: 'Fortsetzen' }).click()
   await bar.getByRole('button', { name: 'Anhalten' }).waitFor()
-  // in das Widget holen und zurück; die Wahl bleibt gemerkt
-  await bar.getByRole('button', { name: 'Im Fenster' }).click()
-  await page.locator('.focus-card-video iframe').waitFor()
-  assert.equal(await page.locator('.focus-video-bg').count(), 0)
-  await bar.getByRole('button', { name: 'Als Hintergrund' }).click()
+  await bar.getByRole('button', { name: 'Hintergrund' }).click()
   await page.locator('.focus-video-bg iframe').waitFor()
+  assert.ok(await same(), 'Hintergrund: derselbe iframe')
+  await bar.getByRole('button', { name: 'Fenster' }).click()
+  await page.locator('.focus-video-card iframe').waitFor()
+  assert.equal(await page.locator('.focus-video-bg').count(), 0)
+  const slot = await page.locator('.focus-video-slot').boundingBox()
+  const vid = await page.locator('.focus-video-card').boundingBox()
+  assert.ok(
+    Math.abs(slot.x - vid.x) < 2 && Math.abs(slot.width - vid.width) < 2,
+    JSON.stringify([slot, vid]),
+  )
+  assert.ok(await same(), 'Fenster: derselbe iframe')
+  await bar.getByRole('button', { name: 'Nur Ton' }).click()
+  await page.locator('.focus-video-audio iframe').waitFor({ state: 'attached' })
+  assert.ok(await same(), 'Nur Ton: derselbe iframe')
   await bar.getByRole('button', { name: 'Video schließen' }).click()
   await page.locator('iframe').waitFor({ state: 'detached' })
   await page.evaluate(() => {
