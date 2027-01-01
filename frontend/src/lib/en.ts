@@ -1183,7 +1183,6 @@ const en: Record<string, string> = {
   'Wähl den Ordner in deinen Notizen, in dem Skript und Mitschriften liegen.':
     'Choose the folder in your notes that holds your script and lecture notes.',
   'In diesem Ordner liegen keine Notizen oder PDFs.': 'This folder has no notes or PDFs.',
-  Themen: 'Topics',
   'Noch keine Themen gewählt.': 'No topics chosen yet.',
   'Weitere Dateien': 'More files',
   'Alle aufnehmen': 'Add all',

@@ -117,7 +117,12 @@ function openFromRoute() {
 }
 watch(() => route.query.goal, openFromRoute)
 
-function handleSaveGoal(payload: { id?: string; body: Partial<Goal>; file: File | null }) {
+function handleSaveGoal(payload: {
+  id?: string
+  body: Partial<Goal>
+  file: File | null
+  steps: { title: string; due_date: string }[]
+}) {
   void run(async () => {
     const { id, body, file, steps } = payload
     const g = id ? await updateGoal(id, body) : await createGoal(body)
