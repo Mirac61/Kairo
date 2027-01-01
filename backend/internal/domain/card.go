@@ -3,6 +3,7 @@ package domain
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"hash/fnv"
 	"math"
 	"strings"
 	"time"
@@ -121,5 +122,21 @@ func (c CardState) Next(g CardGrade, today time.Time) CardState {
 	}
 	c.Ease = max(1.3, c.Ease)
 	c.Due = today.AddDate(0, 0, c.Interval).Format("2006-01-02")
+	return c
+}
+
+// ExamReviewDays: In so vielen Tagen vor der Prüfung kommt alles noch einmal dran.
+const ExamReviewDays = 7
+
+// BeforeExam zieht einen Termin, der erst am Prüfungstag oder danach läge, in die letzten Tage davor. key verteilt die
+// Karten auf diese Tage. Wer in diesen Tagen schon wiederholt hat, ist fertig. Interval bleibt: Es sagt, wie gut etwas sitzt.
+func (c CardState) BeforeExam(exam time.Time, key string) CardState {
+	due, err := time.Parse(time.DateOnly, c.Due)
+	if err != nil || due.Before(exam) || !due.AddDate(0, 0, -c.Interval).Before(exam.AddDate(0, 0, -ExamReviewDays)) {
+		return c
+	}
+	h := fnv.New32a()
+	h.Write([]byte(key))
+	c.Due = exam.AddDate(0, 0, -1-int(h.Sum32()%ExamReviewDays)).Format(time.DateOnly)
 	return c
 }

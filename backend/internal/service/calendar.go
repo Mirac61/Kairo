@@ -80,6 +80,11 @@ type UpdateEventInput struct {
 }
 
 func (s *CalendarService) Create(ctx context.Context, in CreateEventInput) (domain.CalendarEvent, error) {
+	return s.create(ctx, in, nil)
+}
+
+// create legt an; uid kennzeichnet Termine, die Kairo selbst verwaltet (Lernplan).
+func (s *CalendarService) create(ctx context.Context, in CreateEventInput, uid *string) (domain.CalendarEvent, error) {
 	now := s.now().UTC()
 	e := domain.CalendarEvent{
 		ID:                domain.NewID(),
@@ -92,6 +97,7 @@ func (s *CalendarService) Create(ctx context.Context, in CreateEventInput) (doma
 		RecurrenceRule:    cleanRule(in.RecurrenceRule),
 		RecurrenceExdates: in.RecurrenceExdates,
 		ExplainCheck:      in.ExplainCheck,
+		ExternalUID:       uid,
 		CreatedAt:         now,
 		UpdatedAt:         now,
 	}

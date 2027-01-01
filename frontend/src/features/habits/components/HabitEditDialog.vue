@@ -357,7 +357,7 @@ function save() {
   border-radius: 0;
   background: none;
   color: var(--tx-secondary);
-  font: 400 13.5px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 .sh-sub-in::placeholder {
   color: var(--tx-muted);
@@ -374,7 +374,7 @@ function save() {
 .sh-sec-lbl {
   display: block;
   margin-bottom: 8px;
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-icons {
@@ -386,7 +386,7 @@ function save() {
   width: 30px;
   height: 30px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--r-s);
   background: none;
   color: var(--tx-muted);
   cursor: pointer;
@@ -423,7 +423,7 @@ function save() {
 .sh-rhythm button {
   flex: 1;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   white-space: nowrap;
 }
 .sh-days-row {
@@ -440,7 +440,7 @@ function save() {
 }
 .sh-note {
   margin: 12px 0 0;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 var(--fs-s)/1.45 var(--font-ui);
   color: var(--tx-muted);
 }
 .spacer {

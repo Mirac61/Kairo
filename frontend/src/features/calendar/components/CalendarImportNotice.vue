@@ -25,6 +25,6 @@ defineEmits<{
   padding-left: 18px;
   max-height: 120px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--fs-s);
 }
 </style>

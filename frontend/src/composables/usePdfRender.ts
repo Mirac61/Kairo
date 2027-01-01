@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from 'pdfjs-dist'
 import type { Page } from '@/lib/annotate'
 
 const MAX_PIXELS = 8e6 // je Seite (A4 bei 200 % und Pixeldichte 1,5 passt knapp)
@@ -8,7 +8,7 @@ const MAX_DPR = 1.5 // Retina (2) kostet fast doppelt so viel Speicher bei kaum 
 
 export type OutlineItem = { title: string; page: number; items: OutlineItem[] } // page: 0-basiert, -1 = Ziel nicht auflösbar
 
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -29,6 +29,11 @@ export function usePdfRender(
   const canvases: (HTMLCanvasElement | null)[] = []
   const setCanvas = (i: number) => (el: unknown) => (canvases[i] = el as HTMLCanvasElement | null)
   const rendered = new Map<number, number>() // Seite → gerenderte Skala
+  // Unsichtbarer Text über dem Canvas, damit man ihn markieren und kopieren kann; skaliert per CSS mit dem Zoom.
+  const textDivs: (HTMLElement | null)[] = []
+  const setText = (i: number) => (el: unknown) => (textDivs[i] = el as HTMLElement | null)
+  const texts = new Map<number, TextLayer>()
+  let pdfjs: Awaited<ReturnType<typeof loadPdfjs>>
   const tasks = new Map<number, RenderTask>()
   const visible = new Set<number>()
   let observer: IntersectionObserver | null = null
@@ -37,12 +42,13 @@ export function usePdfRender(
   // Öffnet eine PDF, gibt die vorige frei und liefert die Seitenmaße.
   async function open(bytes: ArrayBuffer): Promise<Page[]> {
     // ponytail: ohne cMaps, Standardschriften und WASM-Decoder von pdf.js (seltene CJK-/JPEG-2000-PDFs zeigen dann Lücken); bei Bedarf nach public/ kopieren.
-    const pdfjs = await loadPdfjs()
+    pdfjs = await loadPdfjs()
     const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise
     const list = await Promise.all(
       Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)),
     )
     for (const i of tasks.keys()) cancel(i)
+    for (const i of texts.keys()) dropText(i)
     void pdf?.loadingTask.destroy()
     ;[pdf, pdfPages] = [doc, list]
     rendered.clear()
@@ -108,9 +114,36 @@ export function usePdfRender(
     renderTimer = window.setTimeout(() => visible.forEach((i) => void renderPage(i)), delay)
   }
 
+  async function renderText(i: number) {
+    const [page, container] = [pdfPages[i], textDivs[i]]
+    if (!page || !container || texts.has(i)) return
+    const layer = new pdfjs.TextLayer({
+      textContentSource: page.streamTextContent(),
+      container,
+      viewport: page.getViewport({ scale: 1 }),
+    })
+    texts.set(i, layer)
+    try {
+      await layer.render()
+      if (texts.get(i) !== layer) return
+      const end = document.createElement('div')
+      end.className = 'endOfContent'
+      container.append(end)
+    } catch {
+      // abgebrochen
+    }
+  }
+
+  function dropText(i: number) {
+    texts.get(i)?.cancel()
+    texts.delete(i)
+    textDivs[i]?.replaceChildren()
+  }
+
   async function renderPage(i: number) {
     const [page, canvas, pg] = [pdfPages[i], canvases[i], pages.value[i]]
     if (!page || !canvas || !pg) return
+    void renderText(i)
     // Budget gleichmäßig auf alle Seiten im Puffer verteilen, damit starker Zoom nicht über 1 GB geht.
     const area =
       [...visible].reduce(
@@ -150,6 +183,7 @@ export function usePdfRender(
   }
   function free(i: number) {
     cancel(i)
+    dropText(i)
     pdfPages[i]?.cleanup() // Zeichenbefehle der Seite freigeben; nach cancel, sonst bricht es den Render ab
     const c = canvases[i]
     if (c) c.width = c.height = 0
@@ -160,8 +194,9 @@ export function usePdfRender(
     observer?.disconnect()
     clearTimeout(renderTimer)
     for (const i of tasks.keys()) cancel(i)
+    for (const i of texts.keys()) dropText(i)
     void pdf?.loadingTask.destroy()
   }
 
-  return { open, outline, observe, scheduleRender, setCanvas, dispose }
+  return { open, outline, observe, scheduleRender, setCanvas, setText, dispose }
 }

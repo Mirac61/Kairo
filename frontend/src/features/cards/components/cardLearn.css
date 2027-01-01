@@ -22,18 +22,14 @@
   cursor: pointer;
   min-width: 0;
   color: var(--tx-secondary);
-  font: 500 13.5px/1 var(--font-ui);
+  font: 500 var(--fs-base)/1 var(--font-ui);
 }
 .cl-back:hover {
   color: var(--tx-primary);
 }
 .cl kbd {
-  font: 500 10.5px/1 var(--font-mono);
-  padding: 2px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--br-default);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
-  background: var(--bg-2);
 }
 
 .cl-counts {
@@ -45,15 +41,15 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
-  transition: color 0.15s;
+  transition: color var(--dur-page);
 }
 .cl-count-pill small {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 .cl-count-pill b {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   font-weight: 500;
 }
 .cl-count-pill.on {
@@ -85,11 +81,11 @@
   border: 1px solid transparent;
   background: none;
   color: var(--tx-secondary);
-  font: 400 12.5px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
   transition:
-    background 0.12s,
-    color 0.12s;
+    background var(--dur),
+    color var(--dur);
 }
 .cl-tool .ic {
   width: 14px;
@@ -117,7 +113,7 @@
   display: block;
   height: 100%;
   background: var(--tx-secondary);
-  transition: width 0.25s ease-out;
+  transition: width var(--dur-fold) var(--ease-fold);
 }
 .cl-err {
   margin: 12px auto 0;
@@ -162,23 +158,23 @@
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg-2);
   border: 1px solid var(--br-subtle);
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-secondary);
 }
 .cl-tag {
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   background: var(--bg-2);
-  font: 600 10.5px/1 var(--font-ui);
+  font: 600 var(--fs-xs)/1 var(--font-ui);
 }
 .cl-tag.c-rev {
   color: var(--tx-muted);
 }
 .cl-pos {
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 
@@ -189,7 +185,7 @@
 }
 .cl-practice {
   margin: 0 0 20px;
-  font: 500 12px/1.4 var(--font-ui);
+  font: 500 var(--fs-s)/1.4 var(--font-ui);
   color: var(--p-yellow);
 }
 
@@ -197,7 +193,7 @@
 .cl-front-wrap {
   display: flex;
   flex-direction: column;
-  font: 500 22px/1.45 var(--font-ui);
+  font: 500 var(--fs-xl)/1.45 var(--font-ui);
   letter-spacing: -0.015em;
   color: var(--tx-primary);
 }
@@ -225,7 +221,7 @@
 
 .cl-sec-label {
   display: block;
-  font: 500 11px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx-muted);
@@ -233,7 +229,7 @@
 }
 .cl-q-context {
   text-align: left;
-  font: 400 16px/1.5 var(--font-ui);
+  font: 400 var(--fs-l)/1.5 var(--font-ui);
   color: var(--tx-secondary);
 }
 .cl-front-compact {
@@ -250,7 +246,7 @@
   display: flex;
   flex-direction: column;
   text-align: left;
-  font: 400 17px/1.65 var(--font-ui);
+  font: 400 var(--fs-l)/1.65 var(--font-ui);
   color: var(--tx-primary);
 }
 .cl-back-text {
@@ -258,7 +254,7 @@
 }
 .cl-src {
   margin-top: 14px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
 }
 
@@ -274,9 +270,7 @@
   gap: 10px;
 }
 .cl-show kbd {
-  font: 500 11px/1 var(--font-ui);
-  border-color: color-mix(in srgb, var(--bg-0) 28%, transparent);
-  background: transparent;
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   color: color-mix(in srgb, var(--bg-0) 62%, transparent);
 }
 
@@ -317,8 +311,6 @@
 }
 .cl-grade.is-default .cl-grade-kbd {
   color: color-mix(in srgb, var(--bg-0) 62%, transparent);
-  border-color: color-mix(in srgb, var(--bg-0) 28%, transparent);
-  background: none;
 }
 .cl-grade.g0 .cl-grade-name {
   color: var(--a-red);
@@ -335,18 +327,16 @@
   min-width: 0;
 }
 .cl-grade-name {
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-primary);
 }
 .cl-grade-kbd {
-  font-size: 10.5px;
-  border-color: var(--br-default);
-  background: none;
+  font-size: var(--fs-xs);
 }
 .cl-grade-interval {
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 
@@ -354,13 +344,6 @@
 :root[data-motion='reduce'] .cl-revealed-wrap {
   transition: none;
   animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cl-grade,
-  .cl-revealed-wrap {
-    transition: none;
-    animation: none;
-  }
 }
 
 /* Auswertung */
@@ -396,8 +379,7 @@
 }
 .cl-n {
   margin-left: 8px;
-  font: 500 12px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 500 var(--fs-s)/1 var(--font-ui);
   opacity: 0.7;
 }
 
@@ -419,11 +401,11 @@
   border-left: 1px solid var(--br-subtle);
 }
 .cl-kpi b {
-  font-size: 28px;
+  font-size: var(--fs-2xl);
   font-weight: 500;
 }
 .cl-kpi span {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
 }
 .cl .c-g0 {
@@ -442,7 +424,7 @@
   gap: 2px;
   height: 5px;
   margin: 0 20px 18px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
   background: var(--bg-3);
 }
@@ -472,12 +454,12 @@
   margin: 0;
   padding: 0 20px;
   border-top: 1px solid var(--br-subtle);
-  font: 400 13.5px/1.3 var(--font-ui);
+  font: 400 var(--fs-base)/1.3 var(--font-ui);
 }
 .cl-row-h {
   border-top: 0;
   min-height: 38px;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 .cl-cell {
@@ -489,9 +471,9 @@
 .cl-pill {
   justify-self: start;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--br-default);
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-secondary);
   background: var(--bg-2);
 }
@@ -500,7 +482,7 @@
   border-color: color-mix(in srgb, var(--a-red) 40%, var(--br-default));
 }
 .cl-when {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
 }
 
@@ -514,7 +496,7 @@
   display: flex;
   justify-content: space-between;
   padding-bottom: 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
 }
 .cl-side-r {
@@ -523,7 +505,7 @@
   gap: 10px;
   padding: 10px 0;
   border-top: 1px solid var(--br-subtle);
-  font-size: 13.5px;
+  font-size: var(--fs-base);
 }
 .cl-side-r span:first-child {
   flex: 1;
@@ -533,13 +515,13 @@
   white-space: nowrap;
 }
 .cl-side-r .mono {
-  font-size: 12.5px;
+  font-size: var(--fs-m);
 }
 .cl-side-empty {
   margin: 0;
   padding: 10px 0;
   border-top: 1px solid var(--br-subtle);
-  font-size: 13px;
+  font-size: var(--fs-m);
   color: var(--tx-muted);
 }
 .cl-week {
@@ -564,7 +546,7 @@
   display: flex;
   justify-content: space-between;
   padding-top: 8px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--tx-muted);
 }
 .cl-bars-x span {

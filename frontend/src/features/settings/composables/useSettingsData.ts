@@ -29,7 +29,7 @@ export function useSettingsData() {
       ),
   )
 
-  const { error, load, run } = useLoader(async () => {
+  const { error, loaded, load, run } = useLoader(async () => {
     data.value = await getSettings()
     form.value = { ...data.value.settings }
   })
@@ -95,6 +95,7 @@ export function useSettingsData() {
   })
 
   return {
+    loaded,
     data,
     form,
     version,

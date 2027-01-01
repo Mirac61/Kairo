@@ -261,7 +261,7 @@ defineExpose({ save, reload: load })
 /* Aussehen von Excalidraws Bibliotheks-Knopf (sidebar-trigger), nur quadratisch und mit größerem Zeichen. */
 .dw :deep(.dw-tex) {
   width: var(--lg-button-size);
-  font-size: 16px;
+  font-size: var(--fs-l);
   line-height: 1;
 }
 .dw-texsrc {
@@ -280,7 +280,7 @@ defineExpose({ save, reload: load })
   flex: 1;
   display: grid;
   place-items: center;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 </style>

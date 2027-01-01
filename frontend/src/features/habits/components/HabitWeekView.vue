@@ -94,60 +94,62 @@ const emit = defineEmits<{
 
     <div v-for="g in gridGroups" :key="g.label" class="hw-group" role="rowgroup">
       <span class="hw-gl">{{ g.label }}</span>
-      <div
-        v-for="h in g.habits"
-        :key="h.id"
-        class="hd-row"
-        role="row"
-        :class="{ sel: focus?.id === h.id, inactive: !h.active }"
-        :style="{ '--hc': habitColor(h.id) }"
-      >
-        <button
-          type="button"
-          class="hd-pick"
-          :aria-pressed="focus?.id === h.id"
-          @click="emit('pick', h)"
+      <TransitionGroup name="row">
+        <div
+          v-for="h in g.habits"
+          :key="h.id"
+          class="hd-row"
+          role="row"
+          :class="{ sel: focus?.id === h.id, inactive: !h.active }"
+          :style="{ '--hc': habitColor(h.id) }"
         >
-          <span class="hd-icon" aria-hidden="true">
-            <svg class="ic"><use :href="`#${iconOf(h)}`" /></svg>
-          </span>
-          <span class="hw-name">
-            <b>{{ h.name }}</b>
-            <small>{{ meta(h) }}</small>
-          </span>
-        </button>
+          <button
+            type="button"
+            class="hd-pick"
+            :aria-pressed="focus?.id === h.id"
+            @click="emit('pick', h)"
+          >
+            <span class="hd-icon" aria-hidden="true">
+              <svg class="ic"><use :href="`#${iconOf(h)}`" /></svg>
+            </span>
+            <span class="hw-name">
+              <b>{{ h.name }}</b>
+              <small>{{ meta(h) }}</small>
+            </span>
+          </button>
 
-        <button
-          v-for="c in week.map((d) => gridCell(h, d))"
-          :key="c.s"
-          type="button"
-          class="hw-c"
-          :class="[
-            c.state,
-            {
-              today: c.today,
-              plan: c.plan,
-              part: (c.p ?? 0) > 0,
-              soft: h.frequency_type === 'TIMES_PER_WEEK',
-            },
-          ]"
-          :style="c.p ? { '--p': c.p } : undefined"
-          role="checkbox"
-          :aria-checked="c.isDone"
-          :aria-label="`${h.name}, ${c.label}`"
-          :title="c.can ? c.label : undefined"
-          :disabled="!c.can"
-          @click="emit('toggleCell', h, c)"
-        >
-          <i>
-            <svg v-if="c.isDone" class="ic" aria-hidden="true"><use href="#i-check" /></svg>
-          </i>
-        </button>
+          <button
+            v-for="c in week.map((d) => gridCell(h, d))"
+            :key="c.s"
+            type="button"
+            class="hw-c"
+            :class="[
+              c.state,
+              {
+                today: c.today,
+                plan: c.plan,
+                part: (c.p ?? 0) > 0,
+                soft: h.frequency_type === 'TIMES_PER_WEEK',
+              },
+            ]"
+            :style="c.p ? { '--p': c.p } : undefined"
+            role="checkbox"
+            :aria-checked="c.isDone"
+            :aria-label="`${h.name}, ${c.label}`"
+            :title="c.can ? c.label : undefined"
+            :disabled="!c.can"
+            @click="emit('toggleCell', h, c)"
+          >
+            <i>
+              <svg v-if="c.isDone" class="ic" aria-hidden="true"><use href="#i-check" /></svg>
+            </i>
+          </button>
 
-        <span class="hw-streak" :class="{ risk: streakAtRisk(h) }" :title="$t('Serie')">
-          {{ streaks[h.id] || '' }}
-        </span>
-      </div>
+          <span class="hw-streak" :class="{ risk: streakAtRisk(h) }" :title="$t('Serie')">
+            {{ streaks[h.id] || '' }}
+          </span>
+        </div>
+      </TransitionGroup>
     </div>
 
     <div v-if="activeHabits.length" class="hd-row hw-sum" role="row">
@@ -238,34 +240,31 @@ const emit = defineEmits<{
 }
 .hw-range {
   padding: 0 6px;
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .hw-back {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 2px 6px;
   height: 22px;
 }
 .hab-count {
   margin-left: 8px;
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .hw-d {
   display: grid;
   justify-items: center;
   gap: 4px;
-  font-variant-numeric: tabular-nums;
   color: var(--tx-muted);
 }
 .hw-d small {
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
 }
 .hw-d b {
-  font: 400 15px/1 var(--font-ui);
+  font: 400 var(--fs-l)/1 var(--font-ui);
 }
 .hw-d.today {
   color: var(--tx-primary);
@@ -290,13 +289,13 @@ const emit = defineEmits<{
 }
 .hw-gl {
   padding: 0 12px 8px;
-  font: 500 12.5px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hd-row {
   min-height: 56px;
   border-radius: var(--r-s);
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .hd-row:hover:not(.sel) {
   background: var(--bg-hover);
@@ -328,7 +327,7 @@ const emit = defineEmits<{
   width: 32px;
   height: 32px;
   color: var(--tx-muted);
-  transition: color var(--dur) ease;
+  transition: color var(--dur) var(--ease);
 }
 .hd-pick:hover .hd-icon,
 .hd-row.sel .hd-icon {
@@ -349,7 +348,7 @@ const emit = defineEmits<{
   min-width: 0;
 }
 .hd-pick b {
-  font: 500 15px/1.3 var(--font-ui);
+  font: 500 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -357,7 +356,7 @@ const emit = defineEmits<{
 }
 .hd-pick small {
   flex: none;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
 }
@@ -380,13 +379,13 @@ const emit = defineEmits<{
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--r-s);
   box-sizing: border-box;
   color: var(--bg-0);
   transition:
-    transform var(--dur) ease-out,
-    background-color var(--dur) ease-out,
-    border-color var(--dur) ease-out;
+    transform var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 .hw-c > i .ic {
   width: 12px;
@@ -446,7 +445,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 6px 18px;
   padding: 12px 12px 0;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hw-legend span {
@@ -458,7 +457,7 @@ const emit = defineEmits<{
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: 3px; /* Feinwert: kleines Quadrat */
   box-sizing: border-box;
 }
 .hw-legend .done {
@@ -503,9 +502,8 @@ const emit = defineEmits<{
 .hw-streak {
   padding-right: 12px;
   text-align: right;
-  font: 500 13px/1 var(--font-ui);
+  font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
 }
 .hw-streak.risk {
   color: var(--tx-primary);
@@ -530,9 +528,8 @@ const emit = defineEmits<{
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  font: 500 10.5px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
-  font-variant-numeric: tabular-nums;
   background:
     radial-gradient(closest-side, var(--bg-0) 78%, transparent 80%),
     conic-gradient(var(--tx-secondary) calc(var(--p) * 1turn), var(--bg-3) 0);
@@ -554,13 +551,12 @@ const emit = defineEmits<{
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 14px;
-  font: 500 12px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .hw-trend-h b {
   font-weight: 500;
   color: var(--tx-secondary);
-  font-variant-numeric: tabular-nums;
 }
 .hw-bars {
   display: grid;
@@ -579,7 +575,7 @@ const emit = defineEmits<{
   width: 100%;
   max-width: 36px;
   height: calc(3px + var(--h) * 70px);
-  border-radius: 4px;
+  border-radius: var(--r-s);
   background: var(--bg-3);
 }
 .hw-bars .cur i {
@@ -589,7 +585,7 @@ const emit = defineEmits<{
   height: 0;
 }
 .hw-bars small {
-  font: 400 10.5px/1 var(--font-ui);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
   color: var(--tx-muted);
   white-space: nowrap;
 }
@@ -604,7 +600,7 @@ const emit = defineEmits<{
   border-radius: var(--r-s);
   background: none;
   color: var(--tx-muted);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
 }
 .hw-add:hover {

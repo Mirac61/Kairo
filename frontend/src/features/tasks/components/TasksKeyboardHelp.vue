@@ -20,7 +20,7 @@
   gap: 8px 20px;
   justify-content: center;
   margin-top: 24px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .keys span {

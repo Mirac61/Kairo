@@ -126,3 +126,36 @@ func TestProjectColorValidation(t *testing.T) {
 		t.Errorf("Farbe ändern = %+v, %v", got, err)
 	}
 }
+
+func TestProjectModuleFields(t *testing.T) {
+	svc, _ := newSvc()
+	ctx := context.Background()
+
+	p, _ := svc.Create(ctx, CreateProjectInput{Name: "Kairo"})
+	if p.Kind != domain.KindProject {
+		t.Errorf("Standard-Art = %q", p.Kind)
+	}
+
+	m, err := svc.Create(ctx, CreateProjectInput{Name: "Computerarchitektur", Kind: domain.KindModule, Semester: " WS 26/27 ", Credits: 6, ExamDate: ptr("2027-02-10")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Kind != domain.KindModule || m.Semester != "WS 26/27" || m.Credits != 6 || m.ExamDate == nil || *m.ExamDate != "2027-02-10" {
+		t.Errorf("Modul = %+v", m)
+	}
+
+	got, _ := svc.Update(ctx, m.ID, UpdateProjectInput{ExamDate: ptr("")})
+	if got.ExamDate != nil || got.Credits != 6 {
+		t.Errorf("Prüfungstermin entfernen: %+v", got)
+	}
+
+	for name, in := range map[string]CreateProjectInput{
+		"falsche Art":      {Name: "x", Kind: "NOPE"},
+		"falsches Datum":   {Name: "x", Kind: domain.KindModule, ExamDate: ptr("10.02.2027")},
+		"negative Credits": {Name: "x", Kind: domain.KindModule, Credits: -1},
+	} {
+		if _, err := svc.Create(ctx, in); !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}

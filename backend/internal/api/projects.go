@@ -19,30 +19,44 @@ type ProjectService interface {
 }
 
 type projectDTO struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Description string  `json:"description"`
-	LocalPath   *string `json:"local_path"`
-	GitHubRepo  *string `json:"github_repo"`
-	Status      string  `json:"status"`
-	Color       string  `json:"color"`
-	Icon        string  `json:"icon"`
-	CreatedAt   string  `json:"created_at"`
-	UpdatedAt   string  `json:"updated_at"`
+	ID            string  `json:"id"`
+	Name          string  `json:"name"`
+	Description   string  `json:"description"`
+	LocalPath     *string `json:"local_path"`
+	GitHubRepo    *string `json:"github_repo"`
+	Status        string  `json:"status"`
+	Color         string  `json:"color"`
+	Icon          string  `json:"icon"`
+	Kind          string  `json:"kind"`
+	Semester      string  `json:"semester"`
+	Credits       int     `json:"credits"`
+	ExamDate      *string `json:"exam_date"`
+	StudyPriority string  `json:"study_priority"`
+	StudyMode     string  `json:"study_mode"`
+	NotesFolder   string  `json:"notes_folder"`
+	CreatedAt     string  `json:"created_at"`
+	UpdatedAt     string  `json:"updated_at"`
 }
 
 func toProjectDTO(p domain.Project) projectDTO {
 	return projectDTO{
-		ID:          p.ID,
-		Name:        p.Name,
-		Description: p.Description,
-		LocalPath:   p.LocalPath,
-		GitHubRepo:  p.GitHubRepo,
-		Status:      string(p.Status),
-		Color:       p.Color,
-		Icon:        p.Icon,
-		CreatedAt:   p.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:   p.UpdatedAt.UTC().Format(time.RFC3339),
+		ID:            p.ID,
+		Name:          p.Name,
+		Description:   p.Description,
+		LocalPath:     p.LocalPath,
+		GitHubRepo:    p.GitHubRepo,
+		Status:        string(p.Status),
+		Color:         p.Color,
+		Icon:          p.Icon,
+		Kind:          string(p.Kind),
+		Semester:      p.Semester,
+		Credits:       p.Credits,
+		ExamDate:      p.ExamDate,
+		StudyPriority: string(p.StudyPriority),
+		StudyMode:     string(p.StudyMode),
+		NotesFolder:   p.NotesFolder,
+		CreatedAt:     p.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:     p.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 }
 
@@ -67,25 +81,39 @@ func (h projectHandlers) list(w http.ResponseWriter, r *http.Request) {
 
 func (h projectHandlers) create(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Name        string  `json:"name"`
-		Description string  `json:"description"`
-		LocalPath   *string `json:"local_path"`
-		GitHubRepo  *string `json:"github_repo"`
-		Status      string  `json:"status"`
-		Color       string  `json:"color"`
-		Icon        string  `json:"icon"`
+		Name          string  `json:"name"`
+		Description   string  `json:"description"`
+		LocalPath     *string `json:"local_path"`
+		GitHubRepo    *string `json:"github_repo"`
+		Status        string  `json:"status"`
+		Color         string  `json:"color"`
+		Icon          string  `json:"icon"`
+		Kind          string  `json:"kind"`
+		Semester      string  `json:"semester"`
+		Credits       int     `json:"credits"`
+		ExamDate      *string `json:"exam_date"`
+		StudyPriority string  `json:"study_priority"`
+		StudyMode     string  `json:"study_mode"`
+		NotesFolder   string  `json:"notes_folder"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
 	p, err := h.svc.Create(r.Context(), service.CreateProjectInput{
-		Name:        in.Name,
-		Description: in.Description,
-		LocalPath:   in.LocalPath,
-		GitHubRepo:  in.GitHubRepo,
-		Status:      domain.ProjectStatus(in.Status),
-		Color:       in.Color,
-		Icon:        in.Icon,
+		Name:          in.Name,
+		Description:   in.Description,
+		LocalPath:     in.LocalPath,
+		GitHubRepo:    in.GitHubRepo,
+		Status:        domain.ProjectStatus(in.Status),
+		Color:         in.Color,
+		Icon:          in.Icon,
+		Kind:          domain.ProjectKind(in.Kind),
+		Semester:      in.Semester,
+		Credits:       in.Credits,
+		ExamDate:      in.ExamDate,
+		StudyPriority: domain.TaskPriority(in.StudyPriority),
+		StudyMode:     domain.StudyMode(in.StudyMode),
+		NotesFolder:   in.NotesFolder,
 	})
 	if err != nil {
 		writeError(w, err)
@@ -107,18 +135,30 @@ func (h projectHandlers) get(w http.ResponseWriter, r *http.Request) {
 // local_path bzw. github_repo "" entfernt die Verknüpfung.
 func (h projectHandlers) update(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Name        *string `json:"name"`
-		Description *string `json:"description"`
-		LocalPath   *string `json:"local_path"`
-		GitHubRepo  *string `json:"github_repo"`
-		Status      *string `json:"status"`
-		Color       *string `json:"color"`
-		Icon        *string `json:"icon"`
+		Name          *string              `json:"name"`
+		Description   *string              `json:"description"`
+		LocalPath     *string              `json:"local_path"`
+		GitHubRepo    *string              `json:"github_repo"`
+		Status        *string              `json:"status"`
+		Color         *string              `json:"color"`
+		Icon          *string              `json:"icon"`
+		Kind          *string              `json:"kind"`
+		Semester      *string              `json:"semester"`
+		Credits       *int                 `json:"credits"`
+		ExamDate      *string              `json:"exam_date"`
+		StudyPriority *domain.TaskPriority `json:"study_priority"`
+		StudyMode     *domain.StudyMode    `json:"study_mode"`
+		NotesFolder   *string              `json:"notes_folder"`
 	}
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	upd := service.UpdateProjectInput{Name: in.Name, Description: in.Description, LocalPath: in.LocalPath, GitHubRepo: in.GitHubRepo, Color: in.Color, Icon: in.Icon}
+	upd := service.UpdateProjectInput{Name: in.Name, Description: in.Description, LocalPath: in.LocalPath, GitHubRepo: in.GitHubRepo, Color: in.Color, Icon: in.Icon, Semester: in.Semester, Credits: in.Credits, ExamDate: in.ExamDate,
+		StudyPriority: in.StudyPriority, StudyMode: in.StudyMode, NotesFolder: in.NotesFolder}
+	if in.Kind != nil {
+		k := domain.ProjectKind(*in.Kind)
+		upd.Kind = &k
+	}
 	if in.Status != nil {
 		s := domain.ProjectStatus(*in.Status)
 		upd.Status = &s

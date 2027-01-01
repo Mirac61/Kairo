@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { api, errorMessage, type Project } from '@/api/client'
 
@@ -93,7 +94,7 @@ onMounted(load)
       }}<span v-if="issues?.length" class="count"> · {{ issues.length }}</span></span
     >
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
-    <div v-if="!issues && !error" class="v-sub">{{ $t('Lädt …') }}</div>
+    <Skeleton v-if="!issues && !error" :count="3" />
     <div v-else-if="issues && !issues.length" class="v-sub">{{ $t('Keine offenen Issues.') }}</div>
     <div class="gh-list">
       <section v-for="[r, list] in byRepo" :key="r">

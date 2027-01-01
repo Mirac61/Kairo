@@ -48,6 +48,7 @@ func Backup(ctx context.Context, db *sql.DB, dest string) error {
 		return fmt.Errorf("repository: Verzeichnis anlegen: %w", err)
 	}
 	if _, err := db.ExecContext(ctx, `VACUUM INTO ?`, dest); err != nil {
+		_ = os.Remove(dest) // ein halbes Backup blockiert sonst den nächsten Start und zählt als Sicherung
 		return fmt.Errorf("repository: Backup: %w", err)
 	}
 	return os.Chmod(dest, 0o600)

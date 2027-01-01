@@ -344,3 +344,126 @@ func TestUntrash(t *testing.T) {
 		t.Errorf("nach Untrash: Inhalt = %q", b)
 	}
 }
+
+// Der Verlauf hängt am Pfad: Umbenennen und Verschieben nehmen ihn mit, ohne am Ziel etwas zu verlieren.
+func TestHistoryFollowsMove(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close() // Windows löscht das TempDir sonst nicht
+	clock := time.Date(2026, 11, 16, 10, 0, 0, 0, time.Local)
+	now = func() time.Time { return clock }
+	defer func() { now = time.Now }()
+
+	// edit legt die Notiz an und schreibt einmal; im Verlauf liegt danach die Fassung davor.
+	edit := func(p, first, second string) {
+		t.Helper()
+		v, err := s.CreateFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, err = s.Save(p, first, v, false); err != nil {
+			t.Fatal(err)
+		}
+		clock = clock.Add(historyEvery)
+		if _, err = s.Save(p, second, v, false); err != nil {
+			t.Fatal(err)
+		}
+		clock = clock.Add(historyEvery)
+	}
+	versions := func(p string) []string {
+		t.Helper()
+		l, err := s.History(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, snap := range l {
+			c, err := s.ReadSnapshot(p, snap.Name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, c)
+		}
+		return out
+	}
+	move := func(from, to string) {
+		t.Helper()
+		if err := s.Move(from, to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(p string, w ...string) {
+		t.Helper()
+		if got := versions(p); !slices.Equal(got, w) {
+			t.Fatalf("Verlauf von %s = %q, want %q", p, got, w)
+		}
+	}
+
+	edit("a.md", "a1", "a2") // Verlauf: "a1", ""
+	move("a.md", "b.md")
+	want("b.md", "a1", "")
+	want("a.md")
+
+	// Ordner: die Verläufe darin wandern mit.
+	if err := s.Mkdir("alt"); err != nil {
+		t.Fatal(err)
+	}
+	move("b.md", "alt/b.md")
+	move("alt", "neu")
+	want("neu/b.md", "a1", "")
+
+	// Nur die Schreibweise ändern (macOS: dieselbe Datei).
+	move("neu/b.md", "neu/B.md")
+	want("neu/B.md", "a1", "")
+
+	// Am Ziel liegt noch der Verlauf einer gelöschten Notiz: beides bleibt erhalten.
+	edit("weg.md", "w1", "w2")
+	if _, err := s.Delete("weg.md"); err != nil {
+		t.Fatal(err)
+	}
+	move("neu/B.md", "weg.md")
+	if got := versions("weg.md"); len(got) != 4 || !slices.Contains(got, "a1") || !slices.Contains(got, "w1") {
+		t.Fatalf("zusammengeführter Verlauf = %q", got)
+	}
+}
+
+func TestReplaceKeepsVersionAndPruneVersions(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"a.png":                                    "alt",
+		".trash/20200101-000000 notiz.md":          "gelöscht, bleibt",
+		".trash/Fassungen/20200101-000000 x.png":   "alt, weg",
+		".trash/Fassungen/20200101-000000 2 x.png": "alt, weg",
+		".trash/Fassungen/ohne-stempel.png":        "bleibt",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err := s.Replace("a.png", strings.NewReader("neu"), "", true); err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := s.PruneVersions(time.Now(), VersionsMaxAge)
+	if err != nil || n != 2 {
+		t.Fatalf("PruneVersions = %d, %v; want 2", n, err)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, ".trash", "Fassungen", "*"))
+	if len(left) != 2 || !slices.ContainsFunc(left, func(p string) bool { return strings.HasSuffix(p, " a.png") }) {
+		t.Errorf("übrig in Fassungen = %v, want frische a.png und ohne-stempel.png", left)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".trash", "20200101-000000 notiz.md")); err != nil {
+		t.Errorf("gelöschte Notiz außerhalb von Fassungen muss bleiben: %v", err)
+	}
+}

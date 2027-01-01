@@ -6,9 +6,12 @@ import { usePrimeVue } from 'primevue/config'
 import de from 'primelocale/de.json'
 import en from 'primelocale/en.json'
 import { lang } from '@/lib/i18n'
-import { navItems } from '@/router'
+import { jarvisOn, jarvisOpen } from '@/composables/useJarvis'
+import { navItems, routing } from '@/router'
 import UndoToast from '@/components/UndoToast.vue'
 import SearchPalette from '@/components/SearchPalette.vue'
+import AssistantPanel from '@/components/AssistantPanel.vue'
+import { getAssistantStatus } from '@/api/client'
 import { useBackendStatus } from '@/composables/useBackendStatus'
 import { useLiveEvents } from '@/composables/useLiveEvents'
 import { counts, loadSidebar } from '@/composables/useSidebar'
@@ -32,7 +35,12 @@ watchEffect(() => {
 })
 const router = useRouter()
 const route = useRoute()
-const hideSidebar = computed(() => route.path === '/login' || route.path === '/setup')
+// Das eigene Fokus-Fenster zeigt nur die Seite, ohne Navigation.
+const hideSidebar = computed(
+  () =>
+    ['/login', '/setup'].includes(route.path) ||
+    (route.path === '/fokus' && window.name === 'kairo-fokus'),
+)
 
 useLiveEvents(loadSidebar)
 const countOf: Record<string, () => string | number> = {
@@ -41,7 +49,7 @@ const countOf: Record<string, () => string | number> = {
 }
 
 const focusPaths = ['/today', '/calendar', '/tasks', '/review']
-const projectPaths = ['/projects', '/notes', '/journal', '/cards']
+const projectPaths = ['/projects', '/study', '/notes', '/journal', '/cards']
 const focusItems = computed(() =>
   focusPaths
     .map((p) => navItems.find((n) => n.path === p))
@@ -52,6 +60,8 @@ const projectItems = computed(() =>
     .map((p) => navItems.find((n) => n.path === p))
     .filter((n): n is (typeof navItems)[number] => n != null),
 )
+// Fokus ist keine Liste, sondern ein eigener Ort und steht deshalb für sich.
+const soloItems = computed(() => navItems.filter((n) => n.path === '/fokus'))
 const trashItem = computed(() => navItems.find((n) => n.path === '/trash'))
 
 // „+“ (Handy): Schnelleingabe der Aufgabenliste (die Ansicht fokussiert das Feld).
@@ -66,9 +76,11 @@ function onSearchKey(e: KeyboardEvent) {
   e.stopPropagation()
   searchOpen.value = !searchOpen.value
 }
+// ⌘J: Jarvis, nur wenn das Backend ihn anbietet (API-Key eingerichtet). Zustand: composables/useJarvis.ts
 function onKey(e: KeyboardEvent) {
   if (!(e.metaKey || e.ctrlKey) || hideSidebar.value) return
-  if (e.key === 'b') toggleSidebar()
+  if (e.key === 'j' && jarvisOn.value) jarvisOpen.value = !jarvisOpen.value
+  else if (e.key === 'b') toggleSidebar()
   else if (e.key === '[' && history.state?.back) router.back()
   else return
   e.preventDefault()
@@ -79,11 +91,29 @@ onMounted(() => {
   window.addEventListener('keydown', onSearchKey, true)
   void loadSidebar()
 })
-// Erster Start: Rundgang anbieten, sobald man eingeloggt in der App ist.
 watch(
   hideSidebar,
   (hide) => {
-    if (!hide && !tourSeen()) tourOpen.value = true
+    if (!hide)
+      getAssistantStatus().then(
+        () => (jarvisOn.value = true),
+        () => (jarvisOn.value = false),
+      )
+  },
+  { immediate: true },
+)
+// Erster Start: Rundgang anbieten, sobald man eingeloggt in der App ist.
+// Nicht über einem Erfassen-Link (?text=, nach Login-Umleitung in redirect), er würde das Feld verdecken.
+// Beim Laden gemerkt, weil die Route hier noch nicht aufgelöst ist.
+const loadQuery = new URLSearchParams(location.search)
+const loadRedirect = loadQuery.get('redirect')
+const captured = (loadRedirect ? new URLSearchParams(loadRedirect.split('?')[1]) : loadQuery).has(
+  'text',
+)
+watch(
+  hideSidebar,
+  (hide) => {
+    if (!hide && !captured && !tourSeen()) tourOpen.value = true
   },
   { immediate: true },
 )
@@ -182,9 +212,14 @@ function openSearchFromMore() {
   moreOpen.value = false
   searchOpen.value = true
 }
+function openJarvisFromMore() {
+  moreOpen.value = false
+  jarvisOpen.value = true
+}
 </script>
 
 <template>
+  <div v-if="routing" class="route-bar" role="progressbar" :aria-label="$t('Lädt …')"></div>
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <defs>
       <symbol id="i-cal" viewBox="0 0 24 24">
@@ -198,6 +233,10 @@ function openSearchFromMore() {
       <symbol id="i-today" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8.5" />
         <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-focus" viewBox="0 0 24 24">
+        <circle cx="17" cy="7" r="2.5" />
+        <path d="M3 19.5 10 8l7 11.5zM15 16l2-3 4 6.5h-4" />
       </symbol>
       <symbol id="i-tasks" viewBox="0 0 24 24">
         <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -221,6 +260,10 @@ function openSearchFromMore() {
         <path d="M15.5 4.5l4 4L9 19H5v-4z" />
         <path d="M13 7l4 4" />
       </symbol>
+      <symbol id="i-study" viewBox="0 0 24 24">
+        <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+        <path d="M6.5 11.5v5c3 2.5 8 2.5 11 0v-5M21.5 9.5v5.5" />
+      </symbol>
       <symbol id="i-cards" viewBox="0 0 24 24">
         <rect x="3.5" y="7.5" width="13" height="12" rx="1.5" />
         <path d="M7.5 4.5h11a2 2 0 0 1 2 2v9.5" />
@@ -236,6 +279,25 @@ function openSearchFromMore() {
       </symbol>
       <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" /></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24">
+        <path
+          d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"
+        />
+      </symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24">
+        <rect x="9" y="3.5" width="6" height="11" rx="3" />
+        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+      </symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24">
+        <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+        <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24">
+        <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+        <path d="m16 9.5 5 5m0-5-5 5" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" /></symbol>
       <symbol id="i-search" viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="6.5" />
         <path d="m16 16 4.5 4.5" />
@@ -327,6 +389,10 @@ function openSearchFromMore() {
         <path d="M19.5 9.5H9a4.5 4.5 0 0 0 0 9h3" />
       </symbol>
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
       <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor">
         <circle cx="5.5" cy="12" r="1.5" />
@@ -529,7 +595,23 @@ function openSearchFromMore() {
           <svg class="ic"><use href="#i-search" /></svg><span class="nav-l">{{ $t('Suche') }}</span
           ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘K') }}</kbd>
         </button>
-        <div v-for="items in [focusItems, projectItems]" :key="items[0]?.path" class="nav-group">
+        <button
+          v-if="jarvisOn"
+          type="button"
+          class="nav-item nav-search"
+          aria-keyshortcuts="Meta+J Control+J"
+          :aria-label="mini ? 'Jarvis' : undefined"
+          :data-tip="mini ? `Jarvis (${keys('⌘J')})` : undefined"
+          @click="jarvisOpen = true"
+        >
+          <svg class="ic"><use href="#i-chat" /></svg><span class="nav-l">Jarvis</span
+          ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘J') }}</kbd>
+        </button>
+        <div
+          v-for="items in [focusItems, projectItems, soloItems]"
+          :key="items[0]?.path"
+          class="nav-group"
+        >
           <RouterLink
             v-for="item in items"
             :key="item.path"
@@ -598,7 +680,11 @@ function openSearchFromMore() {
       </div>
     </aside>
     <main class="content" :class="{ 'content-full': hideSidebar }">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <Transition name="page">
+          <component :is="Component" />
+        </Transition>
+      </RouterView>
     </main>
     <template v-if="!hideSidebar">
       <button
@@ -620,6 +706,16 @@ function openSearchFromMore() {
           <button type="button" class="more-search" @click="openSearchFromMore">
             <svg class="ic"><use href="#i-search" /></svg>
             <span>{{ $t('Suchen …') }}</span>
+          </button>
+          <button
+            v-if="jarvisOn"
+            type="button"
+            class="more-act"
+            title="Jarvis"
+            aria-label="Jarvis"
+            @click="openJarvisFromMore"
+          >
+            <svg class="ic"><use href="#i-chat" /></svg>
           </button>
           <div class="more-acts">
             <button
@@ -712,6 +808,7 @@ function openSearchFromMore() {
       </button>
     </template>
     <SearchPalette v-if="searchOpen" @close="searchOpen = false" />
+    <AssistantPanel v-if="jarvisOpen" @close="jarvisOpen = false" />
     <ShortcutHelp v-if="helpOpen" @close="helpOpen = false" />
     <Transition name="tour-fade">
       <TourGuide v-if="tourOpen && !hideSidebar" @close="tourOpen = false" />

@@ -92,13 +92,13 @@ const activeExamples = computed(() => props.examples ?? DEFAULT_EXAMPLES.value)
 }
 .tk-empty-h {
   margin: 0;
-  font: 500 15px/1.4 var(--font-ui);
+  font: 500 var(--fs-l)/1.4 var(--font-ui);
   letter-spacing: -0.005em;
   color: var(--tx-primary);
 }
 .tk-ex-h {
   margin: 0 0 8px;
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-muted);
 }
 .tk-ex {
@@ -115,11 +115,11 @@ const activeExamples = computed(() => props.examples ?? DEFAULT_EXAMPLES.value)
   align-items: center;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bg-1);
   box-shadow: 0 0 0 1px var(--br-default);
   color: var(--tx-secondary);
-  font: 400 13px/1 var(--font-ui);
+  font: 400 var(--fs-m)/1 var(--font-ui);
   cursor: pointer;
   transition:
     background var(--dur),

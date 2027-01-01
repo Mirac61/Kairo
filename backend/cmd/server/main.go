@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -13,9 +14,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
 	"kairo/internal/api"
 	"kairo/internal/auth"
@@ -357,7 +362,8 @@ func run() error {
 	for _, p := range []interface{ SetPublisher(service.Publisher) }{projects, tasks, calendar, habits, timeTracking, goals} {
 		p.SetPublisher(hub)
 	}
-	cards := service.NewCardService(notesStore, repository.NewCardRepository(db), cfg.Location, nil)
+	study := service.NewStudyService(repository.NewStudyRepository(db), notesStore, projects, cfg.Location, nil).WithCalendar(calendar)
+	cards := service.NewCardService(notesStore, repository.NewCardRepository(db), cfg.Location, nil).WithExams(study.Exams)
 	review := service.NewReviewService(tasks, projects, habits, calendar, timeTracking, cfg.Location, nil)
 	services := api.Services{
 		Projects:  projects,
@@ -371,6 +377,7 @@ func run() error {
 		Review:    review,
 		Goals:     goals,
 		Cards:     cards,
+		Study:     study,
 		Notes:     notesStore,
 		Prefs:     repository.NewPrefsRepository(db),
 		Backups:   &api.Backups{Dir: backupDir(cfg), Create: func(ctx context.Context, dest string) error { return repository.Backup(ctx, db, dest) }},
@@ -379,6 +386,34 @@ func run() error {
 		Hub:       hub,
 		Location:  cfg.Location,
 		GitHub:    github.New(),
+	}
+
+	// Jarvis: nur mit API-Key-Datei (chmod 600) und Budget > 0.
+	if key, err := readAssistantKey(cfg.AssistantKeyPath); err != nil {
+		log.Warn("Jarvis aus", "err", err)
+	} else if key != "" && cfg.AssistantDailyTokens > 0 {
+		// Ohne Umgebungs-Defaults: kein ANTHROPIC_BASE_URL, keine Zusatz-Header, keine ant-Profile;
+		// der Key aus der Datei geht nur an die offizielle API.
+		client := anthropic.NewClient(option.WithoutEnvironmentDefaults(), option.WithAPIKey(key))
+		jarvisLog := repository.NewAssistantLogRepository(db)
+		// Das Audit-Log wächst sonst unbegrenzt; das Budget braucht nur den heutigen Tag.
+		if err := jarvisLog.Prune(ctx, time.Now().AddDate(0, 0, -90)); err != nil {
+			log.Warn("Jarvis-Log aufräumen", "err", err)
+		}
+		services.Assistant = &api.Assistant{
+			Model: &client.Messages, ModelID: cfg.AssistantModel, Log: jarvisLog,
+			DailyTokens: cfg.AssistantDailyTokens, Tasks: tasks, Calendar: calendar, Habits: habits,
+			Today: services.Today, Location: cfg.Location,
+		}
+		// Sprache nur mit eigener ElevenLabs-Key-Datei (chmod 600) und Budget > 0.
+		if vkey, err := readAssistantKey(cfg.VoiceKeyPath); err != nil {
+			log.Warn("Sprache für Jarvis aus", "err", err)
+		} else if vkey != "" && cfg.VoiceDailyChars > 0 {
+			services.Assistant.Voice = &api.Voice{
+				Key: vkey, VoiceID: cfg.VoiceID, STTModel: "scribe_v3", TTSModel: cfg.VoiceModel,
+				DailyChars: cfg.VoiceDailyChars, Location: cfg.Location,
+			}
+		}
 	}
 
 	// Erinnerungen per ntfy: nur wenn URL und Topic gesetzt sind.
@@ -423,6 +458,24 @@ func run() error {
 	// Erklär-Checks nach Vorlesungen, unabhängig von ntfy.
 	go service.NewExplainChecks(calendar, tasks, cfg.Location, nil).Run(ctx, 5*time.Minute, log)
 
+	// Alte Fassungen ersetzter Dateien: beim Start und danach täglich aufräumen.
+	go func() {
+		t := time.NewTicker(24 * time.Hour)
+		defer t.Stop()
+		for {
+			if n, err := notesStore.PruneVersions(time.Now(), notes.VersionsMaxAge); err != nil {
+				log.Error("Alte Fassungen löschen", "err", err)
+			} else if n > 0 {
+				log.Info("Alte Fassungen gelöscht", "anzahl", n)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+
 	srv := &http.Server{
 		Addr:              cfg.Addr(),
 		Handler:           api.NewRouter(cfg.Port, token, version, web.Handler(), services, authH, authMW, cfg.RequireAuth()),
@@ -452,4 +505,24 @@ func run() error {
 		return errRestart
 	}
 	return nil
+}
+
+// readAssistantKey liest den Anthropic-API-Key. Fehlt die Datei, ist Jarvis aus ("" ohne Fehler).
+// Eine Datei, die Gruppe oder andere lesen dürfen, wird abgelehnt.
+func readAssistantKey(path string) (string, error) {
+	st, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if st.Mode().Perm()&0o077 != 0 {
+		return "", fmt.Errorf("%s ist für andere lesbar; bitte chmod 600", path)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
 }

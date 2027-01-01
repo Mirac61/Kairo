@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"hash/fnv"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -42,6 +43,7 @@ type CardService struct {
 	store CardStore
 	loc   *time.Location
 	now   func() time.Time
+	exams func(ctx context.Context) (map[string]time.Time, error) // nächste Prüfung je Fach und Ordner/, nil = keine
 }
 
 func NewCardService(n CardNotes, store CardStore, loc *time.Location, now func() time.Time) *CardService {
@@ -52,6 +54,30 @@ func NewCardService(n CardNotes, store CardStore, loc *time.Location, now func()
 		now = time.Now
 	}
 	return &CardService{notes: n, store: store, loc: loc, now: now}
+}
+
+// WithExams lässt Prüfungstermine das Tageslimit neuer Karten anheben und die letzte Wiederholung davor legen (StudyService.Exams).
+func (s *CardService) WithExams(fn func(ctx context.Context) (map[string]time.Time, error)) *CardService {
+	s.exams = fn
+	return s
+}
+
+func (s *CardService) examDates(ctx context.Context) (map[string]time.Time, error) {
+	if s.exams == nil {
+		return nil, nil
+	}
+	return s.exams(ctx)
+}
+
+// examOf ist die Prüfung zu einer Karte: die des Moduls, in dessen Ordner ihre Notiz liegt, sonst die ihres Fachs.
+func examOf(exams map[string]time.Time, c domain.Card) (time.Time, bool) {
+	for dir := path.Dir(c.NotePath); dir != "." && dir != "/"; dir = path.Dir(dir) {
+		if e, ok := exams[dir+"/"]; ok {
+			return e, true
+		}
+	}
+	e, ok := exams[c.Deck]
+	return e, ok
 }
 
 // CardView ist eine Karte mit Lernstand. New: noch nie gelernt; Learning: zuletzt „Nochmal“, noch nicht wieder gewusst;
@@ -97,6 +123,10 @@ func (s *CardService) All(ctx context.Context) ([]CardView, error) {
 	if err != nil {
 		return nil, err
 	}
+	exams, err := s.examDates(ctx)
+	if err != nil {
+		return nil, err
+	}
 	day := s.today()
 	today := day.Format("2006-01-02")
 	out, seen := []CardView{}, map[string]bool{}
@@ -106,9 +136,20 @@ func (s *CardService) All(ctx context.Context) ([]CardView, error) {
 		}
 		seen[c.Key] = true
 		st, known := states[c.Key]
+		raw := st
+		exam, hasExam := examOf(exams, c)
+		if hasExam {
+			st = st.BeforeExam(exam, c.Key)
+		}
 		v := CardView{Card: c, State: st, New: !known, Learning: known && st.Reps == 0, Due: !known || st.Due <= today}
 		for g := range v.Intervals {
-			v.Intervals[g] = st.Next(domain.CardGrade(g), day).Interval
+			next := raw.Next(domain.CardGrade(g), day)
+			v.Intervals[g] = next.Interval
+			if hasExam {
+				if due, err := time.Parse(time.DateOnly, next.BeforeExam(exam, c.Key).Due); err == nil {
+					v.Intervals[g] = int(due.Sub(day).Hours() / 24)
+				}
+			}
 		}
 		out = append(out, v)
 	}
@@ -147,40 +188,64 @@ func (s *CardService) All(ctx context.Context) ([]CardView, error) {
 // der Rest kommt an den Folgetagen.
 const NewPerDay = 20
 
-func (s *CardService) limits(ctx context.Context) (func(deck string) int, error) {
-	m, err := s.store.DeckLimits(ctx)
-	return func(deck string) int {
-		if n, ok := m[deck]; ok {
-			return n
-		}
-		return NewPerDay
-	}, err
-}
-
-// limitNew macht neue Karten über dem Tageslimit ihres Fachs nicht fällig. Heute schon begonnene neue Karten zählen mit.
-func (s *CardService) limitNew(ctx context.Context, cards []CardView) error {
+// limits liefert das Tageslimit neuer Karten je Fach und wie viele heute schon begonnen wurden. Steht eine Prüfung an und
+// hat das Fach kein eigenes Limit, steigt es so weit, dass vor den Wiederholungstagen jede Karte einmal dran war.
+func (s *CardService) limits(ctx context.Context, cards []CardView) (limit func(deck string) int, used map[string]int, err error) {
+	own, err := s.store.DeckLimits(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	d := s.now().In(s.loc)
 	log, err := s.store.History(ctx, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, s.loc))
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	limit, err := s.limits(ctx)
+	exams, err := s.examDates(ctx)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	deckOf := make(map[string]string, len(cards))
+	deckOf, open := make(map[string]string, len(cards)), map[string]int{}
 	for _, c := range cards {
 		deckOf[c.Key] = c.Deck
+		if c.New {
+			open[c.Deck]++
+		}
 	}
-	used := map[string]int{}
+	used = map[string]int{}
 	for _, l := range log {
 		if l.First {
 			used[deckOf[l.Key]]++
 		}
 	}
+	return func(deck string) int {
+		if n, ok := own[deck]; ok {
+			return n
+		}
+		exam, ok := exams[deck]
+		if !ok {
+			return NewPerDay
+		}
+		days := domain.LearnDays(int(exam.Sub(s.today()).Hours() / 24))
+		return max(NewPerDay, (open[deck]+used[deck]+days-1)/days)
+	}, used, nil
+}
+
+// limitNew macht neue Karten über dem Tageslimit ihres Fachs nicht fällig. Heute schon begonnene neue Karten zählen mit.
+func (s *CardService) limitNew(ctx context.Context, cards []CardView) error {
+	limit, used, err := s.limits(ctx, cards)
+	if err != nil {
+		return err
+	}
+	// Die Limits stehen vor der Schleife fest, denn used zählt darin weiter.
+	perDay := map[string]int{}
+	for _, c := range cards {
+		if _, ok := perDay[c.Deck]; !ok {
+			perDay[c.Deck] = limit(c.Deck)
+		}
+	}
 	for i := range cards {
 		if c := &cards[i]; c.New && c.Due {
-			c.Due = used[c.Deck] < limit(c.Deck)
+			c.Due = used[c.Deck] < perDay[c.Deck]
 			used[c.Deck]++
 		}
 	}
@@ -212,7 +277,7 @@ func (s *CardService) Decks(ctx context.Context) ([]Deck, error) {
 	if err != nil {
 		return nil, err
 	}
-	limit, err := s.limits(ctx)
+	limit, _, err := s.limits(ctx, all)
 	if err != nil {
 		return nil, err
 	}
