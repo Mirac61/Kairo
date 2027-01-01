@@ -1911,9 +1911,10 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
   await page.getByRole('checkbox', { name: 'Fokus-Aufgabe erledigt', checked: false }).waitFor()
   await page.mouse.move(800, 300)
   await page.getByRole('button', { name: 'Anpassen' }).click()
-  await page.getByRole('button', { name: 'Meer' }).click()
+  // „Berge“ statt Meer: das Meer rechnet ohne Grafikkarte so langsam, dass Timer und Klicks hängen
+  await page.getByRole('button', { name: 'Berge' }).click()
   await page.getByRole('switch', { name: 'Regen' }).click()
-  assert.equal(await page.evaluate(() => localStorage.getItem('kairo-focus-landscape')), '2')
+  assert.equal(await page.evaluate(() => localStorage.getItem('kairo-focus-landscape')), '1')
   // Maus weg von der Seitenleiste: sie geht von selbst, rechts bleibt nichts zu sehen
   await page.mouse.move(600, 300)
   await page.locator('.focus-side').waitFor({ state: 'hidden', timeout: 7000 })
@@ -1927,7 +1928,7 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
   const phone = await touch.newPage()
   await phone.goto(`${base}/fokus`)
   await phone.getByRole('button', { name: /^(Anpassen|Customize)$/ }).tap()
-  await phone.getByRole('button', { name: /^(Meer|Sea)$/ }).tap()
+  await phone.getByRole('button', { name: /^(Berge|Mountains)$/ }).tap()
   await phone.waitForTimeout(3600)
   assert.ok(await phone.locator('.focus-side').isVisible())
   await phone.touchscreen.tap(20, 30)
