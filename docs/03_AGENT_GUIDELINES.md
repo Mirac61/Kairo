@@ -224,6 +224,13 @@ Habit Occurrences werden berechnet, nicht gespeichert (siehe
 
 ------------------------------------------------------------------------
 
+# Design
+
+Für die WebUI gelten die Abschnitte „Design-Tokens“ und „Design-Regeln“
+in [`AGENTS.md`](../AGENTS.md).
+
+------------------------------------------------------------------------
+
 # Calendar
 
 Der interne Kalender soll zunächst einfach und zuverlässig sein.
