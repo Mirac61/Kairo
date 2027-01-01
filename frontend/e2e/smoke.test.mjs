@@ -2139,7 +2139,22 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   await field.press('Enter')
   const src = await page.locator('iframe[title="YouTube"]').getAttribute('src')
   assert.ok(src.startsWith('https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?'), src)
-  await page.getByRole('button', { name: 'YouTube schließen' }).click()
+  // Standard: Hintergrund hinter den Widgets, ohne eigenes Widget; Steuerung über die Leiste
+  await page.locator('.focus-video-bg iframe').waitFor()
+  assert.equal(await page.locator('.focus-card-video').count(), 0)
+  assert.ok(src.includes('enablejsapi=1') && src.includes('controls=0'), src)
+  const bar = page.getByRole('group', { name: 'Video-Steuerung' })
+  await bar.getByRole('button', { name: 'Anhalten' }).click()
+  await bar.getByRole('button', { name: 'Fortsetzen' }).waitFor()
+  await bar.getByRole('button', { name: 'Fortsetzen' }).click()
+  await bar.getByRole('button', { name: 'Anhalten' }).waitFor()
+  // in das Widget holen und zurück; die Wahl bleibt gemerkt
+  await bar.getByRole('button', { name: 'Im Fenster' }).click()
+  await page.locator('.focus-card-video iframe').waitFor()
+  assert.equal(await page.locator('.focus-video-bg').count(), 0)
+  await bar.getByRole('button', { name: 'Als Hintergrund' }).click()
+  await page.locator('.focus-video-bg iframe').waitFor()
+  await bar.getByRole('button', { name: 'Video schließen' }).click()
   await page.locator('iframe').waitFor({ state: 'detached' })
   await page.evaluate(() => {
     localStorage.removeItem('kairo-focus-cards')
