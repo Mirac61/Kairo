@@ -119,8 +119,11 @@ function play(choice: Choice) {
 const link = ref(store.get('kairo-focus-youtube') ?? '')
 const video = ref('')
 const badLink = ref(false)
-// Das Video liegt als Hintergrund hinter den Widgets oder in einem eigenen Widget.
-const videoBg = ref(store.get('kairo-focus-video-card') !== '1')
+// Standard: nur der Ton, das Bild bleibt unsichtbar. Wahlweise als Hintergrund oder im eigenen Widget.
+type VideoMode = 'audio' | 'bg' | 'card'
+const MODES: Record<VideoMode, string> = { audio: 'Nur Ton', bg: 'Hintergrund', card: 'Fenster' }
+const savedMode = store.get('kairo-focus-video-mode') as VideoMode | null
+const videoMode = ref<VideoMode>(savedMode && savedMode in MODES ? savedMode : 'audio')
 const frame = ref<HTMLIFrameElement>()
 const player = usePlayer(frame)
 // Beim Wechsel gemerkt, nicht live: sonst lüde jedes Anhalten den Player neu.
@@ -129,7 +132,7 @@ const startPaused = ref(false)
 const videoSrc = computed(() =>
   playerSrc(video.value, {
     origin: location.origin,
-    background: videoBg.value,
+    background: videoMode.value !== 'card',
     start: startAt.value,
     paused: startPaused.value,
   }),
@@ -148,13 +151,14 @@ function playLink() {
   open.value = false // sonst liegt die Leiste über dem Player
 }
 // Der Wechsel lädt den Player neu; er macht an derselben Stelle weiter (und bleibt angehalten, wenn er es war).
-function toggleVideoBg() {
+function setVideoMode(mode: VideoMode) {
+  if (mode === videoMode.value) return
   startAt.value = player.time()
   startPaused.value = player.paused.value
-  videoBg.value = !videoBg.value
-  store.set('kairo-focus-video-card', videoBg.value ? '0' : '1')
+  videoMode.value = mode
+  store.set('kairo-focus-video-mode', mode)
 }
-const showVideoBg = computed(() => music.value === 'youtube' && videoBg.value)
+const showVideoBg = computed(() => music.value === 'youtube' && videoMode.value === 'bg')
 // Leertaste hält das Video an und lässt es weiterlaufen, solange kein Feld oder Knopf den Fokus hat.
 function onSpace(e: KeyboardEvent) {
   if (e.key !== ' ' || music.value !== 'youtube' || e.metaKey || e.ctrlKey || e.altKey) return
@@ -237,6 +241,22 @@ onBeforeUnmount(() => {
     <h1 class="sr-only">{{ $t('Fokus') }}</h1>
     <!-- Daran richtet sich die Landschaft aus; so bleibt sie stehen, wenn die Karte wandert -->
     <div ref="column" class="focus-anchor" aria-hidden="true"></div>
+    <!-- Nur Ton: der Player läuft unsichtbar weiter (nicht display:none, sonst pausiert der Browser ihn) -->
+    <div
+      v-if="music === 'youtube' && videoMode === 'audio'"
+      class="focus-video-audio"
+      aria-hidden="true"
+    >
+      <iframe
+        ref="frame"
+        :src="videoSrc"
+        title="YouTube"
+        tabindex="-1"
+        allow="autoplay; encrypted-media"
+        referrerpolicy="strict-origin-when-cross-origin"
+        @load="player.loaded"
+      ></iframe>
+    </div>
     <!-- Als Hintergrund: füllt die Seite wie die Landschaft, Klicks gehen durch; Steuerung unten -->
     <div v-if="showVideoBg" class="focus-video-bg">
       <iframe
@@ -253,7 +273,12 @@ onBeforeUnmount(() => {
       <img :src="image" alt="" />
     </div>
     <FocusWidgets />
-    <FocusCard v-if="music === 'youtube' && !videoBg" id="video" title="YouTube" @close="play('')">
+    <FocusCard
+      v-if="music === 'youtube' && videoMode === 'card'"
+      id="video"
+      title="YouTube"
+      @close="play('')"
+    >
       <iframe
         ref="frame"
         :src="videoSrc"
@@ -290,9 +315,17 @@ onBeforeUnmount(() => {
       >
         <svg class="ic"><use :href="player.muted.value ? '#i-mute' : '#i-speaker'" /></svg>
       </button>
-      <button type="button" class="btn btn-ghost focus-player-mode" @click="toggleVideoBg">
-        {{ videoBg ? $t('Im Fenster') : $t('Als Hintergrund') }}
-      </button>
+      <div class="seg focus-player-mode" role="group" :aria-label="$t('Ansicht')">
+        <button
+          v-for="(name, m) in MODES"
+          :key="m"
+          type="button"
+          :aria-pressed="videoMode === m"
+          @click="setVideoMode(m)"
+        >
+          {{ $t(name) }}
+        </button>
+      </div>
       <button
         type="button"
         class="icon-btn"
@@ -518,6 +551,21 @@ onBeforeUnmount(() => {
 }
 .focus-card-video iframe {
   display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.focus-video-audio {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px; /* YouTube verlangt mindestens 200 × 200 */
+  opacity: 0;
+  pointer-events: none;
+}
+.focus-video-audio iframe {
   width: 100%;
   height: 100%;
   border: 0;
