@@ -367,6 +367,10 @@ const en: Record<string, string> = {
   'Weitere Aktionen': 'More actions',
   'Weitere Aktionen für {name}': 'More actions for {name}',
   Duplizieren: 'Duplicate',
+  Themen: 'Topics',
+  'Ein Thema pro Zeile': 'One topic per line',
+  'Jedes Thema wird ein Teilziel. Die Fristen verteilen sich bis drei Tage vor dem Termin, die letzten Tage bleiben zum Wiederholen.':
+    'Each topic becomes a milestone. Deadlines are spread until three days before the date, leaving the last days for review.',
   Strg: 'Ctrl',
   'Als ZIP exportieren': 'Export as ZIP',
   'Neue Notiz / Zeichnung / Ordner': 'New note / drawing / folder',
@@ -1179,7 +1183,6 @@ const en: Record<string, string> = {
   'Wähl den Ordner in deinen Notizen, in dem Skript und Mitschriften liegen.':
     'Choose the folder in your notes that holds your script and lecture notes.',
   'In diesem Ordner liegen keine Notizen oder PDFs.': 'This folder has no notes or PDFs.',
-  Themen: 'Topics',
   'Noch keine Themen gewählt.': 'No topics chosen yet.',
   'Weitere Dateien': 'More files',
   'Alle aufnehmen': 'Add all',
