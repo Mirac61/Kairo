@@ -1938,6 +1938,7 @@ test('Fokus: Aufgabe abhaken und wieder öffnen, Seitenleisten links und rechts'
 
 test('Fokus: am Meer bewegen sich die Wellen', async () => {
   await page.goto(`${base}/fokus`)
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   await page.getByRole('button', { name: 'Meer' }).click()
   // Ausschnitt unten links im Wasser, ohne Karten
@@ -2056,6 +2057,7 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   assert.equal(await page.locator('.focus-guide').count(), 0)
 
   // jedes Widget einzeln weg und wieder da
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   for (const [id, name] of [
     ['clock', 'Uhr'],
@@ -2131,6 +2133,7 @@ test('Fokus: Widgets verschieben, Größe ziehen, aus- und einblenden; Timer; Yo
   await page.route('https://www.youtube-nocookie.com/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: '<p>Player</p>' }),
   )
+  await page.mouse.move(800, 300) // erst die Maus bewegen: nach 4 s Ruhe ist der Knopf unsichtbar
   await page.getByRole('button', { name: 'Anpassen' }).click()
   const field = page.getByRole('textbox', { name: 'YouTube-Link' })
   await field.fill('https://example.org/video')
