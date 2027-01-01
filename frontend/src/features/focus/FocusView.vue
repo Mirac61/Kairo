@@ -675,9 +675,11 @@ onBeforeUnmount(() => {
   }
 }
 /* Ruht die Maus, verschwindet sie mit dem Zeiger; angehalten bleibt sie da. */
-.focus-page:not(.awake) .focus-player:not(.paused, :focus-within) {
-  opacity: 0;
-  pointer-events: none;
+@media (hover: hover) {
+  .focus-page:not(.awake) .focus-player:not(.paused, :focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .focus-link {
   display: flex;
@@ -705,9 +707,12 @@ onBeforeUnmount(() => {
   right: 24px;
   transition: opacity var(--dur-fold) var(--ease-fold);
 }
-.focus-page:not(.awake) .focus-open:not(:focus-visible) {
-  opacity: 0;
-  pointer-events: none;
+/* Nur mit Maus: am Touchgerät gäbe es nichts, was den Knopf wieder weckt, und der erste Fingertipp ginge ins Leere. */
+@media (hover: hover) {
+  .focus-page:not(.awake) .focus-open:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .focus-side {
   position: absolute;
