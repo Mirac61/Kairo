@@ -28,3 +28,24 @@ export function youtubeEmbed(input: string): string | null {
   else return null
   return `https://www.youtube-nocookie.com/embed/${video || 'videoseries'}?${params}`
 }
+
+// Player-Adresse für die Fokus-Seite: hört auf Befehle von Kairo (Anhalten, Ton) und meldet Zeit
+// und Zustand zurück. Als Hintergrund ohne eigene Bedienelemente, die Steuerung liegt dann bei Kairo.
+export function playerSrc(
+  embed: string,
+  o: { origin: string; background: boolean; start?: number; paused?: boolean },
+): string {
+  const url = new URL(embed)
+  const set = (k: string, v: string) => url.searchParams.set(k, v)
+  set('enablejsapi', '1')
+  set('origin', o.origin)
+  if (o.paused) set('autoplay', '0')
+  if (o.background) {
+    set('controls', '0')
+    set('disablekb', '1')
+    set('iv_load_policy', '3')
+    set('rel', '0')
+  }
+  if (o.start && o.start >= 1) set('start', String(Math.floor(o.start)))
+  return url.href
+}

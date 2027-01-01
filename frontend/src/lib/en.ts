@@ -1358,6 +1358,18 @@ const en: Record<string, string> = {
   'Anordnung zurücksetzen': 'Reset layout',
   'Gerade nichts offen.': 'Nothing open right now.',
   'Gerade steht kein Thema an.': 'No topic up right now.',
+  'Video-Steuerung': 'Video controls',
+  'Ton an': 'Sound on',
+  'Ton aus': 'Sound off',
+  'Im Fenster': 'In a window',
+  'Als Hintergrund': 'As background',
+  'Video schließen': 'Close video',
+  'Eigenes Bild': 'Own image',
+  'Bild wählen': 'Choose image',
+  'Bild ändern': 'Change image',
+  Abdunkeln: 'Dim',
+  'Das ist kein Bild oder es ist zu groß (höchstens 30 MB).':
+    "That isn't an image, or it is too large (30 MB at most).",
 }
 
 export default en

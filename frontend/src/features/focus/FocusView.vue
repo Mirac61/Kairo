@@ -10,7 +10,9 @@ import { store } from '@/lib/storage'
 import FocusCard from './FocusCard.vue'
 import FocusWidgets from './FocusWidgets.vue'
 import { CARDS, cards, resetCards } from './cards'
-import { youtubeEmbed } from '@/lib/youtube'
+import { playerSrc, youtubeEmbed } from '@/lib/youtube'
+import { usePlayer } from './player'
+import { clearImage, isImage, loadImage, saveImage } from './backdrop'
 import '@/features/today/start.css'
 import { PIECES, playFiles, playPiece, type Piece, type Playing } from './music'
 import { startRain } from './rain'
@@ -39,6 +41,30 @@ const look = reactive({
 watch(look, () =>
   Object.entries(look).forEach(([k, v]) => store.set(`kairo-focus-${k}`, String(v))),
 )
+
+// Eigenes Bild statt Landschaft; das Video als Hintergrund liegt darüber.
+const image = ref('')
+const badImage = ref(false)
+const dim = ref(Math.min(70, Math.max(0, Number(store.get('kairo-focus-dim') ?? 25) || 0)))
+watch(dim, (v) => store.set('kairo-focus-dim', String(v)))
+function showImage(blob: Blob | null) {
+  if (image.value) URL.revokeObjectURL(image.value)
+  image.value = blob ? URL.createObjectURL(blob) : ''
+}
+async function pickImage(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  badImage.value = !!file && !isImage(file)
+  if (!file || badImage.value) return
+  showImage(file)
+  await saveImage(file)
+}
+async function removeImage() {
+  showImage(null)
+  await clearImage()
+}
+void loadImage().then(showImage)
 
 // Seitenleiste rechts: kommt am Rand oder per Knopf und geht kurz nach dem Verlassen von selbst.
 const open = ref(false)
@@ -93,15 +119,49 @@ function play(choice: Choice) {
 const link = ref(store.get('kairo-focus-youtube') ?? '')
 const video = ref('')
 const badLink = ref(false)
+// Das Video liegt als Hintergrund hinter den Widgets oder in einem eigenen Widget.
+const videoBg = ref(store.get('kairo-focus-video-card') !== '1')
+const frame = ref<HTMLIFrameElement>()
+const player = usePlayer(frame)
+// Beim Wechsel gemerkt, nicht live: sonst lüde jedes Anhalten den Player neu.
+const startAt = ref(0)
+const startPaused = ref(false)
+const videoSrc = computed(() =>
+  playerSrc(video.value, {
+    origin: location.origin,
+    background: videoBg.value,
+    start: startAt.value,
+    paused: startPaused.value,
+  }),
+)
 function playLink() {
   const src = youtubeEmbed(link.value)
   badLink.value = !src
   if (!src) return
+  player.reset()
+  startAt.value = 0
+  startPaused.value = false
   video.value = src
   cards.video.hidden = false
   store.set('kairo-focus-youtube', link.value)
   play('youtube')
   open.value = false // sonst liegt die Leiste über dem Player
+}
+// Der Wechsel lädt den Player neu; er macht an derselben Stelle weiter (und bleibt angehalten, wenn er es war).
+function toggleVideoBg() {
+  startAt.value = player.time()
+  startPaused.value = player.paused.value
+  videoBg.value = !videoBg.value
+  store.set('kairo-focus-video-card', videoBg.value ? '0' : '1')
+}
+const showVideoBg = computed(() => music.value === 'youtube' && videoBg.value)
+// Leertaste hält das Video an und lässt es weiterlaufen, solange kein Feld oder Knopf den Fokus hat.
+function onSpace(e: KeyboardEvent) {
+  if (e.key !== ' ' || music.value !== 'youtube' || e.metaKey || e.ctrlKey || e.altKey) return
+  const at = e.target as HTMLElement | null
+  if (at?.closest('input, textarea, select, button, a, [contenteditable]')) return
+  e.preventDefault()
+  player.toggle()
 }
 function pickFiles(e: Event) {
   const input = e.target as HTMLInputElement
@@ -135,8 +195,13 @@ function wake() {
   clearTimeout(idle)
   idle = setTimeout(() => (awake.value = false), 4000)
 }
-onMounted(wake)
+onMounted(() => {
+  wake()
+  window.addEventListener('keydown', onSpace)
+})
 onBeforeUnmount(() => {
+  showImage(null)
+  window.removeEventListener('keydown', onSpace)
   clearTimeout(idle)
   clearTimeout(away)
   stopRain?.()
@@ -149,13 +214,14 @@ onBeforeUnmount(() => {
   <div
     class="focus-page"
     :class="{ awake }"
+    :style="{ '--dim': `${dim}%` }"
     @pointermove="wake"
     @pointerdown="wake"
     @click.self="open = false"
     @keydown.esc="open = false"
   >
     <TodayScene
-      v-if="column && !sceneFailed"
+      v-if="column && !sceneFailed && !showVideoBg && !image"
       ambient
       :rain="rain"
       :landscape="look.landscape"
@@ -171,15 +237,72 @@ onBeforeUnmount(() => {
     <h1 class="sr-only">{{ $t('Fokus') }}</h1>
     <!-- Daran richtet sich die Landschaft aus; so bleibt sie stehen, wenn die Karte wandert -->
     <div ref="column" class="focus-anchor" aria-hidden="true"></div>
-    <FocusWidgets />
-    <FocusCard v-if="music === 'youtube'" id="video" title="YouTube" @close="play('')">
+    <!-- Als Hintergrund: füllt die Seite wie die Landschaft, Klicks gehen durch; Steuerung unten -->
+    <div v-if="showVideoBg" class="focus-video-bg">
       <iframe
-        :src="video"
+        ref="frame"
+        :src="videoSrc"
+        title="YouTube"
+        tabindex="-1"
+        allow="autoplay; encrypted-media"
+        referrerpolicy="strict-origin-when-cross-origin"
+        @load="player.loaded"
+      ></iframe>
+    </div>
+    <div v-else-if="image" class="focus-image-bg">
+      <img :src="image" alt="" />
+    </div>
+    <FocusWidgets />
+    <FocusCard v-if="music === 'youtube' && !videoBg" id="video" title="YouTube" @close="play('')">
+      <iframe
+        ref="frame"
+        :src="videoSrc"
         title="YouTube"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         referrerpolicy="strict-origin-when-cross-origin"
+        @load="player.loaded"
       ></iframe>
     </FocusCard>
+    <div
+      v-if="music === 'youtube'"
+      class="focus-player"
+      :class="{ paused: player.paused.value }"
+      role="group"
+      :aria-label="$t('Video-Steuerung')"
+    >
+      <button
+        type="button"
+        class="icon-btn"
+        :aria-label="player.paused.value ? $t('Fortsetzen') : $t('Anhalten')"
+        :data-tip="
+          (player.paused.value ? $t('Fortsetzen') : $t('Anhalten')) + ' (' + $t('Leertaste') + ')'
+        "
+        @click="player.toggle"
+      >
+        <svg class="ic"><use :href="player.paused.value ? '#i-play' : '#i-pause'" /></svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        :aria-label="player.muted.value ? $t('Ton an') : $t('Ton aus')"
+        :data-tip="player.muted.value ? $t('Ton an') : $t('Ton aus')"
+        @click="player.toggleMute"
+      >
+        <svg class="ic"><use :href="player.muted.value ? '#i-mute' : '#i-speaker'" /></svg>
+      </button>
+      <button type="button" class="btn btn-ghost focus-player-mode" @click="toggleVideoBg">
+        {{ videoBg ? $t('Im Fenster') : $t('Als Hintergrund') }}
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        :aria-label="$t('Video schließen')"
+        :data-tip="$t('Video schließen')"
+        @click="play('')"
+      >
+        <svg class="ic"><use href="#i-x" /></svg>
+      </button>
+    </div>
     <!-- Rechts ist nur beim Bewegen ein Knopf zu sehen; mit der Maus reicht auch der Rand -->
     <div class="focus-edge" @pointerenter="hoverSide"></div>
     <button
@@ -267,6 +390,24 @@ onBeforeUnmount(() => {
               {{ $t(name) }}
             </button>
           </div>
+
+          <span class="lbl">{{ $t('Eigenes Bild') }}</span>
+          <div class="focus-acts">
+            <label class="btn btn-secondary focus-file">
+              {{ image ? $t('Bild ändern') : $t('Bild wählen') }}
+              <input type="file" class="sr-only" accept="image/*" @change="pickImage" />
+            </label>
+            <button v-if="image" type="button" class="btn btn-ghost" @click="removeImage">
+              {{ $t('Entfernen') }}
+            </button>
+          </div>
+          <p v-if="badImage" class="focus-track" role="alert">
+            {{ $t('Das ist kein Bild oder es ist zu groß (höchstens 30 MB).') }}
+          </p>
+          <label v-if="image || showVideoBg" class="focus-dim">
+            <span class="lbl">{{ $t('Abdunkeln') }}</span>
+            <input v-model.number="dim" type="range" min="0" max="70" step="5" />
+          </label>
 
           <label class="focus-switch">
             {{ $t('Regen') }}
@@ -380,6 +521,94 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   border: 0;
+}
+.focus-video-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: var(--bg-0);
+  pointer-events: none; /* Widgets und Seite bleiben bedienbar */
+}
+/* Wie background-size: cover für 16:9 */
+.focus-video-bg iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, calc(100cqh * 16 / 9));
+  height: max(100cqh, calc(100cqw * 9 / 16));
+  border: 0;
+  transform: translate(-50%, -50%);
+}
+/* Leicht abgedunkelt, damit die Widgets lesbar bleiben */
+.focus-video-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--bg-0) var(--dim, 22%), transparent);
+}
+.focus-image-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-0);
+  pointer-events: none;
+}
+.focus-image-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.focus-image-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--bg-0) var(--dim, 25%), transparent);
+}
+.focus-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.focus-dim input {
+  width: 100%;
+  accent-color: var(--a-focus);
+}
+.focus-player {
+  position: absolute;
+  z-index: 500;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--br-subtle);
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--bg-1) 88%, transparent);
+  backdrop-filter: blur(16px);
+  transition: opacity var(--dur-fold) var(--ease-fold);
+}
+.focus-player .icon-btn {
+  border-radius: 50%;
+}
+.focus-player-mode {
+  border-radius: var(--r-pill);
+}
+/* Am Handy liegen unten die Widgets: dort oben links, neben „Anpassen“. */
+@media (max-width: 760px) {
+  .focus-player {
+    top: 24px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+  }
+}
+/* Ruht die Maus, verschwindet sie mit dem Zeiger; angehalten bleibt sie da. */
+.focus-page:not(.awake) .focus-player:not(.paused, :focus-within) {
+  opacity: 0;
+  pointer-events: none;
 }
 .focus-link {
   display: flex;

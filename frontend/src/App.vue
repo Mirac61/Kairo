@@ -292,6 +292,12 @@ function openJarvisFromMore() {
         <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
         <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
       </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24">
+        <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+        <path d="m16 9.5 5 5m0-5-5 5" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" /></symbol>
       <symbol id="i-search" viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="6.5" />
         <path d="m16 16 4.5 4.5" />

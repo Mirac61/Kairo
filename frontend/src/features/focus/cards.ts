@@ -66,6 +66,6 @@ export function home(id: CardId, room: Room): Box {
     case 'study':
       return at(352, 16, 320, 180)
     case 'video':
-      return at(room.w - 376, room.h - 256, 360, 240)
+      return at(room.w - 376, room.h - 328, 360, 240) // darunter die Video-Steuerung
   }
 }

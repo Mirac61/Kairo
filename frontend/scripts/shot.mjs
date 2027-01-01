@@ -806,6 +806,7 @@ await page.waitForSelector(
     today: '.start',
     notes: '.notes',
     settings: '.st',
+    fokus: '.focus-page',
     login: '.auth-page',
     setup: '.auth-page',
   }[o.route] ?? '.view-inner',

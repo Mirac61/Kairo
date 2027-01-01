@@ -1,7 +1,7 @@
 // YouTube-Links: nur echte YouTube-Adressen, Player-Adresse aus geprüften IDs.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { youtubeEmbed } from '../src/lib/youtube.ts'
+import { playerSrc, youtubeEmbed } from '../src/lib/youtube.ts'
 
 const BASE = 'https://www.youtube-nocookie.com/embed/'
 const one = `${BASE}jfKfPfyJRdk?autoplay=1&playsinline=1&loop=1&playlist=jfKfPfyJRdk`
@@ -43,4 +43,21 @@ test('alles andere wird abgelehnt', () => {
     'https://youtu.be/kurz',
   ])
     assert.equal(youtubeEmbed(bad), null, bad)
+})
+
+test('Player-Adresse: Steuerung über Kairo, als Hintergrund ohne Bedienelemente', () => {
+  const origin = 'https://kairo.local'
+  const bg = new URL(playerSrc(one, { origin, background: true, start: 42.7 }))
+  assert.equal(bg.origin + bg.pathname, `${BASE}jfKfPfyJRdk`)
+  assert.equal(bg.searchParams.get('enablejsapi'), '1')
+  assert.equal(bg.searchParams.get('origin'), origin)
+  assert.equal(bg.searchParams.get('controls'), '0')
+  assert.equal(bg.searchParams.get('start'), '42')
+  assert.equal(bg.searchParams.get('autoplay'), '1')
+
+  const card = new URL(playerSrc(one, { origin, background: false, paused: true }))
+  assert.equal(card.searchParams.get('controls'), null)
+  assert.equal(card.searchParams.get('start'), null)
+  assert.equal(card.searchParams.get('autoplay'), '0')
+  assert.equal(card.searchParams.get('playlist'), 'jfKfPfyJRdk')
 })
