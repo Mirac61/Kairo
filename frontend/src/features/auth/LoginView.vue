@@ -161,7 +161,8 @@ async function onSubmit() {
   background: var(--bg-0);
   color: var(--tx-primary);
   font: 400 var(--fs-base)/1.4 var(--font-ui);
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
 .auth-card input::placeholder {

@@ -279,7 +279,8 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   background: transparent;
   color: var(--tx-primary);
   font: 500 var(--fs-base)/1 var(--font-ui);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .ca-deck-in::placeholder {
@@ -412,7 +413,8 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   background: var(--bg-2);
   cursor: pointer;
   flex: none;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .ca-switch i {
@@ -423,7 +425,8 @@ function onKey(e: KeyboardEvent, inQuestion = false) {
   height: 11px;
   border-radius: 50%;
   background: var(--tx-muted);
-  transition: transform var(--dur) var(--ease),
+  transition:
+    transform var(--dur) var(--ease),
     background var(--dur) var(--ease);
 }
 .ca-switch[aria-checked='true'] {

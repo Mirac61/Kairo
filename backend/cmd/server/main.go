@@ -458,6 +458,24 @@ func run() error {
 	// Erklär-Checks nach Vorlesungen, unabhängig von ntfy.
 	go service.NewExplainChecks(calendar, tasks, cfg.Location, nil).Run(ctx, 5*time.Minute, log)
 
+	// Alte Fassungen ersetzter Dateien: beim Start und danach täglich aufräumen.
+	go func() {
+		t := time.NewTicker(24 * time.Hour)
+		defer t.Stop()
+		for {
+			if n, err := notesStore.PruneVersions(time.Now(), notes.VersionsMaxAge); err != nil {
+				log.Error("Alte Fassungen löschen", "err", err)
+			} else if n > 0 {
+				log.Info("Alte Fassungen gelöscht", "anzahl", n)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+
 	srv := &http.Server{
 		Addr:              cfg.Addr(),
 		Handler:           api.NewRouter(cfg.Port, token, version, web.Handler(), services, authH, authMW, cfg.RequireAuth()),

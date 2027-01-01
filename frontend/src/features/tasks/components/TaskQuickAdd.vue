@@ -577,7 +577,13 @@ defineExpose({
           >
             {{ $t('Als Aufgabe') }}<kbd class="key" aria-hidden="true">↵</kbd>
           </button>
-          <button type="button" class="btn btn-secondary" :disabled="busy" @mousedown.prevent @click="addAsIdea">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="busy"
+            @mousedown.prevent
+            @click="addAsIdea"
+          >
             {{ $t('Als Idee') }}
           </button>
         </span>

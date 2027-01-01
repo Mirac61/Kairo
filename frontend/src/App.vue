@@ -68,11 +68,18 @@ const trashItem = computed(() => navItems.find((n) => n.path === '/trash'))
 const newEntry = () => router.push({ path: '/tasks', query: { new: String(Date.now()) } })
 // ⌘K und „Suchen …“: Suche über alles; ohne Treffer legt sie eine Aufgabe an.
 const searchOpen = ref(false)
+// ⌘K im capture-Durchlauf: sonst nimmt Excalidraw es in Zeichnungen für Links, bevor es hier ankommt.
+function onSearchKey(e: KeyboardEvent) {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return
+  if (hideSidebar.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  searchOpen.value = !searchOpen.value
+}
 // ⌘J: Jarvis, nur wenn das Backend ihn anbietet (API-Key eingerichtet). Zustand: composables/useJarvis.ts
 function onKey(e: KeyboardEvent) {
   if (!(e.metaKey || e.ctrlKey) || hideSidebar.value) return
-  if (e.key === 'k') searchOpen.value = !searchOpen.value
-  else if (e.key === 'j' && jarvisOn.value) jarvisOpen.value = !jarvisOpen.value
+  if (e.key === 'j' && jarvisOn.value) jarvisOpen.value = !jarvisOpen.value
   else if (e.key === 'b') toggleSidebar()
   else if (e.key === '[' && history.state?.back) router.back()
   else return
@@ -81,6 +88,7 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(() => {
   window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onSearchKey, true)
   void loadSidebar()
 })
 watch(
@@ -99,9 +107,9 @@ watch(
 // Beim Laden gemerkt, weil die Route hier noch nicht aufgelöst ist.
 const loadQuery = new URLSearchParams(location.search)
 const loadRedirect = loadQuery.get('redirect')
-const captured = (
-  loadRedirect ? new URLSearchParams(loadRedirect.split('?')[1]) : loadQuery
-).has('text')
+const captured = (loadRedirect ? new URLSearchParams(loadRedirect.split('?')[1]) : loadQuery).has(
+  'text',
+)
 watch(
   hideSidebar,
   (hide) => {
@@ -124,7 +132,10 @@ useShortcuts((e) => {
   e.preventDefault()
   e.stopImmediatePropagation() // sonst reagiert die Ansicht auch auf den Buchstaben
 }, true)
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onSearchKey, true)
+})
 
 // Seitenleiste einklappen: nur Symbole, damit die Ansicht mehr Platz bekommt. Ohne gespeicherte Wahl startet sie im schmalen Fenster eingeklappt.
 const mini = ref(
@@ -372,7 +383,10 @@ function openJarvisFromMore() {
         <path d="M19.5 9.5H9a4.5 4.5 0 0 0 0 9h3" />
       </symbol>
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
       <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor">
         <circle cx="5.5" cy="12" r="1.5" />
@@ -587,7 +601,11 @@ function openJarvisFromMore() {
           <svg class="ic"><use href="#i-chat" /></svg><span class="nav-l">Jarvis</span
           ><kbd class="key nav-n" aria-hidden="true">{{ keys('⌘J') }}</kbd>
         </button>
-        <div v-for="items in [focusItems, projectItems, soloItems]" :key="items[0]?.path" class="nav-group">
+        <div
+          v-for="items in [focusItems, projectItems, soloItems]"
+          :key="items[0]?.path"
+          class="nav-group"
+        >
           <RouterLink
             v-for="item in items"
             :key="item.path"

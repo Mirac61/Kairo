@@ -501,18 +501,13 @@ const hist = (start, steps) =>
     percent,
   }))
 const goals = [
-  goal(
-    'g1',
-    'Ein Projekt abschließen',
-    'Schritt für Schritt vorankommen.',
-    {
-      image_path: 'Ziele/g1.svg',
-      start_date: day(-60),
-      due_date: day(90),
-      progress: { current: 1, target: 4, percent: 35 },
-      history: hist(-60, [0, 0, 5, 10, 18, 25, 25, 30, 35]),
-    },
-  ),
+  goal('g1', 'Ein Projekt abschließen', 'Schritt für Schritt vorankommen.', {
+    image_path: 'Ziele/g1.svg',
+    start_date: day(-60),
+    due_date: day(90),
+    progress: { current: 1, target: 4, percent: 35 },
+    history: hist(-60, [0, 0, 5, 10, 18, 25, 25, 30, 35]),
+  }),
   goal('g1a', 'Konzept fertig', '', { parent_id: 'g1', archived: true }),
   goal('g1b', '20 Kapitel lesen', 'Dranbleiben zahlt sich aus.', {
     parent_id: 'g1',

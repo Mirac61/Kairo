@@ -269,7 +269,8 @@ defineEmits<{
   border-radius: var(--r-s);
   font: 400 var(--fs-s)/1 var(--font-mono);
   color: var(--tx-secondary);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .fe-pct:hover {

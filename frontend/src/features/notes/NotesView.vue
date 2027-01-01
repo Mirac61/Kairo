@@ -37,6 +37,7 @@ const {
   startResize,
   nudge,
   toggleSplit,
+  swapPane,
   ctx,
   onPickUploads,
   headings,
@@ -159,10 +160,12 @@ function onActivatePane(pane: Pane) {
         :doc-kind="docKind"
         :has-quiz="!!moduleOf(paths[pn])"
         :quiz-open="quizOpen(paths[pn])"
+        :other="paths[pn === 'note' ? 'doc' : 'note']"
         @activate-pane="onActivatePane"
         @toggle-tree="toggleTree"
         @toggle-split="toggleSplit"
         @toggle-quiz="toggleQuiz(paths[pn]!)"
+        @swap="swapPane"
         @save="save"
         @reload="reload"
         @convert-drawings="convertDrawings"

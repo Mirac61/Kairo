@@ -222,7 +222,8 @@
   box-sizing: border-box;
   cursor: pointer;
   padding: 0;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
   overflow: hidden;
 }

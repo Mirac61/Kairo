@@ -608,7 +608,8 @@ svg.ic {
   color: var(--tx-muted);
   text-decoration: none;
   text-align: left;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .nav-item .ic {
@@ -664,7 +665,8 @@ svg.ic {
   height: 12px;
   color: var(--tx-muted);
   transform: rotate(90deg);
-  transition: transform var(--dur-fold) var(--ease-fold),
+  transition:
+    transform var(--dur-fold) var(--ease-fold),
     color var(--dur) var(--ease);
   flex: none;
 }
@@ -691,7 +693,8 @@ svg.ic {
   details::details-content {
     height: 0;
     overflow: clip;
-    transition: height var(--dur-fold) var(--ease-fold),
+    transition:
+      height var(--dur-fold) var(--ease-fold),
       content-visibility var(--dur-fold) allow-discrete;
   }
   details[open]::details-content {
@@ -828,7 +831,8 @@ svg.ic {
   height: 26px;
   color: var(--tx-muted);
   opacity: 0.7;
-  transition: opacity var(--dur) var(--ease),
+  transition:
+    opacity var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .sb-collapse:hover {
@@ -869,7 +873,8 @@ svg.ic {
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .sb-foot-icon .ic {
@@ -911,7 +916,8 @@ svg.ic {
   position: relative;
   justify-content: center;
   padding: 8px 0;
-  transition: background var(--dur-page) var(--ease),
+  transition:
+    background var(--dur-page) var(--ease),
     color var(--dur-page) var(--ease);
 }
 /* Inaktive Icons: sanfte Hintergrundaufhellung */
@@ -952,7 +958,11 @@ svg.ic {
   border: 1px solid var(--br-subtle);
   border-radius: var(--r-l);
   background:
-    radial-gradient(720px 440px at 100% 0, color-mix(in oklab, var(--a-blue-hi) 8%, transparent), transparent 70%),
+    radial-gradient(
+      720px 440px at 100% 0,
+      color-mix(in oklab, var(--a-blue-hi) 8%, transparent),
+      transparent 70%
+    ),
     var(--bg-0);
 }
 .view-inner {
@@ -1003,7 +1013,8 @@ h1.v-title {
   border-radius: var(--r-m);
   font: 500 var(--fs-base)/1 var(--font-ui);
   border: 1px solid transparent;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease),
     color var(--dur) var(--ease),
     opacity var(--dur) var(--ease);
@@ -1057,7 +1068,8 @@ h1.v-title {
   height: 28px;
   border-radius: var(--r-s);
   color: var(--tx-secondary);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .icon-btn:hover {
@@ -1089,7 +1101,8 @@ h1.v-title {
   border-radius: var(--r-s);
   font: 500 var(--fs-m)/1 var(--font-ui);
   color: var(--tx-secondary);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .seg button:hover {
@@ -1127,7 +1140,8 @@ select.input {
   border: 1px solid var(--br-default);
   border-radius: var(--r-s);
   color: var(--tx-primary);
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     background var(--dur) var(--ease);
   width: 100%;
 }
@@ -1166,7 +1180,8 @@ select.input {
   align-items: center;
   justify-content: center;
   background: var(--bg-0);
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease),
     transform var(--dur-page) var(--ease-spring);
 }
@@ -1183,7 +1198,8 @@ select.input {
   border-bottom: 1.5px solid var(--bg-0);
   opacity: 0;
   transform: rotate(-45deg) translate(0.5px, -1px) scale(0.4);
-  transition: opacity var(--dur) var(--ease),
+  transition:
+    opacity var(--dur) var(--ease),
     transform var(--dur-page) var(--ease-spring);
 }
 .cb[aria-checked='true']::after {
@@ -1263,7 +1279,8 @@ select.input {
 .row-leave-active:has(.cb.is-checking) {
   overflow: hidden;
   max-height: var(--row-h, 56px);
-  transition: opacity var(--dur-fold) var(--ease-fold) var(--delay-leave),
+  transition:
+    opacity var(--dur-fold) var(--ease-fold) var(--delay-leave),
     max-height var(--dur-fold) var(--ease-fold) var(--delay-leave),
     padding var(--dur-fold) var(--ease-fold) var(--delay-leave),
     min-height var(--dur-fold) var(--ease-fold) var(--delay-leave);
@@ -1359,7 +1376,8 @@ select.input {
   transform: translateY(4px);
 }
 .page-enter-active {
-  transition: opacity var(--dur-page) var(--ease),
+  transition:
+    opacity var(--dur-page) var(--ease),
     transform var(--dur-page) var(--ease);
 }
 /* PrimeVue-Popups (Bestätigen) bewegen sich wie die eigenen Dialoge */
@@ -1368,7 +1386,8 @@ select.input {
   transform: scale(0.98);
 }
 :root .p-connected-overlay-enter-active {
-  transition: opacity var(--dur-page) var(--ease),
+  transition:
+    opacity var(--dur-page) var(--ease),
     transform var(--dur-page) var(--ease);
 }
 :root .p-connected-overlay-leave-active {
@@ -1538,7 +1557,8 @@ select.input {
   background-color: transparent;
   color: var(--tx-primary);
   font: 400 var(--fs-m)/1 var(--font-ui);
-  transition: background-color var(--dur) var(--ease),
+  transition:
+    background-color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .sheet-row .input.mono {
@@ -1565,7 +1585,8 @@ select.input {
   border-radius: var(--r-pill);
   background: var(--bg-2);
   cursor: pointer;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .sheet-switch i {
@@ -1576,7 +1597,8 @@ select.input {
   height: 12px;
   border-radius: 50%;
   background: var(--tx-muted);
-  transition: transform var(--dur) var(--ease),
+  transition:
+    transform var(--dur) var(--ease),
     background var(--dur) var(--ease);
 }
 .sheet-switch[aria-checked='true'] {
@@ -1606,7 +1628,8 @@ select.input {
   color: var(--tx-muted);
   font: 500 var(--fs-s)/1 var(--font-ui);
   cursor: pointer;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
@@ -1703,7 +1726,8 @@ select.input {
     z-index: 150;
     opacity: 0;
     visibility: hidden;
-    transition: opacity var(--dur) var(--ease),
+    transition:
+      opacity var(--dur) var(--ease),
       transform var(--dur) var(--ease),
       visibility var(--dur);
     transition-delay: 0s;
@@ -2069,7 +2093,8 @@ select.input {
   border: 1px dashed var(--br-strong);
   border-radius: var(--r-s);
   color: var(--tx-primary);
-  transition: border-color var(--dur) var(--ease),
+  transition:
+    border-color var(--dur) var(--ease),
     background var(--dur) var(--ease);
 }
 .addrow input::placeholder {
@@ -2304,7 +2329,8 @@ select.input {
   color: var(--tx-secondary);
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 .res:hover {
@@ -3109,7 +3135,8 @@ select.input {
   background: color-mix(in oklab, var(--a-blue) 22%, transparent);
 }
 .td-foot .btn-ghost {
-  transition: background var(--dur),
+  transition:
+    background var(--dur),
     color var(--dur);
 }
 .td-foot .btn-ghost:hover,
@@ -3142,7 +3169,8 @@ select.input {
   margin-top: 0;
   overflow: hidden;
   opacity: 0;
-  transition: max-height var(--dur-page) var(--ease, var(--ease)),
+  transition:
+    max-height var(--dur-page) var(--ease, var(--ease)),
     opacity var(--dur-page),
     margin var(--dur-page);
 }
@@ -3415,7 +3443,8 @@ select.input {
   height: 14px;
   border-radius: 50%;
   background: var(--tx-secondary);
-  transition: transform var(--dur) var(--ease),
+  transition:
+    transform var(--dur) var(--ease),
     background var(--dur) var(--ease);
 }
 .st-switch:checked {
