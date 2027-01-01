@@ -13,6 +13,7 @@ import {
 import { askJarvis } from '@/composables/useJarvis'
 import CardText from '@/features/cards/components/CardText.vue'
 import { daysAgo, ymd } from '@/lib/dates'
+import { fenceCode } from '@/lib/codeFence'
 import { hasMath } from '@/lib/math'
 import { store } from '@/lib/storage'
 import StudyFigure from './StudyFigure.vue'
@@ -293,7 +294,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
               : $t('Frage {n} von {m}', { n: at + 1, m: run.first })
         }}
       </p>
-      <CardText :key="at" class="st-q" :class="{ task }" :text="item.q.question" />
+      <CardText :key="at" class="st-q" :class="{ task }" :text="fenceCode(item.q.question)" />
       <StudyFigure
         v-if="topic && item.q.page"
         :key="`p${at}`"
@@ -365,12 +366,12 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
       <div v-if="chosen !== undefined" class="st-explain" role="status" tabindex="-1">
         <b v-if="settled">{{ right ? $t('Richtig.') : $t('Nicht ganz.') }}</b>
         <b v-else>{{ $t('Vergleich selbst: Stimmt deine Lösung?') }}</b>
-        <CardText v-if="mark?.feedback" :key="`f${at}`" :text="mark.feedback" />
+        <CardText v-if="mark?.feedback" :key="`f${at}`" :text="fenceCode(mark.feedback)" />
         <template v-if="task">
           <h3 class="st-h">{{ $t('Musterlösung') }}</h3>
-          <CardText :key="`s${at}`" :text="item.q.correct" />
+          <CardText :key="`s${at}`" :text="fenceCode(item.q.correct)" />
         </template>
-        <CardText :key="at" :text="item.q.explanation" />
+        <CardText :key="at" :text="fenceCode(item.q.explanation)" />
         <div v-if="!settled" class="st-actions">
           <button type="button" class="btn btn-secondary" @click="judge(true)">
             {{ $t('Ja, stimmt') }}
@@ -441,7 +442,7 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
         <p class="st-hint">
           {{ $t('Eine der nächsten Fragen, aus {name}:', { name: next.name }) }}
         </p>
-        <CardText class="st-tease" :text="next.question" />
+        <CardText class="st-tease" :text="fenceCode(next.question)" />
       </div>
       <button v-if="topic && !run.due && !busy" type="button" class="btn btn-primary" @click="save">
         {{ $t('Ergebnis speichern') }}
@@ -478,9 +479,9 @@ const explain = (x: { q: QuizItem['q']; chosen: string }) =>
       <template v-if="wrong.length">
         <h3 class="st-h">{{ $t('Das solltest du dir noch ansehen') }}</h3>
         <div v-for="x in wrong" :key="x.q.question" class="st-explain">
-          <CardText class="st-q" :text="x.q.question" />
-          <CardText :text="x.q.correct" />
-          <CardText class="st-hint" :text="x.q.explanation" />
+          <CardText class="st-q" :text="fenceCode(x.q.question)" />
+          <CardText :text="fenceCode(x.q.correct)" />
+          <CardText class="st-hint" :text="fenceCode(x.q.explanation)" />
           <div class="st-actions">
             <button v-if="jarvis" type="button" class="btn btn-secondary" @click="explain(x)">
               {{ $t('Jarvis erklären lassen') }}
