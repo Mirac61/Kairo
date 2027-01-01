@@ -9,6 +9,7 @@ import (
 	"kairo/internal/auth"
 	"kairo/internal/notes"
 	"kairo/internal/realtime"
+	"kairo/internal/service"
 )
 
 // Services bündelt die Geschäftslogik, die der Router an die Handler gibt.
@@ -25,6 +26,7 @@ type Services struct {
 	Review    ReviewService
 	Goals     GoalService
 	Cards     CardService
+	Study     *service.StudyService
 	Notes     *notes.Store
 	Settings  *Settings
 	Updates   *Updates
@@ -34,6 +36,8 @@ type Services struct {
 	Location *time.Location
 	// GitHub liefert Issues; zusammen mit Projects, Tasks und Resources gibt es /api/github.
 	GitHub IssueSource
+	// Assistant ist Jarvis (Chat mit Claude); nil = aus.
+	Assistant *Assistant
 	// Hub speist /ws mit Ereignissen. Ohne Hub gibt es keinen WebSocket.
 	Hub *realtime.Hub
 }
@@ -82,6 +86,9 @@ func NewRouter(port int, token, version string, webUI http.Handler, svc Services
 	if svc.Cards != nil {
 		cardHandlers{svc.Cards}.register(mux)
 	}
+	if svc.Study != nil {
+		studyHandlers{svc.Study, svc.Assistant}.register(mux)
+	}
 	if svc.Goals != nil {
 		goalHandlers{svc.Goals}.register(mux)
 	}
@@ -105,6 +112,9 @@ func NewRouter(port int, token, version string, webUI http.Handler, svc Services
 	}
 	if svc.Prefs != nil {
 		prefsHandlers{svc.Prefs}.register(mux)
+	}
+	if svc.Assistant != nil {
+		svc.Assistant.register(mux)
 	}
 	if svc.Hub != nil {
 		mux.HandleFunc("GET /ws", handleWebSocket(svc.Hub))

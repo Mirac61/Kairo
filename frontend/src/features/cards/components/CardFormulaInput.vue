@@ -88,11 +88,11 @@ defineExpose({ focus: () => el.value?.focus() })
 .cfi-in {
   height: auto;
   resize: vertical;
-  font: 400 14px/1.55 var(--font-ui);
+  font: 400 var(--fs-base)/1.55 var(--font-ui);
   padding: 10px 12px;
 }
 .cfi-in.has-math {
-  font: 400 13.5px/1.6 var(--font-mono);
+  font: 400 var(--fs-base)/1.6 var(--font-mono);
 }
 .cfi-in.is-title {
   padding: 6px 0;
@@ -101,12 +101,12 @@ defineExpose({ focus: () => el.value?.focus() })
   border-radius: 0;
   background: transparent;
   resize: none;
-  font: 600 19px/1.35 var(--font-ui);
+  font: 600 var(--fs-xl)/1.35 var(--font-ui);
   letter-spacing: -0.015em;
   transition: border-color var(--dur) var(--ease);
 }
 .cfi-in.is-title.has-math {
-  font: 500 16px/1.45 var(--font-mono);
+  font: 500 var(--fs-l)/1.45 var(--font-mono);
 }
 .cfi-in.is-title:hover {
   border-bottom-color: var(--br-default);
@@ -123,11 +123,11 @@ defineExpose({ focus: () => el.value?.focus() })
   border-bottom: 1.5px solid transparent;
   border-radius: 0;
   background: transparent;
-  font: 400 15px/1.65 var(--font-ui);
+  font: 400 var(--fs-l)/1.65 var(--font-ui);
   transition: border-color var(--dur) var(--ease);
 }
 .cfi-in.is-bare.has-math {
-  font: 400 14px/1.65 var(--font-mono);
+  font: 400 var(--fs-base)/1.65 var(--font-mono);
 }
 .cfi-in.is-bare:focus-visible {
   outline: none;
@@ -145,13 +145,13 @@ defineExpose({ focus: () => el.value?.focus() })
   gap: 6px;
 }
 .cfi-lbl {
-  font: 500 10.5px/1 var(--font-ui);
+  font: 500 var(--fs-xs)/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx-muted);
 }
 .cfi-body {
-  font: 400 14.5px/1.6 var(--font-ui);
+  font: 400 var(--fs-base)/1.6 var(--font-ui);
   color: var(--tx-primary);
 }
 </style>

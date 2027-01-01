@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   deleteEvent,
@@ -24,7 +25,7 @@ import SegTabs from '@/components/SegTabs.vue'
 const trash = ref<Trash>({ tasks: [], events: [], habits: [] })
 const projects = ref<Project[]>([])
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   ;[trash.value, projects.value] = await Promise.all([getTrash(), listProjects()])
 })
 
@@ -132,7 +133,8 @@ useLiveEvents(load)
       </template>
     </PageHeader>
     <div v-if="error" class="badge" role="alert">{{ error }}</div>
-    <div v-if="!rows.length" class="card tr-empty">
+    <Skeleton v-if="!loaded" class="card" :count="5" />
+    <div v-else-if="!rows.length" class="card tr-empty">
       <svg class="ic" aria-hidden="true"><use href="#i-trash" /></svg>
       <p>{{ $t('Der Papierkorb ist leer.') }}</p>
     </div>
@@ -206,7 +208,7 @@ useLiveEvents(load)
   align-items: baseline;
   gap: 8px;
   margin: 0 0 8px 2px;
-  font: 600 13px/1.2 var(--font-ui);
+  font: 600 var(--fs-m)/1.2 var(--font-ui);
   color: var(--tx-secondary);
 }
 .tr-day .count {
@@ -220,7 +222,7 @@ useLiveEvents(load)
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   color: var(--c);
   background: color-mix(in oklab, var(--c) 14%, transparent);
 }
@@ -247,7 +249,7 @@ useLiveEvents(load)
 }
 .tr-empty p {
   margin: 0;
-  font: 400 14px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
 }
 .tr-title {
   display: grid;
@@ -258,7 +260,7 @@ useLiveEvents(load)
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   color: var(--tx-muted);
 }
 .tr-from .pdot {

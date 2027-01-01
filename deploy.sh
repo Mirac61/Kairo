@@ -1,10 +1,10 @@
 #!/bin/sh
-# Kairo auf den Raspberry Pi deployen (nur über WireGuard erreichbar, mit Login).
+# Kairo auf den Raspberry Pi deployen (nur über Tailscale erreichbar, mit Login).
 #   PI=<benutzer>@<pi-host> ./deploy.sh
 #   PI=<benutzer>@<pi-host> ZIEL=/home/<benutzer>/kairo-app ./deploy.sh
 #   PI=<benutzer>@<pi-host> ./deploy.sh --notes [--dry-run]   # nur den lokalen Vault auf den Pi spiegeln
-# Voraussetzung auf dem Pi: Der WireGuard-Tunnel läuft als Interface wg0
-# (z. B. eingerichtet durch ein WireGuard-Skript aus deinem Netzwerk-Repo).
+# Kairo lauscht auf dem Pi nur auf 127.0.0.1:8742. Tailscale stellt es per HTTPS bereit
+# (docs/PI_DEPLOYMENT.md); ADRESSE ist diese Adresse, Standard https://kairo.<tailnet>.
 set -eu
 cd "$(dirname "$0")"
 
@@ -51,11 +51,10 @@ case "$ARCH" in
   aarch64) GOARCH=arm64 GOARM= ;;
   *) echo "Unbekannte Architektur auf dem Pi: $ARCH" >&2; exit 1 ;;
 esac
-# WireGuard-Adresse des Pi von wg0 ablesen; nichts hartkodiert.
-VPN_IP=$(ssh "$PI" "ip -4 addr show wg0 2>/dev/null | awk '/inet /{sub(/\/.*/, \"\", \$2); print \$2; exit}'") || true
-if [ -z "$VPN_IP" ]; then
-  echo "Auf dem Pi läuft kein wg0 mit Adresse. Erst WireGuard einrichten/starten (sudo wg-quick up wg0)." >&2
-  exit 1
+if [ -z "${ADRESSE:-}" ]; then
+  TAILNET=$(ssh "$PI" tailscale status --json | sed -n 's/^ *"MagicDNSSuffix": *"\([^"]*\)".*/\1/p' | head -1)
+  [ -n "$TAILNET" ] || { echo "Auf dem Pi läuft kein Tailscale. Erst einrichten: docs/PI_DEPLOYMENT.md" >&2; exit 1; }
+  ADRESSE="https://kairo.$TAILNET"
 fi
 
 # Ohne Datenbank gab es noch kein Deploy, also auch kein Konto.
@@ -68,7 +67,7 @@ echo "→ Baue Kairo für linux/$GOARCH ($ARCH) ..."
 mkdir -p dist
 (cd backend && go vet ./... && go test ./... \
   && GOOS=linux GOARCH=$GOARCH GOARM=$GOARM CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$(git describe --tags --always --dirty)" -o ../dist/kairo ./cmd/server)
-sed -e "s|PI_USER|$USER_NAME|g" -e "s|PI_ZIEL|$ZIEL|g" -e "s|PI_VPN|$VPN_IP|g" scripts/kairo.service > dist/kairo.service
+sed -e "s|PI_USER|$USER_NAME|g" -e "s|PI_ZIEL|$ZIEL|g" scripts/kairo.service > dist/kairo.service
 
 echo "→ Kopiere auf den Pi ..."
 ssh "$PI" "mkdir -p '$ZIEL/data' '$ZIEL/notes'"
@@ -76,14 +75,21 @@ scp -q dist/kairo "$PI:$ZIEL/kairo.neu"
 scp -q dist/kairo.service "$PI:/tmp/kairo.service"
 
 echo "→ Aktiviere Dienst (sudo-Passwort des Pi) ..."
+# enable ohne --now: Ein restart direkt nach dem Start bräche das Backup vor der Migration ab.
 ssh -t "$PI" "mv '$ZIEL/kairo.neu' '$ZIEL/kairo' \
   && sudo mv /tmp/kairo.service /etc/systemd/system/kairo.service \
   && sudo systemctl daemon-reload \
-  && sudo systemctl enable --now kairo \
+  && sudo systemctl enable kairo \
   && sudo systemctl restart kairo \
   && sleep 2 && systemctl is-active kairo \
   || { sudo journalctl -u kairo -n 20 --no-pager; exit 1; }"
 
+# Der Dienst läuft; ob er auch von hier erreichbar ist, zeigt erst die Adresse.
+if ! curl -fsS -m 10 --retry 3 --retry-all-errors -o /dev/null "$ADRESSE/api/health"; then
+  echo "Kairo läuft auf dem Pi, aber $ADRESSE antwortet hier nicht. Tailscale an? Adresse richtig (ADRESSE=...)?" >&2
+  exit 1
+fi
+
 echo ""
-echo "fertig: http://$VPN_IP:8742 (nur mit verbundenem VPN)"
-if [ -n "$ERSTES" ]; then echo "Erstes Konto anlegen: http://$VPN_IP:8742/setup"; fi
+echo "fertig: $ADRESSE (nur mit Tailscale)"
+if [ -n "$ERSTES" ]; then echo "Erstes Konto anlegen: $ADRESSE/setup"; fi

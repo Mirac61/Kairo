@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -22,7 +23,7 @@ import { useShortcuts } from '@/composables/useShortcuts'
 import { projectColor } from '@/lib/projectColor'
 import { projectIconOf } from '@/lib/projectIcons'
 import { locale, t } from '@/lib/i18n'
-import { daysAgo, hm, ymd } from '@/lib/dates'
+import { daysAgo, examText, hm, ymd } from '@/lib/dates'
 import { store } from '@/lib/storage'
 import SearchField from '@/components/SearchField.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -64,7 +65,7 @@ const isCreateDialogOpen = ref(false)
 const openProject = computed(() => projects.value.find((p) => p.id === openId.value))
 const openTasks = (id: string) => tasks.value.filter((t) => t.project_id === id && isOpen(t))
 
-const { error, load, run } = useLoader(async () => {
+const { error, loaded, load, run } = useLoader(async () => {
   const today = ymd(new Date())
   const [ps, rs, rv, ts, es] = await Promise.all([
     listProjects(),
@@ -178,6 +179,8 @@ const lastActive = (id: string) => {
   return t ? daysAgo(ymd(new Date(t)), ymd(new Date())) : ''
 }
 
+const exam = (p: Project) => (p.kind === 'MODULE' ? examText(p.exam_date, ymd(new Date())) : '')
+
 const fractionText = (id: string) => {
   const p = progress.value[id]
   return p?.total_tasks ? `${p.done_tasks}/${p.total_tasks}` : ''
@@ -258,11 +261,13 @@ useShortcuts((e) => {
 <template>
   <div class="view-inner" :class="{ 'proj-split': !!openProject }">
     <div class="proj-left">
-      <PageHeader :title="$t('Projekte')">
+      <PageHeader :title="$t('Bereiche')">
         <SegTabs
           v-model="tab"
           :label="$t('Filter')"
-          :options="tabs.map((x) => ({ value: x.status, label: x.label, count: x.n }))"
+          :options="
+            tabs.map((x) => ({ value: x.status, label: x.label, count: loaded ? x.n : undefined }))
+          "
         />
         <template #actions>
           <select v-model="sort" class="input" :aria-label="$t('Sortieren nach')">
@@ -281,7 +286,8 @@ useShortcuts((e) => {
 
       <div v-if="error && !isCreateDialogOpen" class="badge" role="alert">{{ error }}</div>
 
-      <div v-if="!projects.length" class="empty-cta">
+      <Skeleton v-if="!loaded" kind="cards" class="proj-list" :class="layout" />
+      <div v-else-if="!projects.length" class="empty-cta">
         <p class="v-sub">
           {{ $t('Noch keine Projekte. Ein Projekt bündelt Aufgaben, Notizen und die Zeit dafür.') }}
         </p>
@@ -315,7 +321,10 @@ useShortcuts((e) => {
           <div class="proj-head">
             <svg class="ic proj-ic" aria-hidden="true"><use :href="`#${projectIconOf(p)}`" /></svg>
             <div class="proj-title-wrap">
-              <div class="proj-name">{{ p.name }}</div>
+              <div class="proj-name">
+                {{ p.name }}
+                <span v-if="p.kind === 'MODULE'" class="proj-kind">{{ $t('Modul') }}</span>
+              </div>
             </div>
             <button
               v-if="p.local_path"
@@ -332,6 +341,9 @@ useShortcuts((e) => {
           <div v-if="p.description" class="proj-desc">{{ p.description }}</div>
 
           <div class="proj-foot">
+            <span v-if="exam(p)" class="proj-stat"
+              ><b>{{ exam(p) }}</b></span
+            >
             <span v-if="issueCount[p.id]" class="proj-stat issues">
               <b class="mono">{{ issueCount[p.id] }}</b> {{ $t('GitHub-Issues') }}
             </span>
@@ -383,6 +395,11 @@ useShortcuts((e) => {
 </template>
 
 <style scoped>
+.proj-kind {
+  margin-left: 6px;
+  color: var(--tx-muted);
+  font: 400 var(--fs-xs)/1 var(--font-ui);
+}
 .spacer {
   flex: 1;
 }
@@ -400,7 +417,7 @@ useShortcuts((e) => {
   background: var(--bg-card);
   border-radius: var(--r-m);
   cursor: pointer;
-  transition: background var(--dur) ease-out;
+  transition: background var(--dur) var(--ease);
 }
 .proj-card:hover {
   background: var(--bg-2);
@@ -428,14 +445,14 @@ useShortcuts((e) => {
   gap: 2px;
 }
 .proj-name {
-  font: 600 15px/1.3 var(--font-ui);
+  font: 600 var(--fs-l)/1.3 var(--font-ui);
   color: var(--tx-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .proj-last {
-  font: 400 11.5px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .act-code {
@@ -453,7 +470,7 @@ useShortcuts((e) => {
 }
 
 .proj-desc {
-  font: 400 13px/1.45 var(--font-ui);
+  font: 400 var(--fs-m)/1.45 var(--font-ui);
   color: var(--tx-secondary);
   margin-bottom: 12px;
   display: -webkit-box;
@@ -469,7 +486,7 @@ useShortcuts((e) => {
   flex-wrap: wrap;
   gap: 12px;
   padding-top: 10px;
-  font: 400 12px/1 var(--font-ui);
+  font: 400 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-muted);
 }
 .proj-stat {
@@ -488,13 +505,24 @@ useShortcuts((e) => {
 /* Liste */
 .proj-list.list {
   display: grid;
-  gap: 6px;
+  gap: 0;
+  border-bottom: 1px solid var(--br-subtle);
 }
 .proj-list.list .proj-card {
   flex-direction: row;
   align-items: center;
   gap: 16px;
-  padding: 10px 16px;
+  min-height: 56px;
+  padding: 8px;
+  border-top: 1px solid var(--br-subtle);
+  border-radius: 0;
+  background: none;
+}
+.proj-list.list .proj-card:hover {
+  background: var(--bg-hover);
+}
+.proj-list.list .proj-card.selected {
+  background: color-mix(in srgb, var(--pc) 10%, transparent);
 }
 .proj-list.list .proj-head {
   margin-bottom: 0;
@@ -511,7 +539,6 @@ useShortcuts((e) => {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-variant-numeric: tabular-nums;
 }
 .proj-list.list .proj-stat.tasks {
   min-width: 96px;
@@ -567,13 +594,18 @@ useShortcuts((e) => {
     position: sticky;
     top: 0;
     align-self: start;
-    height: 100dvh;
+    height: var(--view-h);
   }
 }
 
 @media (min-width: 1001px) and (max-width: 1240px) {
   .view-inner.proj-split {
     grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  /* Neben dem Detailbereich bleibt sonst kein Platz für den Namen. */
+  .proj-split .proj-list.list .proj-stat.time,
+  .proj-split .proj-list.list .proj-last {
+    display: none;
   }
 }
 </style>

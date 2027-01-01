@@ -26,6 +26,7 @@ import {
   renderDayHeader,
   renderEventContent,
   scrollStart,
+  skeletonEvents,
 } from './components/calendarRenderers'
 import { useCalendarEntries } from './composables/useCalendarEntries'
 import { useCalendarOperations } from './composables/useCalendarOperations'
@@ -38,6 +39,8 @@ const router = useRouter()
 const route = useRoute()
 const { offer, setDone } = useUndo()
 const cal = ref<InstanceType<typeof FullCalendar>>()
+// Bis zum ersten Ergebnis zeigt der Kalender Platzhalter; spätere Abrufe laufen still.
+const loaded = ref(false)
 
 const { stats, projects, unplannedTasks, dayStat, nextUp, nextId, loadEntries, loadProjects } =
   useCalendarEntries()
@@ -133,6 +136,18 @@ watch(() => route.query.date, gotoFromRoute)
 onMounted(() => {
   void loadProjects()
   void nextTick(gotoFromRoute)
+  const api = cal.value?.getApi()
+  if (api && !loaded.value)
+    api.addEventSource({
+      id: 'skeleton',
+      events: (info, ok) => {
+        const [h = 0, m = 0] = scrollStart(SLOT_MIN_HOUR).split(':').map(Number)
+        // Spät am Abend endet das Raster vor dem Scrollziel; dann die letzten Stunden füllen.
+        const base = Math.max(SLOT_MIN_HOUR * 60, Math.min(h * 60 + m, (SLOT_MAX_HOUR - 7) * 60))
+        const month = api.view.type === 'dayGridMonth'
+        ok(skeletonEvents(info.start, info.end, month, base))
+      },
+    })
 })
 
 useShortcuts((e) => {
@@ -197,7 +212,9 @@ const options: CalendarOptions = {
   },
   dayHeaderContent: (a) => renderDayHeader(a, locale.value),
   dayHeaderDidMount: (a) => paintDay(a.el, stats),
-  eventsSet: (evs) => {
+  eventsSet: (all) => {
+    // Platzhalter dürfen die Scrollposition nicht festlegen.
+    const evs = all.filter((e) => e.extendedProps.kind !== 'skeleton')
     const root = cal.value?.$el as HTMLElement | undefined
     root?.querySelectorAll<HTMLElement>('.fc-col-header-cell').forEach((th) => paintDay(th, stats))
     if (scrollFitted || !evs.length) return
@@ -217,6 +234,14 @@ const options: CalendarOptions = {
   selectable: true,
   selectMirror: true,
   dayMaxEvents: 2,
+  // Sonst zeichnet FullCalendar die Platzhalter erst, wenn auch der echte Abruf fertig ist.
+  progressiveEventRendering: true,
+  // Fertig erst, wenn kein Abruf mehr läuft: Ein Live-Ereignis kann den ersten Abruf überholen.
+  loading: (busy) => {
+    if (busy || loaded.value) return
+    loaded.value = true
+    cal.value?.getApi().getEventSourceById('skeleton')?.remove()
+  },
   events: (info, ok, fail) => {
     loadEntries(info.start, info.end).then(ok, (e) => {
       error.value = errorMessage(e)
@@ -266,12 +291,14 @@ useLiveEvents(() => {
 
         <div class="cal-fc">
           <FullCalendar ref="cal" :options="options" />
+          <span v-if="!loaded" class="sr-only" role="status">{{ $t('Lädt …') }}</span>
         </div>
       </div>
 
       <!-- Ungeplant-Seitenleiste -->
       <CalendarUnplannedAside
         :tasks="unplannedTasks"
+        :loading="!loaded"
         :projects="projects"
         :is-day="isDay"
         :is-open="upOpen"

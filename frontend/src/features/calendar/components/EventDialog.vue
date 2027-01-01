@@ -281,7 +281,7 @@ const askDelete = () => {
 }
 .ev-note {
   margin: 12px 0 0;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 var(--fs-s)/1.45 var(--font-ui);
   color: var(--tx-muted);
 }
 .sheet-foot.is-ask {
@@ -296,7 +296,7 @@ const askDelete = () => {
   gap: 8px;
 }
 .ev-q {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-m)/1.4 var(--font-ui);
   color: var(--tx-secondary);
 }
 .ev-del:hover,

@@ -26,7 +26,7 @@ const (
 )
 
 // loginLimit zählt fehlgeschlagene Anmeldungen. Der Nullwert ist benutzbar.
-// shortcut: Zähler liegen im Speicher und wachsen mit jeder neuen Adresse; reicht hinter WireGuard,
+// shortcut: Zähler liegen im Speicher und wachsen mit jeder neuen Adresse; reicht hinter Tailscale,
 // bei offenem Zugang ältere Einträge regelmäßig löschen.
 type loginLimit struct {
 	mu    sync.Mutex

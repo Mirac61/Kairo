@@ -1,8 +1,7 @@
 /* ============================================================
-   KAIRO DESIGNSYSTEM — Tokens
-   Referenz für die WebUI. Die Laufzeit-Paletten stehen in
-   frontend/src/design.css: Neutral, Warm (Standard), Kühl, Pflaume.
-   Diese Datei zeigt die warme Palette; der Akzent ist eine eigene Wahl (--a-hue).
+   VERALTET: diese Datei wird nicht geladen und ist nicht mehr gepflegt.
+   Verbindlich sind die Tokens in frontend/src/design.css
+   (Regeln dazu in AGENTS.md, Abschnitt „Design-Tokens“).
    ============================================================ */
 
 :root {

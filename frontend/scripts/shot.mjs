@@ -54,6 +54,8 @@ const projects = [
   status: 'ACTIVE',
   ...({
     p1: {
+      kind: 'MODULE',
+      exam_date: day(27),
       description: 'Vorlesungen, Übungen und Abgaben im dritten Semester.',
       local_path: '~/code/beispiel-studium',
     },
@@ -499,20 +501,15 @@ const hist = (start, steps) =>
     percent,
   }))
 const goals = [
-  goal(
-    'g1',
-    'Ein Werkstudentenplatz bekommen',
-    'Ich will selber Geld verdienen und Arbeitserfahrung sammeln.',
-    {
-      image_path: 'Ziele/g1.svg',
-      start_date: day(-60),
-      due_date: day(90),
-      progress: { current: 1, target: 4, percent: 35 },
-      history: hist(-60, [0, 0, 5, 10, 18, 25, 25, 30, 35]),
-    },
-  ),
-  goal('g1a', 'Lebenslauf fertig', '', { parent_id: 'g1', archived: true }),
-  goal('g1b', '20 Bewerbungen schicken', 'Jede Absage ist eine Übung.', {
+  goal('g1', 'Ein Projekt abschließen', 'Schritt für Schritt vorankommen.', {
+    image_path: 'Ziele/g1.svg',
+    start_date: day(-60),
+    due_date: day(90),
+    progress: { current: 1, target: 4, percent: 35 },
+    history: hist(-60, [0, 0, 5, 10, 18, 25, 25, 30, 35]),
+  }),
+  goal('g1a', 'Konzept fertig', '', { parent_id: 'g1', archived: true }),
+  goal('g1b', '20 Kapitel lesen', 'Dranbleiben zahlt sich aus.', {
     parent_id: 'g1',
     kind: 'PROJECT_TASKS',
     project_id: 'p3',
@@ -634,6 +631,12 @@ const mock = {
   '/api/goals/today': () => goals[0],
   '/api/trash': trash,
   '/api/notes': () => noteTree,
+  '/api/assistant/status': () => ({
+    model: 'claude-haiku-5-5',
+    tokens_today: 18000,
+    daily_tokens: 100000,
+    voice: true,
+  }),
   '/api/prefs': () => ({}), // leer: es gelten die --store-Werte
   '/api/settings': () => ({
     settings: { notes_dir: '/Users/demo/Kairo', work_start: '09:00', work_end: '17:00' },
@@ -705,7 +708,10 @@ const projectIssuesOf = /^\/api\/projects\/(p\d)\/github\/issues$/
 // --- Browser
 let browser
 try {
-  browser = await chromium.launch({ args: ['--lang=de-DE'] })
+  // Falsches Mikrofon (Piepton) ohne Rückfrage, damit Jarvis' Gespräch sich aufnehmen lässt.
+  browser = await chromium.launch({
+    args: ['--lang=de-DE', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+  })
 } catch (e) {
   throw new Error(
     `Chromium fehlt: pnpm exec playwright install chromium (${e.message.split('\n')[0]})`,
@@ -727,6 +733,31 @@ await page.addInitScript(
     localStorage.setItem('kairo-notes-open', '["uni"]')
     localStorage.setItem('kairo-notes-file', 'uni/Beispiel-Vorlesung.md')
     for (const kv of extra ? extra.split(',') : []) localStorage.setItem(...kv.split('='))
+    // Jarvis-Beispielverlauf mit offenem Vorschlag (Panel öffnen: --click '[aria-keyshortcuts="Meta+J Control+J"]').
+    sessionStorage.setItem(
+      'kairo.jarvis',
+      JSON.stringify([
+        { role: 'user', text: 'Was steht heute noch an?' },
+        {
+          role: 'assistant',
+          text: 'Offen sind noch „Übungsblatt 5“ (1 h) und „Lampe im Flur tauschen“. Um 14:00 hast du die Vorlesung Statistik.',
+        },
+        { role: 'user', text: 'Plane morgen 2 Stunden Statistik ein.' },
+        {
+          role: 'assistant',
+          text: 'Morgen ist 9:00–11:00 frei. Soll ich das eintragen?',
+          proposals: [
+            {
+              id: 'demo',
+              tool: 'create_event',
+              summary: 'Termin „Statistik lernen“, morgen 9:00–11:00',
+              state: 'open',
+              at: Date.now(),
+            },
+          ],
+        },
+      ]),
+    )
   },
   [VIEWS[o.view], o.theme, o.aside, o.lang, o.store],
 )
@@ -772,8 +803,10 @@ try {
 await page.waitForSelector(
   {
     calendar: '.fc-view',
+    today: '.start',
     notes: '.notes',
     settings: '.st',
+    fokus: '.focus-page',
     login: '.auth-page',
     setup: '.auth-page',
   }[o.route] ?? '.view-inner',

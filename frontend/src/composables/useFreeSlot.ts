@@ -39,7 +39,10 @@ export function useFreeSlot(
       }
 
       const requestSeq = ++seq
-      const todayData = await getToday(targetDay).catch(() => null)
+      // Läuft beim Tippen: eine abgelaufene Sitzung darf hier nicht abmelden, sonst ist der Text weg.
+      const todayData = await getToday(targetDay, { skipUnauthorizedHandler: true }).catch(
+        () => null,
+      )
 
       if (requestSeq !== seq || !todayData) {
         blocks.value = []

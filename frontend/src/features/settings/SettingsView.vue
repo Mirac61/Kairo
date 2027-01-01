@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from '@/components/Skeleton.vue'
 import { computed, ref, watch } from 'vue'
 import { store } from '@/lib/storage'
 import SettingsGeneralTab from './components/SettingsGeneralTab.vue'
@@ -26,6 +27,7 @@ watch(tab, (v) => store.set('kairo-settings-tab', v))
 const current = computed(() => SECTIONS.find((s) => s.id === tab.value)!)
 
 const {
+  loaded,
   data,
   form,
   version,
@@ -59,6 +61,7 @@ const {
 
           <SettingsGeneralTab v-if="tab === 'general'" />
           <SettingsLookTab v-else-if="tab === 'look'" />
+          <Skeleton v-else-if="!loaded" kind="text" />
           <SettingsTimeTab
             v-else-if="tab === 'time'"
             v-model:work-start="form.work_start"

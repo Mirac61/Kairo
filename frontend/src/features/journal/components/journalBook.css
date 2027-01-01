@@ -16,8 +16,7 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
-  font: 500 13px/1.2 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 500 var(--fs-m)/1.2 var(--font-ui);
 }
 .jr-rel {
   color: var(--a-blue-hi);
@@ -29,7 +28,7 @@
 }
 .jr-date {
   margin: 0;
-  font: 600 26px/1.2 var(--font-ui);
+  font: 600 var(--fs-2xl)/1.2 var(--font-ui);
   letter-spacing: -0.025em;
   color: var(--tx-primary);
 }
@@ -42,11 +41,7 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .jr-entry {
-    animation: none;
-  }
-}
+
 :global(:root[data-motion='reduce']) .jr-entry {
   animation: none;
 }
@@ -56,20 +51,19 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 30px;
-  background: var(--bg-card);
-  border: 1px solid var(--br-subtle);
-  border-radius: 10px;
   overflow: hidden;
+  border-block: 1px solid var(--br-subtle);
 }
 .jr-context.single {
   grid-template-columns: minmax(0, 1fr);
 }
 .jr-block {
   min-width: 0;
-  padding: 14px 16px;
+  padding: 12px 16px 12px 0;
 }
 .jr-block + .jr-block {
   border-left: 1px solid var(--br-subtle);
+  padding-left: 16px;
 }
 .jr-block-head {
   display: flex;
@@ -80,12 +74,11 @@
 }
 .jr-block-h {
   margin: 0;
-  font: 500 12px/1.2 var(--font-ui);
+  font: 500 var(--fs-s)/1.2 var(--font-ui);
   color: var(--tx-muted);
 }
 .jr-block-cnt {
-  font: 500 11.5px/1 var(--font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 500 var(--fs-s)/1 var(--font-ui);
   color: var(--tx-disabled);
 }
 .jr-block-list {
@@ -98,7 +91,7 @@
 .jr-block-list li {
   position: relative;
   padding-left: 17px;
-  font: 400 13.5px/1.45 var(--font-ui);
+  font: 400 var(--fs-base)/1.45 var(--font-ui);
   color: var(--tx-primary);
 }
 .jr-plan-list li::before {
@@ -106,7 +99,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 12px;
+  font-size: var(--fs-s);
   color: var(--tx-muted);
 }
 .jr-done-list li::before {
@@ -114,8 +107,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 12px;
-  color: var(--a-blue-hi);
+  font-size: var(--fs-s);
+  color: var(--tx-muted);
 }
 
 .jr-more {
@@ -130,12 +123,13 @@
 
 @media (max-width: 640px) {
   .jr-date {
-    font-size: 22px;
+    font-size: var(--fs-xl);
   }
   .jr-context {
     grid-template-columns: minmax(0, 1fr);
   }
   .jr-block + .jr-block {
+    padding-left: 0;
     border-left: 0;
     border-top: 1px solid var(--br-subtle);
   }

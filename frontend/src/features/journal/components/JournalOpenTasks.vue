@@ -57,31 +57,35 @@ const emit = defineEmits<{
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+  flex-wrap: wrap;
 }
 .jr-open-title {
   margin: 0;
-  font: 500 12px/1.2 var(--font-ui);
-  color: var(--tx-secondary);
+  font: 600 var(--fs-l)/1.2 var(--font-ui);
+  color: var(--tx-primary);
 }
 .jr-open-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 7px;
+  gap: 0;
 }
 .jr-open-item {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: start;
-  gap: 9px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-top: 1px solid var(--br-subtle);
 }
 .jr-open-cb {
-  margin-top: 2px;
   cursor: pointer;
+  width: 20px;
+  height: 20px;
 }
 .jr-open-link {
-  font: 400 13px/1.4 var(--font-ui);
+  font: 400 var(--fs-base)/1.4 var(--font-ui);
   color: var(--tx-secondary);
   text-decoration: none;
   overflow: hidden;
@@ -95,7 +99,7 @@ const emit = defineEmits<{
   display: block;
   margin-top: 10px;
   color: var(--tx-muted);
-  font: 400 12px/1.3 var(--font-ui);
+  font: 400 var(--fs-s)/1.3 var(--font-ui);
   text-decoration: none;
 }
 .jr-open-all {
@@ -103,10 +107,10 @@ const emit = defineEmits<{
   align-items: center;
   gap: 3px;
   color: var(--tx-muted);
-  font: 500 11.5px/1 var(--font-ui);
+  font: 500 var(--fs-s)/1 var(--font-ui);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur) ease-out;
+  transition: color var(--dur) var(--ease);
 }
 .jr-open-all:hover {
   color: var(--tx-primary);

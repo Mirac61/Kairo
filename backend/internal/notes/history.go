@@ -1,8 +1,10 @@
 package notes
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -52,7 +54,7 @@ func (s *Store) snapshotNames(p string) []string {
 // snapshot legt old (die Fassung vor dem Überschreiben) ab; der Aufrufer hält s.mu.
 // Ohne force höchstens alle historyEvery. Fehler werden verschluckt: der Verlauf ist ein
 // Extra und darf das Speichern nie blockieren.
-// shortcut: Umbenennen oder Löschen einer Notiz lässt ihren Verlauf als Waise liegen, bei Bedarf mitverschieben.
+// Beim Löschen bleibt der Verlauf am Pfad, damit er beim Wiederherstellen wieder da ist.
 func (s *Store) snapshot(p string, old []byte, force bool) {
 	names := s.snapshotNames(p)
 	name := now().Format(snapFormat) + ".md"
@@ -74,6 +76,38 @@ func (s *Store) snapshot(p string, old []byte, force bool) {
 		_ = s.root.Remove(path.Join(dir, names[0]))
 		names = names[1:]
 	}
+}
+
+// moveHistory zieht den Verlauf von from (Notiz oder Ordner) nach to; der Aufrufer hält s.mu.
+// Liegt am Ziel schon ein Verlauf (etwa einer gelöschten Notiz), wird zusammengeführt und nichts
+// überschrieben. Fehler werden wie beim Anlegen verschluckt.
+func (s *Store) moveHistory(from, to string) {
+	src, dst := path.Join(History, from), path.Join(History, to)
+	si, err := s.root.Lstat(src)
+	if err != nil || !si.IsDir() {
+		return
+	}
+	di, err := s.root.Lstat(dst)
+	// SameFile: nur die Schreibweise ändert sich, auf einem Dateisystem ohne Unterscheidung.
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && os.SameFile(si, di)) {
+		if s.root.MkdirAll(path.Dir(dst), 0o755) == nil {
+			_ = s.root.Rename(src, dst)
+		}
+		return
+	}
+	ents, err := fs.ReadDir(s.root.FS(), src)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		a, b := path.Join(from, e.Name()), path.Join(to, e.Name())
+		if e.IsDir() {
+			s.moveHistory(a, b)
+		} else if _, err := s.root.Lstat(path.Join(History, b)); errors.Is(err, fs.ErrNotExist) {
+			_ = s.root.Rename(path.Join(History, a), path.Join(History, b))
+		}
+	}
+	_ = s.root.Remove(src) // gelingt nur, wenn nichts liegen geblieben ist
 }
 
 // History listet die älteren Fassungen von p, die neueste zuerst.
