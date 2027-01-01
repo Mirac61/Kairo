@@ -1,5 +1,75 @@
 # Changelog
 
+## [0.5.0](https://github.com/Mirac61/Kairo/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+
+### Features
+
+* **assistant:** Jarvis spricht und hört zu (ElevenLabs) ([0b9bd09](https://github.com/Mirac61/Kairo/commit/0b9bd09877a63dfd3310ef1fa02751351caef275))
+* **assistant:** Jarvis-Panel mit Verlauf, Beispielfragen, Budget, Abbrechen und verständlichen Fehlern ([67a1ce1](https://github.com/Mirac61/Kairo/commit/67a1ce190d4f67b0578d5b550d9641386c1b5cca))
+* **assistant:** Jarvis, Chat mit Claude über eigene Daten ([c844987](https://github.com/Mirac61/Kairo/commit/c8449872067e39dfb9a64f6844d08ffb75b88817))
+* **assistant:** Kugel mit weichen Wellen im Gespräch ([5e0d81f](https://github.com/Mirac61/Kairo/commit/5e0d81f5d653c529a73d7269f25761a590fb6dbb))
+* **calendar:** Erklär-Check nach Vorlesungen ([4bd3f41](https://github.com/Mirac61/Kairo/commit/4bd3f417e56a31f2815e0b0e47a3e5f897127e68))
+* **calendar:** Erklär-Check nach Vorlesungen ([5a5ce12](https://github.com/Mirac61/Kairo/commit/5a5ce128d833ebc7a301545d7f62862567dbdb7d))
+* **deploy:** HTTPS auf dem Pi mit eigener Zertifizierungsstelle ([5bcfd9f](https://github.com/Mirac61/Kairo/commit/5bcfd9f93f0e7ea92cb0a6b8988079f7f6471a53))
+* **design:** einheitliche Bewegung für Seiten, Dialoge und Sheets ([03f176f](https://github.com/Mirac61/Kairo/commit/03f176f21db6a6eb7d9b199d7404d49ada66a067))
+* **design:** neue Startseite und ruhiger Stil mit Schibsted Grotesk ([f748e3f](https://github.com/Mirac61/Kairo/commit/f748e3f3703294e044623ff961eac2424a0fc1d0))
+* **design:** Token-Wächter, Größen-/Tempo-Tokens, nur noch Geist ([799557e](https://github.com/Mirac61/Kairo/commit/799557e641bcac5cd59723d7ec017f1273202203))
+* **focus:** Fokus-Seite mit Landschaft, Musik und Widgets ([6a4d59b](https://github.com/Mirac61/Kairo/commit/6a4d59b74d48df386a4cb0aa2414a1b71a4dc4a9))
+* **focus:** Fokus-Seite mit Landschaft, Musik und Widgets ([264291c](https://github.com/Mirac61/Kairo/commit/264291cb4bc18649ef606569ee94a6070ca13650))
+* **focus:** YouTube als Hintergrund mit Steuerung, eigenes Hintergrundbild ([f17bc3a](https://github.com/Mirac61/Kairo/commit/f17bc3aa1846384bd6105c77e06c8d0f498f41be))
+* **focus:** YouTube standardmäßig nur als Ton, Hintergrund und Fenster optional ([7e04dc6](https://github.com/Mirac61/Kairo/commit/7e04dc63c18f1af0de73a15ef9fdb6e8860ba19a))
+* **goals:** Klausur planen mit Themen als Teilzielen ([915df6d](https://github.com/Mirac61/Kairo/commit/915df6da5bab2c4785834012b3ddb98a74eec2df))
+* **goals:** Klausur planen mit Themen und Priorität ([fd3fe89](https://github.com/Mirac61/Kairo/commit/fd3fe8902b891b7935b9f8df9fc6eeee9f0f7b30))
+* **goals:** Priorität für Ziele und Klausuren ([e34ab9c](https://github.com/Mirac61/Kairo/commit/e34ab9cce6d0b019db732d737331723fcb51e754))
+* **journal:** write entries as plain markdown ([95c03d9](https://github.com/Mirac61/Kairo/commit/95c03d979140274fd0d7124f39c1dcd2845c010f))
+* **journal:** write entries as plain markdown ([583eeef](https://github.com/Mirac61/Kairo/commit/583eeefad3d7e3b2d36e54fb05d0e79ed3284a97))
+* **notes:** alte Fassungen nach 30 Tagen löschen ([f76373c](https://github.com/Mirac61/Kairo/commit/f76373c5f88b6b67859c5b1739d3b4c439459330))
+* **notes:** alte Fassungen nach 30 Tagen löschen ([0638211](https://github.com/Mirac61/Kairo/commit/0638211b6c54070cee30f811b7f85a25223aabc7))
+* **projects:** „Bereiche“ statt Übersicht und Projekte ([11d08c2](https://github.com/Mirac61/Kairo/commit/11d08c29c6b1dee86dde09ffd2ce7d655ab7967a))
+* **projects:** Uni-Module und Übersichtsseite ([30f77b6](https://github.com/Mirac61/Kairo/commit/30f77b6edcc8922ee30e62376457ad2d602129f4))
+* **search:** ⌘K für alles, Formel-Dialog und ⌘J in Notizen ([57426d6](https://github.com/Mirac61/Kairo/commit/57426d6a5c37728dc6c038bf7162c9e0dcf48880))
+* **search:** ⌘K für alles, Formel-Dialog und ⌘J in Notizen ([92b625e](https://github.com/Mirac61/Kairo/commit/92b625ec62a97e9b7da2a81fb7156c5b70d75764))
+* **study:** Lernseite mit Quiz, Skill-Tree und Lernplan ([ecdba10](https://github.com/Mirac61/Kairo/commit/ecdba10fa20b8d8ae09d3e57284c9ba14bceb040))
+* **study:** Quiz in Etappen und erste Frage auf der Startseite ([fb04a76](https://github.com/Mirac61/Kairo/commit/fb04a762d2e0e6e48ccba9ef64aeee068ae30fe0))
+* **study:** Weiterlernen auf der Startseite und kurze Runde ([aecc75f](https://github.com/Mirac61/Kairo/commit/aecc75f610e81a18eeda120f24bef8c188486996))
+* **tasks:** Abhaken mit Bewegung, optimistisch und mit Rücknahme ([3c4482a](https://github.com/Mirac61/Kairo/commit/3c4482adb01ec1ee3738956e3059f0dd6182f8c8))
+* **tasks:** Eingabefeld am Handy eingeklappt, öffnet über „Neu“ ([19a0741](https://github.com/Mirac61/Kairo/commit/19a074161a50ea1dc92b04cb8ceebcac48ab5233))
+* **tasks:** schnelles Erfassen von Aufgaben und Ideen ([7f3024b](https://github.com/Mirac61/Kairo/commit/7f3024b75718fa8928f1f54d6372d70c59fe9abc))
+* **tasks:** Wiederholungen in 1, 3, 7 und 14 Tagen planen ([4eca429](https://github.com/Mirac61/Kairo/commit/4eca429e47d24b7ad1ca9bf91367b603d852cfda))
+* **tasks:** Wiederholungen in 1, 3, 7 und 14 Tagen planen ([64decd2](https://github.com/Mirac61/Kairo/commit/64decd2e19998e0bdccd47ee54580249438b4906))
+* **ui:** Skeletons und Ladeanzeigen für langsames Netz ([3774a7e](https://github.com/Mirac61/Kairo/commit/3774a7eb6c27bcf8c38db67905f0ea5eee10da5d))
+* **ui:** Überfällige in der Tagesplanung markieren, Knopf für das erste Ziel ([598f5f4](https://github.com/Mirac61/Kairo/commit/598f5f404fdfb83faec79509cef05a8385d517e5))
+
+
+### Bug Fixes
+
+* **assistant:** Befunde aus dem Jarvis-Review, Haiku als Standardmodell ([a562f0e](https://github.com/Mirac61/Kairo/commit/a562f0e292f69cc7f85f8398bf2219cf38231580))
+* **calendar:** Erklär-Check nach endgültigem Löschen und beim Verfallen ([dec8916](https://github.com/Mirac61/Kairo/commit/dec8916a382e5723101b1ee50974a77b44a2c2c3))
+* **calendar:** Erklär-Check-Sync läuft bei einem fehlerhaften Termin weiter ([bed385a](https://github.com/Mirac61/Kairo/commit/bed385a9ce57ca3478a14f30880c5af50d2678be))
+* **deploy:** HTTPS wieder auf Port 8742 ([b1ae9e2](https://github.com/Mirac61/Kairo/commit/b1ae9e2bd529873e6548b8ff1978e2509a82caeb))
+* **design:** Befunde aus dem Abschluss-Review ([a2d0d51](https://github.com/Mirac61/Kairo/commit/a2d0d51f453bfe9e89fb0a41b5c756d63b009982))
+* **design:** Nebentext erreicht AA-Kontrast in allen Paletten ([813a4e5](https://github.com/Mirac61/Kairo/commit/813a4e5221ff5e7cde011f03b9ca5916d5f7cdaf))
+* **focus:** Anpassen und Video-Leiste nur mit Maus ausblenden (am Touchgerät unerreichbar) ([2d2eb9f](https://github.com/Mirac61/Kairo/commit/2d2eb9f4d836c677a7364cdbf7d4b726a71b43b3))
+* **focus:** ein fester Player für alle Ansichten, startet selbst und meldet echten Zustand ([0d14890](https://github.com/Mirac61/Kairo/commit/0d1489071c5665fb736a0ad020ef44d3c2bc8687))
+* **focus:** YouTube standardmäßig nur als Ton ([5d2ecd9](https://github.com/Mirac61/Kairo/commit/5d2ecd90b340ebef15b1ec93bc948815539c630f))
+* **goals:** Typ für Teilziele, doppelter Übersetzungsschlüssel nach Merge mit main ([5db642a](https://github.com/Mirac61/Kairo/commit/5db642a25bfc4e747f5b264fb1e675733082a543))
+* **notes:** Versionsverlauf wandert beim Umbenennen und Verschieben mit ([285ad7f](https://github.com/Mirac61/Kairo/commit/285ad7f1ff5166d7004f84f20e295dd0b1bb9d55))
+* **pwa:** Touch-Icon als data:-URL, damit iOS es anzeigt ([89f82a0](https://github.com/Mirac61/Kairo/commit/89f82a04e53956f3972866775eb22ab292079783))
+* **tasks:** Metazeile am Handy bündig, Ursprung erzeugter Aufgaben verlinkt ([cfc1ec5](https://github.com/Mirac61/Kairo/commit/cfc1ec55c293d748ea04ea70441dbc284e900d03))
+* **tasks:** Wiederholungen zählen ab dem Lerntag ([2bc58bb](https://github.com/Mirac61/Kairo/commit/2bc58bb9b75650095bb61a9fc143baa059da7fa9))
+
+
+### Performance Improvements
+
+* **assistant:** Prompt-Cache für Jarvis einschalten ([a8467ed](https://github.com/Mirac61/Kairo/commit/a8467ed6700b4ff676d64a1d7c4d07abe9f7ba53))
+* **assistant:** Tools über Nachrichten hinweg cachen, System-Prompt je Chat fest ([1faf80d](https://github.com/Mirac61/Kairo/commit/1faf80d694259910716f4a472f26dc9311b14179))
+
+
+### Reverts
+
+* **tasks:** Dock-Innenabstand für den +-Knopf zurück ([a4a460c](https://github.com/Mirac61/Kairo/commit/a4a460c09a9e0ebc22b87df11744c6ac4a7ad92e))
+
 ## [0.4.0](https://github.com/Mirac61/Kairo/compare/v0.3.0...v0.4.0) (2026-11-20)
 
 
