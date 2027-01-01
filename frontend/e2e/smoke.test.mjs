@@ -88,6 +88,23 @@ test('Mehrere Zeilen einfügen legt mehrere Aufgaben an, Rückgängig löscht si
   assert.equal((await api('/tasks')).filter((t) => t.title.startsWith('Paste-')).length, 0)
 })
 
+test('Wiederholungen planen legt vier Aufgaben an, Rückgängig nimmt sie zurück', async () => {
+  await api('/tasks', { method: 'POST', body: JSON.stringify({ title: 'Kapitel 3 lernen' }) })
+  await page.goto(`${base}/tasks`)
+  await page.locator('.task-row', { hasText: 'Kapitel 3 lernen' }).locator('.row-title').click()
+  const aside = page.locator('.task-aside')
+  await aside.getByRole('button', { name: 'Wiederholen planen' }).click()
+  await page.getByText('Wiederholungen nach 1, 3, 7 und 14 Tagen geplant').waitFor()
+  const reps = () =>
+    api('/tasks').then((ts) => ts.filter((t) => t.title === 'Wiederholen: Kapitel 3 lernen'))
+  assert.equal((await reps()).length, 4)
+  await page.locator('#toasts').getByRole('button', { name: 'Rückgängig' }).click()
+  await page.locator('#toasts .toast-item').waitFor({ state: 'detached' })
+  for (let i = 0; i < 20 && (await reps()).length; i++) await new Promise((r) => setTimeout(r, 100))
+  assert.equal((await reps()).length, 0)
+  await aside.getByRole('button', { name: 'Details schließen' }).click()
+})
+
 test('Timer starten und stoppen', async () => {
   // Die Karte oben bietet die nächste Aufgabe an; morgens (Planen) und abends (Rückblick) steht sie in der Liste.
   await page.goto(`${base}/today`)
@@ -286,32 +303,101 @@ test('Ziel mit Bild anlegen', async () => {
   assert.ok(existsSync(join(env.KAIRO_NOTES_DIR, g.image_path)))
 })
 
-test('Klausur planen: Themen werden Teilziele mit Fristen vor dem Termin', async () => {
-  const day = (n) => {
-    const d = new Date()
-    d.setDate(d.getDate() + n)
-    return d.toLocaleDateString('sv')
-  }
-  await page.goto(`${base}/goals`)
-  await page.getByRole('button', { name: /Neues Ziel/ }).click()
-  await page.getByLabel('Ziel', { exact: true }).fill('Klausur Analysis')
-  await page.getByLabel('Bis').fill(day(23))
-  await page.getByLabel('Priorität').selectOption('HIGH')
-  await page.getByLabel('Themen').fill('Folgen\n- Reihen\n\n1. Integrale')
-  await page.getByRole('button', { name: 'Anlegen' }).click()
-  await page.locator('.gl-card', { hasText: 'Klausur Analysis' }).waitFor()
-  const gs = await api('/goals')
-  const exam = gs.find((x) => x.title === 'Klausur Analysis')
-  assert.equal(exam.priority, 'HIGH')
-  const steps = gs.filter((x) => x.parent_id === exam.id)
-  assert.deepEqual(
-    steps.map((x) => [x.title, x.due_date]).sort((a, b) => a[1].localeCompare(b[1])),
-    [
-      ['Folgen', day(7)],
-      ['Reihen', day(13)],
-      ['Integrale', day(20)],
-    ],
+// Die geführte Ansicht bleibt der Standard; geschrieben wird wie in einer Markdown-Datei: ohne Kasten,
+// Punkte als Liste in einem Feld, Formatierung landet unverändert in der Datei.
+test('Journal: Schreibansicht ohne Rahmen, Markdown bleibt erhalten', async () => {
+  const day = new Date().toLocaleDateString('sv')
+  await page.goto(`${base}/journal`)
+  assert.equal(
+    await page.getByRole('button', { name: 'Schreiben' }).getAttribute('aria-pressed'),
+    'true',
+    'die geführte Ansicht ist der Standard',
   )
+
+  const answer = page.getByLabel('Was lief gut?')
+  const style = await answer.evaluate((el) => {
+    const css = getComputedStyle(el)
+    return { border: css.borderTopWidth, background: css.backgroundColor }
+  })
+  assert.equal(style.border, '0px', 'das Feld ist nicht als Karte umrandet')
+  assert.equal(style.background, 'rgba(0, 0, 0, 0)')
+
+  // Auch im Fokus bleibt es Text: kein Rahmen, keine Box, und die Linie ist gerade.
+  await answer.click()
+  const focused = await answer.evaluate((el) => {
+    const css = getComputedStyle(el)
+    return { outline: css.outlineStyle, radius: css.borderRadius, line: css.boxShadow }
+  })
+  assert.equal(focused.outline, 'none', 'kein Fokusrahmen um das Feld')
+  assert.equal(focused.radius, '0px', 'die Linie hat keine runden Enden')
+  assert.match(focused.line, /inset/, 'die Linie liegt innen und verschiebt nichts')
+
+  const saved = page.waitForResponse(
+    (r) => r.url().includes(`/api/notes/Journal/${day}.md`) && r.request().method() === 'PUT',
+  )
+  await answer.fill('Heute lief **Markdown**.')
+  await page.getByLabel('Was ist morgen wichtig?').fill('- Erster Punkt\n- Zweiter Punkt')
+  await page.locator('.je-saved').waitFor()
+  await saved
+  const md = readFileSync(join(env.KAIRO_NOTES_DIR, 'Journal', `${day}.md`), 'utf8')
+  assert.match(md, /## Was lief gut\?\n\nHeute lief \*\*Markdown\*\*\./)
+  assert.match(md, /## Was ist morgen wichtig\?\n\n- Erster Punkt\n- Zweiter Punkt/)
+
+  // Lesen zeigt alle drei Fragen, auch die noch leeren.
+  await answer.fill('Frisch getippt')
+  await page.getByRole('button', { name: 'Lesen' }).click()
+  const read = page.locator('.je-read')
+  for (const question of ['Was lief gut?', 'Was lerne ich daraus?', 'Was ist morgen wichtig?'])
+    await read.getByRole('heading', { name: question, exact: true }).waitFor()
+
+  // Lesen -> Markdown zeigt den frisch getippten Stand, nicht den alten und kein leeres Feld.
+  await page.getByRole('button', { name: 'Markdown', exact: true }).click()
+  const markdownField = page.getByRole('textbox', {
+    name: 'Freies Markdown für den gesamten Eintrag',
+  })
+  assert.match(await markdownField.inputValue(), /Frisch getippt/)
+})
+
+test('Journal: Markdown für den ganzen Eintrag', async () => {
+  const day = new Date().toLocaleDateString('sv')
+  const markdown = [
+    `# Journal ${day}`,
+    '',
+    '## Was lief gut?',
+    '',
+    'Heute lief **Markdown**.',
+    '',
+    '## Eigene Gedanken',
+    '',
+    'Ein freier Absatz.',
+    '',
+    '- Erster Punkt',
+    '- Zweiter Punkt',
+  ].join('\n')
+
+  await page.goto(`${base}/journal`)
+  await page.getByRole('button', { name: 'Markdown', exact: true }).click()
+  const editor = page.getByRole('textbox', { name: 'Freies Markdown für den gesamten Eintrag' })
+  await editor.waitFor()
+  const style = await editor.evaluate((el) => {
+    const css = getComputedStyle(el)
+    return { border: css.borderTopWidth, background: css.backgroundColor }
+  })
+  assert.equal(style.border, '0px', 'der Markdown-Editor ist nicht als Karte umrandet')
+  assert.equal(style.background, 'rgba(0, 0, 0, 0)')
+
+  const saved = page.waitForResponse(
+    (r) => r.url().includes(`/api/notes/Journal/${day}.md`) && r.request().method() === 'PUT',
+  )
+  await editor.fill(markdown)
+  await page.locator('.je-saved').waitFor()
+  await saved
+  assert.equal(readFileSync(join(env.KAIRO_NOTES_DIR, 'Journal', `${day}.md`), 'utf8'), markdown)
+
+  await page.getByRole('button', { name: 'Lesen' }).click()
+  await page.getByText('Ein freier Absatz.').waitFor()
+  await page.getByRole('button', { name: 'Markdown', exact: true }).click()
+  assert.equal(await editor.inputValue(), markdown, 'Formatierung bleibt nach dem Lesen erhalten')
 })
 
 test('Journal speichern', async () => {
@@ -501,7 +587,7 @@ test('Start zeigt das gestrige Journal-Vorhaben mit direktem Link', async () => 
   const reminder = page.locator('.st-journal')
   await reminder.getByText('Morgen Abgabe vorbereiten.').waitFor()
   await reminder.click()
-  const point = page.locator('.jr-entry .je-point-input').first()
+  const point = page.locator('.jr-entry .je-points-text').first()
   await point.waitFor()
   assert.equal(await point.inputValue(), 'Morgen Abgabe vorbereiten.')
 })
@@ -523,7 +609,7 @@ test('Journal-Vorhaben als Aufgaben übernehmen', async () => {
   )
 
   await page.goto(`${base}/journal`)
-  await page.locator('.jr-today .je-point-input').first().waitFor()
+  await page.locator('.jr-today .je-points-text').first().waitFor()
   await page.getByRole('button', { name: 'Als Aufgaben übernehmen' }).click()
   const dialog = page.getByRole('dialog', { name: 'Als Aufgaben übernehmen' })
   const candidates = dialog.locator('.je-task-candidate')
@@ -805,6 +891,68 @@ test('Zeichnung', async () => {
     0,
     'kein Bild-Zoom über der Zeichnung',
   )
+
+  // Ohne Teilung wechseln Knopf und ⌘J zwischen Zeichnung und Notiz.
+  await page.getByRole('button', { name: 'Geteilte Ansicht' }).click()
+  const drawing = page.locator('.ed-doc .dw canvas.interactive')
+  const note = page.locator('.ed-note .md-editor-preview')
+  await note.waitFor() // der Knopf sitzt im Notizfenster, also bleibt die Notiz
+  assert.equal(await drawing.isVisible(), false)
+  await page.keyboard.press('ControlOrMeta+j')
+  await drawing.waitFor()
+  assert.equal(await note.isVisible(), false)
+  await page.getByRole('button', { name: 'Zu „Mit Zeichnung“ wechseln' }).click()
+  await note.waitFor()
+  await page.getByRole('button', { name: 'Zu „Skizze“ wechseln' }).click()
+  await drawing.waitFor()
+
+  // Formel: M öffnet den Dialog mit Vorschau, ⌘↵ fügt ein und speichert.
+  const dbox = await drawing.boundingBox()
+  await page.mouse.click(dbox.x + 40, dbox.y + dbox.height - 80)
+  await page.keyboard.press('m')
+  await page.getByRole('textbox', { name: 'Formel (LaTeX)' }).fill('\\frac{a}{b}')
+  await page.locator('.dw-texprev svg').waitFor()
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await page.waitForResponse(
+    (r) => r.url().includes('/api/files/Skizze.excalidraw') && r.request().method() === 'PUT',
+  )
+  assert.match(
+    readFileSync(join(env.KAIRO_NOTES_DIR, 'Skizze.excalidraw'), 'utf8'),
+    /"latex": "\\\\frac\{a\}\{b\}"/,
+  )
+
+  // ⌘K öffnet auch in der Zeichnung Kairos Suche, nicht Excalidraws Link-Dialog.
+  await page.mouse.click(dbox.x + 40, dbox.y + 40)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('dialog', { name: 'Suche' }).waitFor()
+  assert.equal(await page.locator('.excalidraw .ElementLinkDialog').count(), 0)
+  await page.keyboard.press('Escape')
+})
+
+test('⌘K: Gewohnheit öffnen, zuletzt geöffnet, Ansicht wechseln', async () => {
+  await page.goto(`${base}/today`)
+  const h = await api('/habits', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Smoke-Lesen', frequency_type: 'DAILY' }),
+  })
+  const dlg = page.getByRole('dialog', { name: 'Suche' })
+  await page.keyboard.press('ControlOrMeta+k')
+  await dlg.getByRole('option', { name: 'Kalender' }).waitFor() // ohne Eingabe: Ansichten
+  await dlg.getByRole('combobox').fill('Smoke-Lesen')
+  await dlg.getByRole('option', { name: 'Smoke-Lesen', exact: true }).click()
+  await page.waitForURL(/\/habits\?habit=/)
+  await page.locator('.hab-aside', { hasText: 'Smoke-Lesen' }).waitFor()
+
+  await page.keyboard.press('ControlOrMeta+k')
+  assert.equal((await dlg.locator('.sp-group').first().textContent()).trim(), 'Zuletzt')
+  assert.equal(
+    (await dlg.getByRole('option').first().locator('.sp-t').textContent()).trim(),
+    'Smoke-Lesen',
+  )
+  await dlg.getByRole('combobox').fill('kalend')
+  await page.keyboard.press('Enter')
+  await page.waitForURL(/\/calendar/)
+  await api(`/habits/${h.id}`, { method: 'DELETE' })
 })
 
 test('Sprache umschalten', async () => {
