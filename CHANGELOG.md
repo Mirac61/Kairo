@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/Mirac61/Kairo/compare/v0.5.0...v0.5.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **focus:** E2E-Timing-Rennen bei Video-Steuerung und Anpassen-Knopf beheben ([7e15d1d](https://github.com/Mirac61/Kairo/commit/7e15d1d74d1ae22b16f153aef941f5108f2296f3))
+* **focus:** E2E-Timing-Rennen bei Video-Steuerung und Anpassen-Knopf beheben ([33f7185](https://github.com/Mirac61/Kairo/commit/33f7185742b1372e395ff59a8f93d536d57cd07c))
+* **study:** Weitere Dateien beim Aufnehmen des ersten Themas nicht zuklappen ([147e8ad](https://github.com/Mirac61/Kairo/commit/147e8addef8ad5f51934fab69e939aabd207170d))
+
 ## [0.5.0](https://github.com/Mirac61/Kairo/compare/v0.4.0...v0.5.0) (2027-01-01)
 
 
