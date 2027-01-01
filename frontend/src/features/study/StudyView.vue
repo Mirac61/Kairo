@@ -70,9 +70,11 @@ const { error, loaded, load, run } = useLoader(async () => {
   const id = moduleId.value
   const s = id ? await getStudy(id) : null
   if (id !== moduleId.value) return // inzwischen ein anderes Modul gewählt
+  if (!study.value && s) moreOpen.value = !s.topics.length
   study.value = s
   minutes.value = es.filter((e) => e.project_id === id).reduce((sum, e) => sum + entryMinutes(e), 0)
 })
+const moreOpen = ref(false)
 onMounted(load)
 useLiveEvents(load)
 watch(moduleId, (_, old) => {
@@ -387,7 +389,12 @@ const fileName = (p: string) => p.slice((study.value?.project.notes_folder?.leng
           }}
         </p>
 
-        <details v-if="study.files.length" class="sv-more" :open="!study.topics.length">
+        <details
+          v-if="study.files.length"
+          class="sv-more"
+          :open="moreOpen"
+          @toggle="moreOpen = ($event.target as HTMLDetailsElement).open"
+        >
           <summary>{{ $t('Weitere Dateien') }} · {{ study.files.length }}</summary>
           <button type="button" class="btn btn-secondary" @click="weigh(study.files, 1)">
             {{ $t('Alle aufnehmen') }}

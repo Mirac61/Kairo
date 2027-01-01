@@ -64,6 +64,7 @@ export function usePlayer(frame: Ref<HTMLIFrameElement | undefined>) {
       }, 2500)
     },
     toggle() {
+      clearTimeout(check)
       paused.value = !paused.value
       send(paused.value ? 'pauseVideo' : 'playVideo')
     },
@@ -72,6 +73,7 @@ export function usePlayer(frame: Ref<HTMLIFrameElement | undefined>) {
       send(muted.value ? 'mute' : 'unMute')
     },
     reset() {
+      clearTimeout(check)
       paused.value = false
       state = -2
       time = 0
